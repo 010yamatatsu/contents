@@ -884,6 +884,10 @@ const SHOP_DATA = {
   .sh-meta{font-size:14px;letter-spacing:.05em;color:var(--ink-dim);margin:0 0 16px;overflow-wrap:break-word;text-wrap:balance}
   /* ワインの一覧(同じシートを、一覧用に使う) */
   .sheet.list{max-height:min(70%,560px)} .sheet.list .sh-close{display:none}
+  /* 条件の一覧(2〜3本):行を大きめにして、シートが空白だらけに見えないように */
+  .sheet.list.cand{max-height:min(86%,600px)} .l-rows.cand{padding:6px 0 2px} .l-rows.cand .lrow{display:grid;grid-template-columns:repeat(var(--nc,2),auto) 1fr;align-items:center;column-gap:14px;row-gap:2px;min-height:64px;padding:9px 10px} .l-rows.cand .lrow{column-gap:10px} .l-rows.cand .lmk:not(.r):not(.p):not(.t){display:none} .l-rows.cand .lmks{margin-top:3px;gap:5px} .l-rows.cand .lrow>i{width:22px;height:22px} .l-rows.cand .lno{min-width:1.2em;text-align:center} .l-rows.cand .lrow>.lp{grid-column:-2/-1;flex-direction:row;align-items:baseline;justify-self:start;margin:0;padding:0;gap:10px} .l-rows.cand .lrow .lt b{text-wrap:pretty}   /* 値段は名前の下に回して、名前の幅を広くとる */ .l-rows.cand .lt b{font-size:17px;line-height:1.45}
+  .l-more{display:flex;justify-content:center;margin:6px 0 2px}
+  @media (max-height:700px){ .sheet.list.cand{max-height:calc(100% - var(--safe-t) - 12px)} .l-rows.cand .lrow{padding:5px 10px;min-height:54px} .l-rows.cand .lmks{margin-top:2px} .l-rows.cand .lt b{line-height:1.35} .l-more{margin:0} .l-more .tlink{min-height:44px} }
   .l-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 -10px 4px 0}
   .l-head .sh-name{margin:0;font-size:19px}
   /* 一覧のタブ(泡・白・赤):上部は固定(スクロールしても残る)。中身は、いちばん背の高い区分に合わせて、高さが変わらない */
@@ -6274,7 +6278,10 @@ const CONFIG = {
            staff:"気に入ったら、スタッフへ、お声がけください" }   /* staff:結果の画面(ボタンの上)と、「このワインについて」の最後に出す1行。"" で出さない */   /* tryLeadDrink:飲んだ感想で診断のときだけ、足す */,
     steps:["選ぶ","ワイン","好みに合うか"], stepsShort:["選ぶ","ワイン","好み"], stepOpt:"任意",   /* stepsShort:3つ目が1行に入らない狭い画面(320幅など)で使う短い名前 */   /* 上の手順の表示:① 条件を選ぶ / ② 候補のワイン(「このワインについて」も)/ ③ 好みに合うか(診断・結果) */
     /* 選ぶ画面の下の2つのボタン。btnInfo:副(枠だけ。情報シートを開く)/ btnDiag:主(診断へ進む)。btnDiag.drink が "" のときは、飲んだ感想で診断のときも、シートのボタン(text.tryBtn)と同じ文言 */
-    ui:{ btnInfo:"このワインについて", btnDiag:{ like:"好みに合うか見る", drink:"" } },
+    ui:{ btnInfo:"このワインについて", btnDiag:{ like:"好みに合うか見る", drink:"" },
+         /* 条件を選んだあとの「一覧」:listCond=選ぶ画面のリンク(条件があるときだけ。条件が無いときは CONFIG.ui.list.label のまま)/ listTitleCond=一覧の見出し({label}は条件の名前。おまかせは、タグの文言)/
+            listAllLink=一覧の下の小さなリンク(押すと、条件を外して、すべてのワイン)/ listTitleAll=外したあとの見出し */
+         listCond:"合うワインを、一覧で見る", listTitleCond:"{label}に合うワイン", listAllLink:"すべてのワインを見る", listTitleAll:"すべてのワイン" },
     /* ③ 診断の2つのモード。like:好み(最初の状態。丸を「あなたの好み」として選ぶ)/ drink:飲んだ感想(感じたものを選ぶ。元の動き)
        chips:切り替えの文言 / lead・leadPeek・choose・judge・tour:好みモードの文言(飲んだ感想モードは CONFIG.ui と CONFIG.tour のまま)
        prefill:入口で「今の気分で」を選んだとき、口あたりと香りと味の丸を、先に選んでおく(true)。prefillNote:そのときの案内
@@ -8193,9 +8200,15 @@ function closeSheet(){
 }
 /* ワインの一覧(同じシートを使う):行は、ボタン。タップで、そのワインに切り替えて、閉じる */
 const LIST_GROUP={ "spark-white":"spark","spark-rose":"spark","white-light":"white","white-full":"white","rose":"rose","orange":"orange","red-light":"red","red-full":"red","white-sweet":"sweet","fortified":"sweet" };
-function openList(){
+/* 条件の名前(一覧の見出し用):好み・お料理は、選んだ札の文言。おまかせは、タグの文言 */
+function condTitle(){
+  if(!FD.cond) return ""; const pk=FD.cond.kind==="pick", o=pk?{label:FT.tagPick}:(FC[FD.cond.kind]||[]).find(x=>x&&x.id===FD.cond.id)||{}, lab=o.label||FD.cond.id;
+  return pk?lab:String(FUI.listTitleCond||"{label}").replace("{label}",lab); }
+/* mode: 省略=条件があれば、候補だけ(cand)。"all"=すべて。"cleared"=「すべてのワインを見る」で条件を外したあと */
+function openList(mode){
   rmHide(true); $("shFoot").hidden=true; $("shFoot").innerHTML="";
-  const LC=Object.assign({},UI.list||{},FIND_ON&&FT.listTitle?{title:FT.listTitle}:{}), G=LC.groups||{}, tasted=new Set(S.history.filter(Boolean).map(h=>h.id));
+  const cand=FIND_ON&&mode==null&&!S.finding&&FD.cond&&FD.cand&&FD.cand.length>0;
+  const LC=Object.assign({},UI.list||{},FIND_ON&&FT.listTitle?{title:FT.listTitle}:{},cand?{title:condTitle()}:{},mode==="cleared"&&FUI.listTitleAll?{title:FUI.listTitleAll}:{}), G=LC.groups||{}, tasted=new Set(S.history.filter(Boolean).map(h=>h.id));
   const row=i=>{ const w=WINES[i], now=i===S.idx, td=LC.showTasted!==false&&tasted.has(w.id), rc=isRec(i);
     return `<button type="button" class="lrow${now?" now":""}" data-i="${i}"${now?' aria-current="true"':""}>${noOn()?`<span class="lno" aria-label="番号">${w.no}</span>`:""}<i style="background:${swatch(w.color)}"></i>`+
       `<span class="lt"><b>${tbCfg().enabled&&tbCfg().inList&&tbKey(w)?tbDot(tbKey(w),tbCfg()):""}${esc(nameOf(w))}</b>${subOf(w)?`<small>${esc(subOf(w))}</small>`:""}`+
@@ -8203,21 +8216,24 @@ function openList(){
   /* 区分(泡・白・赤。どれでもないワインは「その他」を自動で追加)。7本以上で、タブにする */
   const gOf=w=>{ const g=LIST_GROUP[w.type]; return (g==="spark"||g==="white"||g==="red")?g:"other"; };
   const by={}; WINES.forEach((w,i)=>{ (by[gOf(w)]=by[gOf(w)]||[]).push(i); });
-  const gs=["spark","white","red","other"].filter(g=>by[g]&&by[g].length), tabs=WINES.length>=(LC.groupMin||7)&&gs.length>=2;
+  const gs=["spark","white","red","other"].filter(g=>by[g]&&by[g].length), tabs=!cand&&WINES.length>=(LC.groupMin||7)&&gs.length>=2;
   const cur=gOf(WINES[S.idx]);
   let top="", body;
   if(tabs){
     top=`<div class="l-tabs" role="tablist" aria-label="${esc(LC.title)}">`+gs.map(g=>`<button type="button" class="l-tab" role="tab" id="lt-${g}" data-g="${g}" aria-controls="lp-${g}" aria-selected="${g===cur}" tabindex="${g===cur?0:-1}">${esc(G[g]||g)}${LC.showCount!==false?`<span class="ltc">${by[g].length}</span>`:""}</button>`).join("")+`</div>`;
     body=`<div class="l-panels${reduceMotion?" nofade":""}">`+gs.map(g=>`<div class="l-panel${g===cur?" on":""}" role="tabpanel" id="lp-${g}" aria-labelledby="lt-${g}"${g===cur?"":" aria-hidden=\"true\""}>${by[g].map(row).join("")}</div>`).join("")+`</div>`;
-  }else body=`<div class="l-rows" role="group" aria-label="${esc(LC.title)}">${WINES.map((w,i)=>row(i)).join("")}</div>`;
+  }else if(cand) body=`<div class="l-rows cand" style="--nc:${noOn()?2:1}" role="group" aria-label="${esc(LC.title)}">${FD.cand.map(row).join("")}</div>`+(FUI.listAllLink?`<div class="l-more"><button type="button" class="tlink" id="lAll">${esc(FUI.listAllLink)}</button></div>`:"");
+  else body=`<div class="l-rows" role="group" aria-label="${esc(LC.title)}">${WINES.map((w,i)=>row(i)).join("")}</div>`;
   $("shBody").innerHTML=`<div class="l-top"><div class="l-head"><h2 class="sh-name" id="shName">${esc(LC.title)}</h2><button type="button" class="sbtn" id="lClose">${esc(LC.close)}</button></div>${top}</div>${body}`;
-  $("sheet").classList.add("list"); $("shBody").scrollTop=0; S.sheet=true; sheetBack=$("bList")||document.activeElement;
+  $("sheet").classList.add("list"); $("sheet").classList.toggle("cand",!!cand); $("shBody").scrollTop=0; S.sheet=true; sheetBack=$("bList")||document.activeElement;
   clearTimeout(CO.timer); coachHide(); corners(); ovSync(); if(ONE) renderSteps();
   const wr=$("sheetWrap"); wr.hidden=false; $("sheet").style.transform="";
   requestAnimationFrame(()=>requestAnimationFrame(()=>wr.classList.add("open")));
   setTimeout(()=>{ const c=$("shBody").querySelector(".l-panel.on .lrow.now, .l-rows .lrow.now")||$("lClose"); try{ c.focus({preventScroll:true}); c.scrollIntoView({block:"center"}); }catch(_){} },60);
   $("lClose").onclick=closeSheet;
+  if($("lAll")) $("lAll").onclick=()=>{ poke(); findClear(); openList("cleared"); };   /* 条件を外して、全ワインの一覧に(外したあとの見出しは「すべてのワイン」) */
   $("shBody").querySelectorAll(".lrow").forEach(b=>b.onclick=()=>{ const i=+b.dataset.i; closeSheet();
+    if(cand){ telopCalm(); if(i!==S.idx){ stageChoose(i,"free"); S.viaList=true; } uiSync(); return; }   /* 条件の一覧:条件は保ち、候補の中だけを巡回 */
     telopCalm(); if(S.finding) findLeave(); else if(FD.cond){ FD.cond=null; FD.cand=null; renderDots(); renderWineText(); }   /* 一覧から選ぶと、条件を外して、全ワインに戻る */
     if(i!==S.idx){ stageChoose(i,"free",true); S.viaList=true; } uiSync(); });
   if(tabs){
@@ -8552,6 +8568,7 @@ function renderLinks(){
   { const si=$("selInfo"); let io=false; try{ io=INTRO.on; }catch(_){}
     const on=FIND_ON&&m==="select"&&!S.judged&&!io&&infoShown(w).length>0; si.hidden=!on;
     if(on){ const t=FUI.btnInfo||FT.drink; if(si.textContent!==t) si.textContent=t; } }
+  { const bl=$("bList"); if(bl&&FIND_ON){ const t=(FD.cond&&FD.cand&&FD.cand.length&&FUI.listCond)?FUI.listCond:String((UI.list||{}).label||""); if(bl.textContent!==t) bl.textContent=t; } }   /* 条件があるときは「合うワインを、一覧で見る」 */
   sGlint();
 }
 function renderSteps(){
@@ -8639,7 +8656,7 @@ if(ONE){
     const LC=UI.list||{};
     if(WINES.length>=(LC.minWines||4)){
       const br=document.createElement("div"); br.className="blist"+(FIND_ON?" tl":""); br.innerHTML=FIND_ON?`<button class="tlink" id="bList" type="button">${esc(LC.label)}</button>`:`<button class="sbtn" id="bList" type="button">${sLabel(LC.label,"list")}</button>`;
-      $("info").appendChild(br); $("bList").onclick=openList; }
+      $("info").appendChild(br); $("bList").onclick=()=>openList(); }
     if(FIND_ON){ let br=$("info").querySelector(".blist"); if(!br){ br=document.createElement("div"); br.className="blist tl"; $("info").appendChild(br); }
       const b=document.createElement("button"); b.className="tlink"; b.id="bRe"; b.type="button"; br.appendChild(b);
       b.onclick=()=>{ poke(); findOpen("top"); }; } }
@@ -8820,7 +8837,7 @@ if(FIND_ON){
     if(b.classList.contains("fent")){ if(b.dataset.v==="pick") findSet("pick","pick"); else findView(b.dataset.v); }
     else if(b.classList.contains("fopt")) findSet(b.dataset.k,b.dataset.id);
     else if(b.dataset.a==="back") findView("top");
-    else if(b.dataset.a==="list") openList(); });
+    else if(b.dataset.a==="list") openList("all"); });
   $("ftag").onclick=findClear;
   addEventListener("resize",()=>{ if(S.finding) findFit(); });
 }
