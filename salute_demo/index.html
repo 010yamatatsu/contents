@@ -6279,9 +6279,9 @@ const CONFIG = {
     steps:["選ぶ","ワイン","好みに合うか"], stepsShort:["選ぶ","ワイン","好み"], stepOpt:"任意",   /* stepsShort:3つ目が1行に入らない狭い画面(320幅など)で使う短い名前 */   /* 上の手順の表示:① 条件を選ぶ / ② 候補のワイン(「このワインについて」も)/ ③ 好みに合うか(診断・結果) */
     /* 選ぶ画面の下の2つのボタン。btnInfo:副(枠だけ。情報シートを開く)/ btnDiag:主(診断へ進む)。btnDiag.drink が "" のときは、飲んだ感想で診断のときも、シートのボタン(text.tryBtn)と同じ文言 */
     ui:{ btnInfo:"このワインについて", btnDiag:{ like:"好みに合うか見る", drink:"" },
-         /* 条件を選んだあとの「一覧」:listCond=選ぶ画面のリンク(条件があるときだけ。条件が無いときは CONFIG.ui.list.label のまま)/ listTitleCond=一覧の見出し({label}は条件の名前。おまかせは、タグの文言)/
+         /* 条件を選んだあとの「一覧」:listCond=選ぶ画面のリンク(条件があるときも無いときも同じ文言。classic は CONFIG.ui.list.label のまま)/ listTitleCond=一覧の見出し({label}は条件の名前。おまかせは、タグの文言)/
             listAllLink=一覧の下の小さなリンク(押すと、条件を外して、すべてのワイン)/ listTitleAll=外したあとの見出し */
-         listCond:"合うワインを、一覧で見る", listTitleCond:"{label}に合うワイン", listAllLink:"すべてのワインを見る", listTitleAll:"すべてのワイン" },
+         listCond:"ワインを一覧で見る", listTitleCond:"{label}に合うワイン", listAllLink:"すべてのワインを見る", listTitleAll:"すべてのワイン" },
     /* ③ 診断の2つのモード。like:好み(最初の状態。丸を「あなたの好み」として選ぶ)/ drink:飲んだ感想(感じたものを選ぶ。元の動き)
        chips:切り替えの文言 / lead・leadPeek・choose・judge・tour:好みモードの文言(飲んだ感想モードは CONFIG.ui と CONFIG.tour のまま)
        prefill:入口で「今の気分で」を選んだとき、口あたりと香りと味の丸を、先に選んでおく(true)。prefillNote:そのときの案内
@@ -8568,7 +8568,7 @@ function renderLinks(){
   { const si=$("selInfo"); let io=false; try{ io=INTRO.on; }catch(_){}
     const on=FIND_ON&&m==="select"&&!S.judged&&!io&&infoShown(w).length>0; si.hidden=!on;
     if(on){ const t=FUI.btnInfo||FT.drink; if(si.textContent!==t) si.textContent=t; } }
-  { const bl=$("bList"); if(bl&&FIND_ON){ const t=(FD.cond&&FD.cand&&FD.cand.length&&FUI.listCond)?FUI.listCond:String((UI.list||{}).label||""); if(bl.textContent!==t) bl.textContent=t; } }   /* 条件があるときは「合うワインを、一覧で見る」 */
+  { const bl=$("bList"); if(bl&&FIND_ON){ const t=FUI.listCond||String((UI.list||{}).label||""); if(bl.textContent!==t) bl.textContent=t; } }   /* 条件の有無にかかわらず「ワインを一覧で見る」 */
   sGlint();
 }
 function renderSteps(){
