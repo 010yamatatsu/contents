@@ -1072,11 +1072,10 @@ const SHOP_DATA = {
   /* ③ 診断のモードの切り替え(「感じる」のパネルの、いちばん上) */
   .dmode{display:flex;justify-content:center;gap:8px;margin:0 0 4px}
   .dmode[hidden]{display:none}
-  .dhead{text-align:center;margin:0 0 4px} .dhead[hidden]{display:none}
-  .dhead b{display:block;font-weight:400;font-size:13px;line-height:1.3;letter-spacing:.16em;color:var(--gold-text)}
-  .dhead p{margin:2px 0 0;font-size:16px;line-height:1.4;letter-spacing:.02em;color:var(--ink-dim);word-break:keep-all;overflow-wrap:break-word}
-  @media (max-width:380px){ .dhead p{font-size:15px;letter-spacing:0} }
-  @media (max-height:700px){ .dhead{margin-bottom:2px} .dhead b{font-size:12px;line-height:1.2} .dhead p{font-size:13px;line-height:1.3;margin-top:1px;letter-spacing:0} }
+  .dhead{text-align:center;margin:0 0 6px} .dhead[hidden]{display:none}
+  .dhead p{margin:0;font-size:17px;line-height:1.7;letter-spacing:.02em;color:var(--ink-dim);word-break:keep-all;overflow-wrap:break-word;line-break:strict}   /* 見出しを外した分、説明文を大きく(17px・行間1.7) */
+  @media (max-width:380px){ .dhead p{font-size:16px;letter-spacing:0} }
+  @media (max-height:700px){ .dhead{margin-bottom:2px} .dhead p{font-size:16px;line-height:1.55;letter-spacing:0} }
   .dchip{min-height:44px;margin:0;padding:0 14px;border-radius:22px;border:1px solid rgba(230,200,138,.5);background:rgba(18,13,11,.35);color:var(--ink-dim);
     font:15px/1 var(--mincho);letter-spacing:.04em;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background-color .3s,border-color .3s,color .3s}
   .dchip.on{background:linear-gradient(180deg,rgba(120,88,50,.9),rgba(66,47,29,.94));border-color:#e6c88a;color:#fff;box-shadow:0 0 10px rgba(232,192,124,.3)}
@@ -1413,7 +1412,7 @@ const SHOP_DATA = {
     <div class="band" id="band" aria-label="ワイン"></div>
     <div class="third5" id="third5"><span class="t5q" id="t5q"></span><div class="t5c" id="t5c"></div></div>
     <div class="qpanel" id="qpanel" role="group" aria-label="感じたものを、えらぶ">
-      <div class="dhead" id="dhead" hidden><b></b><p></p></div>
+      <div class="dhead" id="dhead" hidden><p></p></div>
       <div class="dmode" id="dmode" role="group" hidden></div>
       <p class="qlead" id="qlead"></p>
       <div id="qrows"></div>
@@ -6289,8 +6288,7 @@ const CONFIG = {
     diag:{ enabled:true,
       match:{ minPercent:15, span:0.9 },   /* 好みで診断だけの、相性度の設定(忖度なし:同じ近さは同じ%。ただし、ワインの数値は5段階の見立て(±1段)なので、一桁台は出さない下限15・幅0.9)。完全一致だけ 100%、上限99。飲んだ感想で診断は CONFIG.match のまま */
       chips:{ like:"好みで診断", drink:"飲んだ感想で診断" },
-      head:"好みに合うか、見てみましょう",   /* 診断画面の見出し(小さな金色) */
-      sub:{ like:"あなたの好みと、このワインの近さを、|パーセントで見られます", drink:"飲んで感じたことが、{owner}と、|どれくらい近いかを、見られます" },   /* 見出しの下の一言(2行まで) */
+      sub:{ like:"あなたの好みと、このワインの近さを、|パーセントで見られます", drink:"飲んで感じたことが、{owner}と、|どれくらい近いかを、見られます" },   /* 診断画面の説明文(見出しは廃止。「|」は、折り返してよい位置。画面では17px前後・行間1.7) */
       syncLabel:{ like:"好みとの相性度", drink:"{owner}との相性度" },   /* 結果の「相性度」の名前 */
       q:{ heavy:{ t:"口あたり", l:"軽め", r:"どっしり" }, fruit:{ t:"香りと味", l:"さっぱり", r:"果実感" },   /* 好みで診断のときの、丸の見出しと両端(飲んだ感想のときは CONFIG.ui.q) */
           third:{ m:"ふつう", acid:{ t:"酸味", l:"酸味は控えめ", r:"酸味しっかり" }, tannin:{ t:"渋み", l:"渋みは控えめ", r:"渋みしっかり" }, sweet:{ t:"甘さ", l:"甘さは控えめ", r:"甘さしっかり" } } },
@@ -8728,8 +8726,8 @@ function diagSync(){
   }
   el.querySelectorAll(".dchip").forEach(b=>{ const o=b.dataset.m===S.diag; b.classList.toggle("on",o); b.setAttribute("aria-pressed",String(o)); });
   $("qpanel").classList.toggle("has-dm",S.mode==="feel");
-  const dh=$("dhead"); if(dh&&DG.head){ dh.hidden=S.mode!=="feel"; dh.querySelector("b").textContent=DG.head;
-    dh.querySelector("p").innerHTML=esc((DG.sub||{})[L?"like":"drink"]||"").replace(/\|/g,"<br>"); }
+  const dh=$("dhead"); if(dh){ dh.hidden=S.mode!=="feel"; const sub=String((DG.sub||{})[L?"like":"drink"]||""), p=dh.querySelector("p");
+    if(p.dataset.s!==sub){ p.dataset.s=sub; p.innerHTML=sub.split("|").map(x=>jwHTML(x.trim())).join("<br>"); } }   /* 「|」で行を分け、1行が長いときは、読点・文節の間で折り返す */
   const mk=(DG.marks||{}), my=$("mkYou").querySelector("span"), ms=$("mkShop").querySelector("span");
   { const ty=L&&mk.you?mk.you:"あなた"; if(my.textContent!==ty) my.textContent=ty; }
   if(L&&mk.shop){ if(ms.textContent!==mk.shop&&ms.textContent!==mk.shopShort) ms.textContent=mk.shop; } else if(ms.textContent!==OWNER) ms.textContent=OWNER;
