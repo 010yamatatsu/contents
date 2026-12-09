@@ -6287,7 +6287,7 @@ const CONFIG = {
        prefill:入口で「今の気分で」を選んだとき、口あたりと香りと味の丸を、先に選んでおく(true)。prefillNote:そのときの案内
        ownerLine:好みモードの結果の下の1行({h}・{f} に、ワインの body・fruit から、heavy・fruit の言葉が入る。1〜2・3・4〜5 の順) */
     diag:{ enabled:true,
-      match:{ minPercent:0, span:0.8 },   /* 好みで診断だけの、相性度の設定(近さをそのまま 0〜99%、完全一致だけ 100%)。span を小さくすると、低めに広がる。飲んだ感想で診断は CONFIG.match のまま */
+      match:{ minPercent:15, span:0.9 },   /* 好みで診断だけの、相性度の設定(忖度なし:同じ近さは同じ%。ただし、ワインの数値は5段階の見立て(±1段)なので、一桁台は出さない下限15・幅0.9)。完全一致だけ 100%、上限99。飲んだ感想で診断は CONFIG.match のまま */
       chips:{ like:"好みで診断", drink:"飲んだ感想で診断" },
       head:"好みに合うか、見てみましょう",   /* 診断画面の見出し(小さな金色) */
       sub:{ like:"あなたの好みと、このワインの近さを、|パーセントで見られます", drink:"飲んで感じたことが、{owner}と、|どれくらい近いかを、見られます" },   /* 見出しの下の一言(2行まで) */
@@ -6329,6 +6329,7 @@ const CONFIG = {
     steps:[ { t:"感じたものを、えらんでみましょう", s:"近いと思う丸を、押してみてください。|2つ選ぶと、相性が見られます。|(甘さは、お好みで)" } ] },
   // 相性度(味覚の近さ)。計算の考え方と変え方は、ファイル上部の手順書【店主との味覚の相性診断】
   match:{
+    likeRound:5,         // 好みで診断のときだけ、表示を何%刻みにするか(0 か 1 で、1%刻み / 5 で、5%刻み)。100(完全一致)と 99 は、丸めで変えない(丸めて100になるときは、99未満なら95、99以上なら99)。飲んだ感想で診断は、step のまま
     minPercent:60,       // 表示する数字の下限。近さ(0〜100)を、この値〜100 に均等に写す
     span:1.0,            // この差(0〜1)で、近さが 0 になる。小さくすると、近さが全体に低めに出る
     showPct:true,        // 数字(%)を出すか。false なら、円の広がりと段階の名前だけ
@@ -6354,7 +6355,7 @@ const CONFIG = {
       { min:80, name:"とても良い相性", msg:"あなたの好みに、とても近いワインです" },
       { min:65, name:"良い相性",       msg:"あなたの好みに、近いワインです" },
       { min:45, name:"少し違う相性",   msg:"好みとは、少し違うワインです" },
-      { min:25, name:"あまり合わない", msg:"好みとは、かなり違うワインです" },
+      { min:30, name:"あまり合わない", msg:"好みとは、かなり違うワインです" },
       { min:0,  name:"ほぼ合わない",   msg:"好みとは、ほとんど違う味わいです。|ほかのワインも、診断してみましょう" },
     ],
     /* 好みで診断のときの、差の説明(ワインが主語)。キーは、飲んだ感想の差の説明と同じ(lighter=あなたの好みのほうが軽やか → ワインはしっかりめ)
@@ -6856,9 +6857,11 @@ function syncRaw(u, w, noThird){
 }
 /* 表示スコア:近さを minPercent〜100 に写し、step 刻みに丸める。100 は、完全に一致したとき(近さ 99.999 以上)だけ。それ以外は 99 まで */
 function toShow(raw){
-  const C=MC(), lo=+C.minPercent||0, st=C.step||1, v=lo+(100-lo)*Math.max(0,Math.min(100,raw))/100;
+  const C=MC(), lo=+C.minPercent||0, lk=DIAG_ON&&S.diag==="like", lr=lk?Math.max(1,+(CONFIG.match||{}).likeRound||1):0, st=lr>1?lr:(C.step||1), v=lo+(100-lo)*Math.max(0,Math.min(100,raw))/100;
   if(raw>=99.999) return 100;
-  return Math.max(lo,Math.min(99,Math.round(v/st)*st));
+  let r=Math.round(v/st)*st;
+  if(lr>1&&r>=100) r=v>=99?99:100-lr;   /* 5%刻み:丸めて100になるときは、完全一致の100にしない(99以上は99、それ未満は95) */
+  return Math.max(lo,Math.min(99,r));
 }
 const syncPct=(u,w,noThird)=>toShow(syncRaw(u,w,noThird));
 const pctOn=()=>CONFIG.match.showPct!==false;
@@ -8892,7 +8895,7 @@ function dbgView(){
   let fz="?"; { const p=document.createElement("span"); p.style.cssText="position:absolute;visibility:hidden;font:16px/1 serif;white-space:nowrap"; p.textContent="あああああ"; document.body.appendChild(p); const r=p.getBoundingClientRect(); fz=(r.height/16).toFixed(2)+"/"+(r.width/80).toFixed(2); p.remove(); }
   const st=c?["compact","tight","tiny","scrl"].filter(k=>c.classList.contains(k)).join(",")||"-":"-";
   e.textContent=`in ${innerWidth}x${innerHeight} vv ${v?Math.round(v.width)+"x"+Math.round(v.height)+" s"+(+v.scale).toFixed(2)+" top"+Math.round(v.offsetTop):"-"} app-h ${rs.getPropertyValue("--app-h").trim()||"-"} safe-t ${px("--safe-t")} safe-b ${px("--safe-b")} dpr ${devicePixelRatio}\n`+
-    `card ${c?c.clientHeight+"/"+c.scrollHeight+" off"+c.offsetHeight:"-"} k ${(INTRO.k||1).toFixed(3)} ${st} intro ${INTRO.on?1:0} font x${fz} btn ${(()=>{ const b=$("mainBtn").getBoundingClientRect(); return Math.round(b.top)+"-"+Math.round(b.bottom); })()}\n`+
+    `card ${c?c.clientHeight+"/"+c.scrollHeight+" off"+c.offsetHeight:"-"} k ${(INTRO.k||1).toFixed(3)} ${st} intro ${INTRO.on?1:0} font x${fz} rm ${reduceMotion?1:0} anim ${INTRO.anim?1:0} btn ${(()=>{ const b=$("mainBtn").getBoundingClientRect(); return Math.round(b.top)+"-"+Math.round(b.bottom); })()}\n`+
     `ua ${navigator.userAgent.slice(0,60)}`;
 }
 if(DBG_ON){ setInterval(dbgView,1000); addEventListener("load",dbgView); }
@@ -8915,11 +8918,11 @@ function introShow(force){
   const e=$("intro"); e.hidden=false; e.classList.remove("out","fast"); void e.offsetWidth; e.classList.add("in");
   document.documentElement.classList.add("introon");
   e.querySelectorAll(".fb,.ch,.rv,.bar").forEach(x=>x.classList.remove("on"));
+  INTRO.timers.forEach(clearTimeout); INTRO.timers=[]; INTRO.t0=performance.now();
   introFit(); requestAnimationFrame(introFit);
-  [500,1500].forEach(ms=>INTRO.timers.push(setTimeout(()=>{ if(INTRO.on) introFit(); },ms)));   /* 遅れて決まる値(アドレスバー・フォント)のため、もう一度 */
+  [500,1500].forEach(ms=>INTRO.timers.push(setTimeout(()=>{ if(INTRO.on) introFit(); },ms)));   /* 遅れて決まる値(アドレスバー・フォント)のため、もう一度。測るだけ(.on・opacity・動きの class には触らない) */
   if(force&&TOUR.on) tourEnd("skip");
   /* 1行ずつ、左から右へ。主ボタンは最後に */
-  INTRO.timers.forEach(clearTimeout); INTRO.timers=[];
   const mb=$("mainBtn"); mb.classList.remove("rvon"); mb.classList.add("rvwait");
   const T0=Object.assign({},ITEMPO,C.tempo||{}), T=Object.assign({},ITEMPO.type,T0.type||{}), k=(typeof T0.scale==="number"?T0.scale:1)*(force?(typeof T0.replayScale==="number"?T0.replayScale:0.4):1);
   if(reduceMotion||k<=0){ introAll(); }
@@ -8957,7 +8960,8 @@ function introShow(force){
 }
 if(ONE){
   /* 動きの途中のタップ:残りを、すぐ全部出す。そのタップでは、質問やボタンは反応しない */
-  addEventListener("pointerdown",e=>{ if(!INTRO.on||!INTRO.anim) return; introAll(); INTRO.eat=true; setTimeout(()=>INTRO.eat=false,700); e.stopPropagation(); e.preventDefault(); },true);
+  addEventListener("pointerdown",e=>{ if(!INTRO.on||!INTRO.anim) return; if(performance.now()-(INTRO.t0||0)<700) return;   /* 案内が出た直後(開幕のタップの続き)では、動きを飛ばさない */
+    introAll(); INTRO.eat=true; setTimeout(()=>INTRO.eat=false,700); e.stopPropagation(); e.preventDefault(); },true);
   addEventListener("click",e=>{ if(!INTRO.eat) return; INTRO.eat=false; e.stopPropagation(); e.preventDefault(); },true);
   $("inP").addEventListener("click",e=>{ const b=e.target.closest(".pchip"); if(!b||INTRO.anim) return; const r=b.closest(".pf-r"), k=r.dataset.k;
     INTRO.draft[k]=b.dataset.v; r.querySelectorAll(".pchip").forEach(x=>{ const on=x===b; x.classList.toggle("on",on); x.setAttribute("aria-checked",on); });
@@ -8971,7 +8975,7 @@ const introNeed=()=>INTRO.prof && !(INTRO.draft.g && INTRO.draft.a);
 function introBtn(){ const mb=$("mainBtn"), need=INTRO.on&&introNeed(); mb.classList.toggle("need",need); mb.setAttribute("aria-disabled",need?"true":"false"); }
 function introGo(){
   if(!INTRO.on) return;
-  if(INTRO.anim){ introAll(); return; }
+  if(INTRO.anim){ if(performance.now()-(INTRO.t0||0)<700) return; introAll(); return; }
   if(introNeed()){ $("inP").querySelectorAll(".pf-r").forEach(r=>{ if(INTRO.draft[r.dataset.k]) return; r.classList.remove("nudge"); void r.offsetWidth; r.classList.add("nudge"); setTimeout(()=>r.classList.remove("nudge"),1100); }); return; }
   INTRO.on=false; INTRO.seen=true; introBtn();
   const e=$("intro"), then=INTRO.then; INTRO.then="";
