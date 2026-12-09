@@ -374,7 +374,7 @@ const SHOP_DATA = {
     background:rgba(0,0,0,.55);padding:4px 8px;border-radius:6px;pointer-events:none}
   #debug::after{content:attr(data-ver)}
   #gl{position:fixed;inset:0;width:100%;height:100%;display:block}
-  #app{position:fixed;top:0;bottom:auto;height:var(--app-h,100%);left:50%;transform:translateX(-50%);width:min(100vw,480px);
+  #app{position:fixed;top:0;bottom:auto;height:100vh;height:-webkit-fill-available;height:100svh;height:var(--app-h,100svh);left:50%;transform:translateX(-50%);width:min(100vw,480px);
     pointer-events:none}
   #app *{pointer-events:auto}
   #app .passive, #app .passive *{pointer-events:none}
@@ -1131,7 +1131,7 @@ const SHOP_DATA = {
   .icard .ln.wr,.icard .ln.wr .tx{white-space:normal;word-break:keep-all;overflow-wrap:break-word}   /* 1行に入らない文は、文字を小さくせず、読点のあとで折り返す */
   /* 説明カード:舞台を残して少し暗くし、半透明のカードを重ねる。主ボタンだけが、その上に出る */
   .intro{position:absolute;inset:0;z-index:25;display:flex;align-items:center;justify-content:center;
-    padding:calc(var(--safe-t) + 58px) 16px calc(var(--safe-b) + 12px + 58px + 14px);background:rgba(6,4,3,.58);opacity:0;transition:opacity .9s var(--ease-soft,ease)}
+    padding:calc(var(--safe-t) + clamp(8px,calc((var(--app-h,100svh) - 440px)*.2),58px)) 16px calc(var(--safe-b) + 12px + 58px + clamp(8px,calc((var(--app-h,100svh) - 440px)*.07),14px));background:rgba(6,4,3,.58);opacity:0;transition:opacity .9s var(--ease-soft,ease)}
   .intro.in{opacity:1} .intro.out{opacity:0;transition:opacity .7s}
   .icard{box-sizing:border-box;width:min(340px,100%);max-height:100%;overflow:auto;padding:22px 20px 20px;border:1px solid rgba(230,200,138,.6);border-radius:10px;background:rgba(18,13,11,.94);text-align:center;color:var(--ink);box-shadow:0 8px 40px rgba(0,0,0,.45)}
   .icard h2{margin:0;font:400 20px/1.7 var(--mincho);letter-spacing:.08em;color:#f6e1ae}
@@ -1141,7 +1141,24 @@ const SHOP_DATA = {
   .in-s{list-style:none;margin:16px 0 0;padding:0;text-align:left;display:flex;flex-direction:column;gap:10px}
   .in-s li{display:flex;gap:12px;align-items:flex-start;font:16px/1.6 var(--mincho);letter-spacing:.04em;color:var(--ink)} .in-s .stx{flex:1;min-width:0}
   .in-s li i{flex:none;width:26px;height:26px;margin-top:1px;border:1px solid rgba(230,200,138,.8);border-radius:50%;font:normal 14px/24px var(--mincho);text-align:center;color:#f6e1ae}
-  @media (max-height:700px){ .icard{padding:16px 18px 14px} .icard h2{font-size:18px;line-height:1.6} .icard h2::after{margin-top:10px} .in-l{margin-top:10px;line-height:1.6} .in-s{margin-top:12px;gap:7px} .in-c{margin-top:10px} .intro{padding-top:calc(var(--safe-t) + 54px)} }
+  /* 案内カード:高さ(--app-h。使えないときは 100svh)に合わせて、余白・文字・行間を、連続的に縮める。下限:本文14px・手順13px。
+     --t は、高さ 440px(0)〜 700px(1)の進み具合。足りないときは、さらに JS が compact → tight → tiny の順に詰める(introFit) */
+  .icard{--ah:var(--app-h,100svh);--t:clamp(0,calc((var(--ah) - 440px)/260px),1)}
+  @supports not (width:calc(10px/2px)){ .icard{--t:1} }
+  .icard{padding:clamp(12px,calc(var(--ah)*.035),22px) clamp(14px,calc(var(--ah)*.032),20px) clamp(10px,calc(var(--ah)*.03),20px)}
+  .icard h2{font-size:clamp(17px,calc(var(--ah)*.03),20px);line-height:1.5}
+  .icard .bar{margin-top:clamp(6px,calc(var(--ah)*.018),14px)}
+  .in-c{margin-top:clamp(6px,calc(var(--ah)*.02),14px);font-size:clamp(15px,calc(var(--ah)*.0265),17px);line-height:1.5}
+  .in-l{margin-top:clamp(4px,calc(var(--ah)*.012),10px);font-size:clamp(14px,calc(14px + (var(--ah) - 500px)*.02),16px);line-height:1.55}
+  .in-s{margin-top:clamp(8px,calc(var(--ah)*.022),16px);gap:clamp(4px,calc(var(--ah)*.014),10px)}
+  .in-s li{font-size:clamp(13px,calc(13px + (var(--ah) - 500px)*.03),16px);line-height:1.5;gap:clamp(8px,calc(var(--ah)*.018),12px)}
+  .in-s li i{width:clamp(22px,calc(var(--ah)*.04),26px);height:clamp(22px,calc(var(--ah)*.04),26px);font-size:13px;line-height:clamp(20px,calc(var(--ah)*.04 - 2px),24px);margin-top:0}
+  .in-c+.in-l{margin-top:clamp(2px,calc(var(--ah)*.008),6px)}
+  /* 足りないときの段階:tight(さらに詰める)→ tiny(本文を出さない。問いかけ・手順3つ・「はじめる」は最後まで出す) */
+  .icard.tight{padding:10px 14px 8px} .icard.tight h2{font-size:17px;line-height:1.4} .icard.tight .bar{margin-top:5px} .icard.tight .in-c{margin-top:5px;line-height:1.4} .icard.tight .in-l{margin-top:3px;line-height:1.4}
+  .icard.tight .in-s{margin-top:6px;gap:3px} .icard.tight .in-s li{line-height:1.4}
+  .icard.tiny .in-l{display:none}
+  .intro.land{align-items:flex-start;overflow:auto}   /* 横向き:スクロールしてよい(「はじめる」は、いつも見える) */
   /* 現れ方は2種類:かたまりごとに、ふわっと(.fb)/ 質問への入りの一言だけ、1文字ずつ(.ch) */
   .icard .ln{display:block;white-space:nowrap}
   .icard .tx{display:inline-block;white-space:nowrap}
@@ -1171,9 +1188,9 @@ const SHOP_DATA = {
   .pf-c{flex:1;display:flex;gap:6px}
   .pchip{flex:1;min-width:0;min-height:48px;padding:0 2px;border:1px solid rgba(230,200,138,.45);border-radius:6px;background:rgba(255,255,255,.03);color:var(--ink);font:16px/1.2 var(--mincho);letter-spacing:.02em;white-space:nowrap;cursor:pointer;transition:background .25s,border-color .25s,color .25s}
   .pchip.on{border-color:rgba(236,204,140,.95);background:rgba(200,160,90,.32);color:#fff;box-shadow:inset 0 0 0 1px rgba(236,204,140,.5)}
-  .icard.compact .in-s{gap:5px} .icard.compact .in-s li{font-size:15px;letter-spacing:0} .icard.compact .in-l{margin-top:8px}
+  .icard.compact .in-s{gap:5px} .icard.compact .in-s li{letter-spacing:0} .icard.compact .in-l{margin-top:8px}
   .icard.compact .in-p{margin-top:10px;padding-top:10px} .icard.compact .pf-r{margin-top:6px}
-  .icard.compact{padding:12px 16px 10px} .icard.compact h2{font-size:17px;line-height:1.5} .icard.compact .bar{margin-top:7px} .icard.compact .in-c{margin-top:7px;font-size:16px;line-height:1.5}
+  .icard.compact{padding:12px 16px 10px} .icard.compact h2{font-size:17px;line-height:1.5} .icard.compact .bar{margin-top:7px} .icard.compact .in-c{margin-top:7px;line-height:1.5}
   .icard.compact .in-l{margin-top:7px;line-height:1.5} .icard.compact .in-s{margin-top:9px;gap:3px} .icard.compact .in-s li{line-height:1.5}
   .icard.compact .in-p{margin-top:8px;padding-top:7px} .icard.compact .pf-h b{line-height:1.45} .icard.compact .pf-r{margin-top:5px} .icard.compact .pf-n{margin-top:5px;line-height:1.45}
   .icard.compact .pchip{min-height:48px}
@@ -6249,7 +6266,7 @@ const CONFIG = {
            rec:"おすすめ", drink:"このワインについて", again:"条件を選び直す", restart:"選び方を変える", other:"ほかのワインを見る",   /* drink:選ぶ画面の主ボタン(「このワインについて」を開く)/ again・restart:選ぶ画面の小さなリンク(条件があるとき・ないとき)/ other:結果の主ボタン */
            tryLead:"あなたの好みに合うか、見られます", tryLeadDrink:"{owner}の感じ方とも、比べられます", tryBtn:"好みに合うか見る",
            staff:"気に入ったら、スタッフへ、お声がけください" }   /* staff:結果の画面(ボタンの上)と、「このワインについて」の最後に出す1行。"" で出さない */   /* tryLeadDrink:飲んだ感想で診断のときだけ、足す */,
-    steps:["選ぶ","ワイン","好みに合うか"], stepOpt:"任意",   /* 上の手順の表示:① 条件を選ぶ / ② 候補のワイン(「このワインについて」も)/ ③ 好みに合うか(診断・結果) */
+    steps:["選ぶ","ワイン","好みに合うか"], stepsShort:["選ぶ","ワイン","好み"], stepOpt:"任意",   /* stepsShort:3つ目が1行に入らない狭い画面(320幅など)で使う短い名前 */   /* 上の手順の表示:① 条件を選ぶ / ② 候補のワイン(「このワインについて」も)/ ③ 好みに合うか(診断・結果) */
     /* 選ぶ画面の下の2つのボタン。btnInfo:副(枠だけ。情報シートを開く)/ btnDiag:主(診断へ進む)。btnDiag.drink が "" のときは、飲んだ感想で診断のときも、シートのボタン(text.tryBtn)と同じ文言 */
     ui:{ btnInfo:"このワインについて", btnDiag:{ like:"好みに合うか見る", drink:"" } },
     /* ③ 診断の2つのモード。like:好み(最初の状態。丸を「あなたの好み」として選ぶ)/ drink:飲んだ感想(感じたものを選ぶ。元の動き)
@@ -8531,7 +8548,13 @@ function renderLinks(){
 }
 function renderSteps(){
   const nav=$("steps"), ST=FIND_ON?(FC.steps||["選ぶ","知る","飲んだら"]):UI.steps;
-  if(!nav.children.length) nav.innerHTML=ST.map((s,i)=>(i?'<i class="sep" aria-hidden="true"></i>':'')+`<button class="stp" data-n="${i}"><i>${i+1}</i><span>${FIND_ON&&i===ST.length-1&&FC.stepOpt?(P=>`${P.slice(0,-1).map(esc).join("<wbr>")}${P.length>1?"<wbr>":""}<span class="nw">${esc(P[P.length-1]||"")}<small>${esc(FC.stepOpt)}</small></span>`)(jwParts(s)):brk(s)}</span></button>`).join("");
+  const stHTML=A=>A.map((s,i)=>(i?'<i class="sep" aria-hidden="true"></i>':'')+`<button class="stp" data-n="${i}"><i>${i+1}</i><span>${FIND_ON&&i===A.length-1&&FC.stepOpt?(P=>`${P.slice(0,-1).map(esc).join("<wbr>")}${P.length>1?"<wbr>":""}<span class="nw">${esc(P[P.length-1]||"")}<small>${esc(FC.stepOpt)}</small></span>`)(jwParts(s)):brk(s)}</span></button>`).join("");
+  if(!nav.children.length||nav.dataset.sh==="") nav.innerHTML=stHTML(ST);
+  if(FIND_ON&&FC.stepsShort){   /* 3つ目が1行に入らない狭い画面(320幅など)では、短い名前(stepsShort)に。入るようになったら戻す */
+    const wide=()=>{ const l=nav.querySelector(".stp:last-child span"); return l&&(l.getBoundingClientRect().height>34||nav.getBoundingClientRect().right+4>innerWidth); };
+    if(nav.dataset.sh!=="1"&&wide()){ nav.innerHTML=stHTML(FC.stepsShort); nav.dataset.sh="1"; }
+    else if(nav.dataset.sh==="1"&&nav._w!==innerWidth){ nav._w=innerWidth; nav.innerHTML=stHTML(ST); if(wide()){ nav.innerHTML=stHTML(FC.stepsShort); } else nav.dataset.sh="0"; }
+  }
   const info=S.sheet&&!$("sheet").classList.contains("list");
   const n=ST.length, cur=!FIND_ON?(S.mode==="select"?0:1):(S.finding&&!(S.sheet&&$("sheet").classList.contains("list")))?0:S.mode==="select"?Math.min(1,n-1):n-1;   /* find:① 条件を選ぶ(気分・お料理・おまかせの画面)/ ② 候補のワイン(シートも)/ ③ 診断・結果。一覧から入ったときは ② から */
   nav.querySelectorAll(".stp").forEach(b=>{ const i=+b.dataset.n;
@@ -8825,7 +8848,12 @@ function introFit(){
     t.style.fontSize=Math.max(min,Math.floor(base*avail/t.offsetWidth*10)/10)+"px";
     if(t.offsetWidth>avail+0.5) INTRO.over.push(t.textContent);
   });
-  if(c.scrollHeight>c.clientHeight+1) c.classList.add("compact");   /* 折り返したあとの高さで決める */
+  c.classList.remove("tight","tiny"); const ov=()=>c.scrollHeight>c.clientHeight+1;
+  /* 折り返したあとの高さで決める:足りなければ、compact → tight → tiny(本文を出さない)の順に詰める */
+  if(ov()) c.classList.add("compact");
+  if(ov()) c.classList.add("tight");
+  if(ov()) c.classList.add("tiny");
+  $("intro").classList.toggle("land",innerWidth>innerHeight&&innerHeight<460);
 }
 function introShow(force){
   const C=CONFIG.intro, tg=CONFIG.owner.tagline||{}, tt=ownerFill(String(tg.text||"")).trim(), P2=CONFIG.profile||{};
@@ -8893,6 +8921,7 @@ if(ONE){
     INTRO.draft[k]=b.dataset.v; r.querySelectorAll(".pchip").forEach(x=>{ const on=x===b; x.classList.toggle("on",on); x.setAttribute("aria-checked",on); });
     if(navigator.vibrate) try{navigator.vibrate(6);}catch(_){} poke(); introBtn(); });
   addEventListener("resize",()=>{ if(INTRO.on) introFit(); });
+  if(window.visualViewport) visualViewport.addEventListener("resize",()=>{ if(INTRO.on) requestAnimationFrame(introFit); });
 }
 /* 質問を出しているときは、性別・年代の両方に答えるまで、先へ進めない(主ボタンは、うす暗く表示。押すと、未回答の行が光る) */
 const introNeed=()=>INTRO.prof && !(INTRO.draft.g && INTRO.draft.a);
