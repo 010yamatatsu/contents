@@ -367,6 +367,7 @@ const SHOP_DATA = {
     --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}   /* 端末が、文字を勝手に大きくしないように */
   html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;
     font-family:var(--sans);-webkit-font-smoothing:antialiased;overscroll-behavior:none;touch-action:pinch-zoom;
     -webkit-user-select:none;user-select:none}
@@ -1158,6 +1159,10 @@ const SHOP_DATA = {
   .icard.tight{padding:10px 14px 8px} .icard.tight h2{font-size:17px;line-height:1.4} .icard.tight .bar{margin-top:5px} .icard.tight .in-c{margin-top:5px;line-height:1.4} .icard.tight .in-l{margin-top:3px;line-height:1.4}
   .icard.tight .in-s{margin-top:6px;gap:3px} .icard.tight .in-s li{line-height:1.4}
   .icard.tiny .in-l{display:none}
+  #intro .icard{overflow:hidden}   /* 案内カードは、ふだんはスクロールなし(条件のカードは、今までどおり) */
+  #intro .icard.scrl{overflow:auto}
+  .intro.sq{padding-top:calc(var(--safe-t) + 6px)}   /* 縮めても入らないときだけ、カードの中をスクロール */
+  #dbgv{position:fixed;left:0;right:0;bottom:0;z-index:99;padding:2px 4px;font:8px/1.25 ui-monospace,Menlo,monospace;color:#fff;background:rgba(0,0,0,.45);opacity:.75;pointer-events:none;white-space:pre-wrap;word-break:break-all}
   .intro.land{align-items:flex-start;overflow:auto}   /* 横向き:スクロールしてよい(「はじめる」は、いつも見える) */
   /* 現れ方は2種類:かたまりごとに、ふわっと(.fb)/ 質問への入りの一言だけ、1文字ずつ(.ch) */
   .icard .ln{display:block;white-space:nowrap}
@@ -6197,6 +6202,8 @@ const CONFIG = {
      showWhenLogOff:ログが無効(enabled:false か url が空)のときも出すか(true でも、何も記録されません)/ labels:ボタンの文言 / thanks:押した直後に1.5秒だけ出す言葉 */
   rating:{ enabled:true, showWhenLogOff:true, title:"お好みでしたか?", opt:"任意", labels:{ love:"好き", ok:"ふつう", meh:"あまり" }, thanks:"ありがとうございます" },
   allowUrlSwitch:false,
+  /* 確認用の小さな表示(実機で、案内カードの高さの原因を調べるとき)。enabled:true か、URL に ?dbg=1 を付けたときだけ、画面の下に出ます。普段は出ません */
+  debug:{ enabled:false },
   compare:{ same:0.15, sameThird:0.25, little:0.35, thirdWeight:0.8 }, // ③ の一言コメント
   suggest:{
     weight:{ heavy:1.0, fruit:1.0, third:0.6 },   // 相性度の計算の、軸ごとの重み
@@ -8848,13 +8855,38 @@ function introFit(){
     t.style.fontSize=Math.max(min,Math.floor(base*avail/t.offsetWidth*10)/10)+"px";
     if(t.offsetWidth>avail+0.5) INTRO.over.push(t.textContent);
   });
-  c.classList.remove("tight","tiny"); const ov=()=>c.scrollHeight>c.clientHeight+1;
+  c.classList.remove("tight","tiny"); $("intro").classList.remove("sq"); c.style.transform=""; c.style.marginBottom=""; c.style.maxHeight=""; c.classList.remove("scrl");
+  const ov=()=>c.scrollHeight>c.clientHeight+1;
   /* 折り返したあとの高さで決める:足りなければ、compact → tight → tiny(本文を出さない)の順に詰める */
+  if(ov()) $("intro").classList.add("sq");   /* まず、上の飾りの余白を詰める(案内の間は、上の手順の表示は出ていない) */
   if(ov()) c.classList.add("compact");
   if(ov()) c.classList.add("tight");
   if(ov()) c.classList.add("tiny");
   $("intro").classList.toggle("land",innerWidth>innerHeight&&innerHeight<460);
+  /* 最後の保証:それでも入らないときは、カード全体を縮める(下限 0.7。上の中央を基準。縮めた分は、下の余白を詰めて、ボタンの位置は変えない)。
+     高さは offsetHeight(transform・現れる動きの影響を受けない値)で測る。0.7 でも入らないときだけ、カードの中のスクロールを許す */
+  c.style.transform=""; c.style.marginBottom=""; c.style.maxHeight=""; c.classList.remove("scrl"); INTRO.k=1;
+  if(ov()){
+    const box=$("intro"), bs=getComputedStyle(box), avail=box.clientHeight-parseFloat(bs.paddingTop)-parseFloat(bs.paddingBottom);
+    c.style.maxHeight="none"; const h=c.offsetHeight, k=Math.floor(avail/h*1000)/1000;
+    if(h>0&&avail>0&&k>=0.7){ c.style.transformOrigin="50% 0"; c.style.transform=`scale(${k})`; c.style.marginBottom=(-Math.ceil(h*(1-k)))+"px"; INTRO.k=k; }
+    else{ c.style.maxHeight=""; c.classList.add("scrl"); }
+  }
+  dbgView();
 }
+/* 確認用の表示(?dbg=1 か CONFIG.debug.enabled のときだけ) */
+var DBG_ON=(CONFIG.debug||{}).enabled===true||QS.get("dbg")==="1";
+function dbgView(){
+  if(!DBG_ON) return; let e=$("dbgv"); if(!e){ e=document.createElement("div"); e.id="dbgv"; e.setAttribute("aria-hidden","true"); document.body.appendChild(e); }
+  const v=window.visualViewport, rs=getComputedStyle(document.documentElement), c=document.querySelector("#intro .icard");
+  const px=n=>{ const t=document.createElement("div"); t.style.cssText=`position:absolute;visibility:hidden;height:var(${n})`; document.body.appendChild(t); const h=t.getBoundingClientRect().height; t.remove(); return Math.round(h); };
+  let fz="?"; { const p=document.createElement("span"); p.style.cssText="position:absolute;visibility:hidden;font:16px/1 serif;white-space:nowrap"; p.textContent="あああああ"; document.body.appendChild(p); const r=p.getBoundingClientRect(); fz=(r.height/16).toFixed(2)+"/"+(r.width/80).toFixed(2); p.remove(); }
+  const st=c?["compact","tight","tiny","scrl"].filter(k=>c.classList.contains(k)).join(",")||"-":"-";
+  e.textContent=`in ${innerWidth}x${innerHeight} vv ${v?Math.round(v.width)+"x"+Math.round(v.height)+" s"+(+v.scale).toFixed(2)+" top"+Math.round(v.offsetTop):"-"} app-h ${rs.getPropertyValue("--app-h").trim()||"-"} safe-t ${px("--safe-t")} safe-b ${px("--safe-b")} dpr ${devicePixelRatio}\n`+
+    `card ${c?c.clientHeight+"/"+c.scrollHeight+" off"+c.offsetHeight:"-"} k ${(INTRO.k||1).toFixed(3)} ${st} intro ${INTRO.on?1:0} font x${fz} btn ${(()=>{ const b=$("mainBtn").getBoundingClientRect(); return Math.round(b.top)+"-"+Math.round(b.bottom); })()}\n`+
+    `ua ${navigator.userAgent.slice(0,60)}`;
+}
+if(DBG_ON){ setInterval(dbgView,1000); addEventListener("load",dbgView); }
 function introShow(force){
   const C=CONFIG.intro, tg=CONFIG.owner.tagline||{}, tt=ownerFill(String(tg.text||"")).trim(), P2=CONFIG.profile||{};
   INTRO.on=true; INTRO.then=force?"tour":""; INTRO.prof=!force && profOn();
@@ -8875,6 +8907,7 @@ function introShow(force){
   document.documentElement.classList.add("introon");
   e.querySelectorAll(".fb,.ch,.rv,.bar").forEach(x=>x.classList.remove("on"));
   introFit(); requestAnimationFrame(introFit);
+  [500,1500].forEach(ms=>INTRO.timers.push(setTimeout(()=>{ if(INTRO.on) introFit(); },ms)));   /* 遅れて決まる値(アドレスバー・フォント)のため、もう一度 */
   if(force&&TOUR.on) tourEnd("skip");
   /* 1行ずつ、左から右へ。主ボタンは最後に */
   INTRO.timers.forEach(clearTimeout); INTRO.timers=[];
@@ -8904,7 +8937,7 @@ function introShow(force){
       const n=pe.querySelector(".pf-n .fb"); if(n) fade(n,c0+T0.chipMs*0.5*k);   // 補足は、かたまりで。チップと重ねる
     }
     const btnAt=lastEnd+T0.btnMs*k;
-    INTRO.timers.push(setTimeout(()=>{ mb.classList.add("rvon"); mb.classList.remove("rvwait"); INTRO.anim=false; },btnAt));
+    INTRO.timers.push(setTimeout(()=>{ mb.classList.add("rvon"); mb.classList.remove("rvwait"); INTRO.anim=false; introFit(); },btnAt));   /* 現れる動きの終わりにも、測り直す */
     INTRO.anim=true;
     seq.forEach(([el,t])=>INTRO.timers.push(setTimeout(()=>el.classList.add("on"),t)));
     INTRO.btnAt=btnAt; INTRO.plan=plan;
@@ -8921,7 +8954,8 @@ if(ONE){
     INTRO.draft[k]=b.dataset.v; r.querySelectorAll(".pchip").forEach(x=>{ const on=x===b; x.classList.toggle("on",on); x.setAttribute("aria-checked",on); });
     if(navigator.vibrate) try{navigator.vibrate(6);}catch(_){} poke(); introBtn(); });
   addEventListener("resize",()=>{ if(INTRO.on) introFit(); });
-  if(window.visualViewport) visualViewport.addEventListener("resize",()=>{ if(INTRO.on) requestAnimationFrame(introFit); });
+  if(window.visualViewport){ ["resize","scroll"].forEach(ev=>visualViewport.addEventListener(ev,()=>{ if(INTRO.on) requestAnimationFrame(introFit); })); }
+  addEventListener("orientationchange",()=>{ if(INTRO.on) setTimeout(introFit,300); });
 }
 /* 質問を出しているときは、性別・年代の両方に答えるまで、先へ進めない(主ボタンは、うす暗く表示。押すと、未回答の行が光る) */
 const introNeed=()=>INTRO.prof && !(INTRO.draft.g && INTRO.draft.a);
