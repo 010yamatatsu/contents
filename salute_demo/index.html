@@ -1129,7 +1129,6 @@ const SHOP_DATA = {
   @media (max-height:700px){ .sh-foot .sh-try{padding-top:6px} .sh-foot .sh-try p{margin-bottom:4px;line-height:1.4} .sh-foot .sh-try .sbtn{min-height:44px} }
   .sh-try p{margin:0 0 8px;font-size:16px;line-height:1.6;color:var(--ink);word-break:keep-all;overflow-wrap:break-word}
   .stp small{font-size:12px;letter-spacing:.02em;color:var(--ink-dim);margin-left:.25em}
-  .icard .ln.wr,.icard .ln.wr .tx{white-space:normal;word-break:keep-all;overflow-wrap:break-word}   /* 1行に入らない文は、文字を小さくせず、読点のあとで折り返す */
   /* 説明カード:舞台を残して少し暗くし、半透明のカードを重ねる。主ボタンだけが、その上に出る */
   .intro{position:absolute;inset:0;z-index:25;display:flex;align-items:center;justify-content:center;
     padding:calc(var(--safe-t) + clamp(8px,calc((var(--app-h,100svh) - 440px)*.2),58px)) 16px calc(var(--safe-b) + 12px + 58px + clamp(8px,calc((var(--app-h,100svh) - 440px)*.07),14px));background:rgba(6,4,3,.58);opacity:0;transition:opacity .9s var(--ease-soft,ease)}
@@ -1140,7 +1139,7 @@ const SHOP_DATA = {
   .in-c+.in-l{margin-top:6px}
   .in-l{margin:14px 0 0;font:16px/1.75 var(--mincho);letter-spacing:.06em;color:var(--ink)}
   .in-s{list-style:none;margin:16px 0 0;padding:0;text-align:left;display:flex;flex-direction:column;gap:10px}
-  .in-s li{display:flex;gap:12px;align-items:flex-start;font:16px/1.6 var(--mincho);letter-spacing:.04em;color:var(--ink)} .in-s .stx{flex:1;min-width:0}
+  .in-s li{display:flex;gap:12px;align-items:flex-start;font:16px/1.6 var(--mincho);letter-spacing:.04em;color:var(--ink)} .in-s .stx{flex:1;min-width:0;text-align:left}   /* 2行目の頭は、1行目の文字の頭にそろう(丸い番号のぶん、字下げ) */
   .in-s li i{flex:none;width:26px;height:26px;margin-top:1px;border:1px solid rgba(230,200,138,.8);border-radius:50%;font:normal 14px/24px var(--mincho);text-align:center;color:#f6e1ae}
   /* 案内カード:高さ(--app-h。使えないときは 100svh)に合わせて、余白・文字・行間を、連続的に縮める。下限:本文14px・手順13px。
      --t は、高さ 440px(0)〜 700px(1)の進み具合。足りないときは、さらに JS が compact → tight → tiny の順に詰める(introFit) */
@@ -1152,12 +1151,12 @@ const SHOP_DATA = {
   .in-c{margin-top:clamp(6px,calc(var(--ah)*.02),14px);font-size:clamp(15px,calc(var(--ah)*.0265),17px);line-height:1.5}
   .in-l{margin-top:clamp(4px,calc(var(--ah)*.012),10px);font-size:clamp(14px,calc(14px + (var(--ah) - 500px)*.02),16px);line-height:1.55}
   .in-s{margin-top:clamp(8px,calc(var(--ah)*.022),16px);gap:clamp(4px,calc(var(--ah)*.014),10px)}
-  .in-s li{font-size:clamp(13px,calc(13px + (var(--ah) - 500px)*.03),16px);line-height:1.5;gap:clamp(8px,calc(var(--ah)*.018),12px)}
-  .in-s li i{width:clamp(22px,calc(var(--ah)*.04),26px);height:clamp(22px,calc(var(--ah)*.04),26px);font-size:13px;line-height:clamp(20px,calc(var(--ah)*.04 - 2px),24px);margin-top:0}
+  .in-s li{--sf:clamp(13px,calc(13px + (var(--ah) - 500px)*.03),16px);--sl:1.5;--sd:clamp(22px,calc(var(--ah)*.04),26px);font-size:var(--sf);line-height:var(--sl);gap:clamp(8px,calc(var(--ah)*.018),12px)}
+  .in-s li i{width:var(--sd);height:var(--sd);font-size:13px;line-height:calc(var(--sd) - 2px);margin-top:calc((var(--sf)*var(--sl) - var(--sd))/2)}   /* 番号の丸の中心を、1行目の中心にそろえる */
   .in-c+.in-l{margin-top:clamp(2px,calc(var(--ah)*.008),6px)}
   /* 足りないときの段階:tight(さらに詰める)→ tiny(本文を出さない。問いかけ・手順3つ・「はじめる」は最後まで出す) */
   .icard.tight{padding:10px 14px 8px} .icard.tight h2{font-size:17px;line-height:1.4} .icard.tight .bar{margin-top:5px} .icard.tight .in-c{margin-top:5px;line-height:1.4} .icard.tight .in-l{margin-top:3px;line-height:1.4}
-  .icard.tight .in-s{margin-top:6px;gap:3px} .icard.tight .in-s li{line-height:1.4}
+  .icard.tight .in-s{margin-top:6px;gap:3px} .icard.tight .in-s li{--sl:1.4;line-height:1.4}
   .icard.tiny .in-l{display:none}
   #intro .icard{overflow:hidden}   /* 案内カードは、ふだんはスクロールなし(条件のカードは、今までどおり) */
   #intro .icard.scrl{overflow:auto}
@@ -1165,8 +1164,8 @@ const SHOP_DATA = {
   #dbgv{position:fixed;left:0;right:0;bottom:0;z-index:99;padding:2px 4px;font:8px/1.25 ui-monospace,Menlo,monospace;color:#fff;background:rgba(0,0,0,.45);opacity:.75;pointer-events:none;white-space:pre-wrap;word-break:break-all}
   .intro.land{align-items:flex-start;overflow:auto}   /* 横向き:スクロールしてよい(「はじめる」は、いつも見える) */
   /* 現れ方は2種類:かたまりごとに、ふわっと(.fb)/ 質問への入りの一言だけ、1文字ずつ(.ch) */
-  .icard .ln{display:block;white-space:nowrap}
-  .icard .tx{display:inline-block;white-space:nowrap}
+  .icard .ln{display:block;white-space:normal}
+  .icard .tx{display:block;max-width:100%;white-space:normal;word-break:keep-all;overflow-wrap:break-word;line-break:strict}   /* 文字は縮めない。読点・文節(.jc のあいだ)で折り返す。1つの塊が幅より長いときだけ、塊の中の文節で折り返す */
   .icard .fb{display:block;opacity:0;transform:translateY(6px);filter:blur(3px);transition:opacity var(--fd,1s) ease,transform var(--fd,1s) ease,filter var(--fd,1s) ease;will-change:opacity,transform}
   .icard .fb.on{opacity:1;transform:none;filter:none}
   .icard .ch{opacity:0;transition:opacity var(--cf,.14s) ease}
@@ -1196,7 +1195,7 @@ const SHOP_DATA = {
   .icard.compact .in-s{gap:5px} .icard.compact .in-s li{letter-spacing:0} .icard.compact .in-l{margin-top:8px}
   .icard.compact .in-p{margin-top:10px;padding-top:10px} .icard.compact .pf-r{margin-top:6px}
   .icard.compact{padding:12px 16px 10px} .icard.compact h2{font-size:17px;line-height:1.5} .icard.compact .bar{margin-top:7px} .icard.compact .in-c{margin-top:7px;line-height:1.5}
-  .icard.compact .in-l{margin-top:7px;line-height:1.5} .icard.compact .in-s{margin-top:9px;gap:3px} .icard.compact .in-s li{line-height:1.5}
+  .icard.compact .in-l{margin-top:7px;line-height:1.5} .icard.compact .in-s{margin-top:9px;gap:3px} .icard.compact .in-s li{--sl:1.5;line-height:1.5}
   .icard.compact .in-p{margin-top:8px;padding-top:7px} .icard.compact .pf-h b{line-height:1.45} .icard.compact .pf-r{margin-top:5px} .icard.compact .pf-n{margin-top:5px;line-height:1.45}
   .icard.compact .pchip{min-height:48px}
   .introon .mainbtn{z-index:26} .introon .links,.introon .steps,.introon .how{visibility:hidden}
@@ -6775,6 +6774,8 @@ const jwStrong=(a,b)=>JW.P.includes(a)||JW.CL.includes(a)||JW.O.includes(b);
 function jwChunks(l){ const ph=jwParts(l), out=[]; let pos=0, cur=null; const t=String(l??"").replace(/\|/g,"");
   const bars=new Set(); { let k=0; for(const part of String(l??"").split("|")){ k+=part.length; bars.add(k); } }
   ph.forEach((g,i)=>{ const strong=i===0||bars.has(pos)||jwStrong(t[pos-1],t[pos]); if(strong||!cur){ cur=[]; out.push(cur); } cur.push(g); pos+=g.length; });
+  /* 短い補足の（ ）(4字まで)は、直前の塊にくっつける(「見てみる|(任意)」のように、(任意)だけが次の行に残らないように)。「|」で区切った位置は、そのまま */
+  for(let i=out.length-1;i>0;i--){ const x=out[i].join(""); if(/^[（(][^）)]{1,4}[）)]/.test(x)){ let k=0; const startPos=out.slice(0,i).reduce((a,c)=>a+c.join("").length,0); if(!bars.has(startPos)){ out[i-1]=out[i-1].concat(out[i]); out.splice(i,1); } } }
   return out; }
 const jwHTML=s=>{ const h=String(s??"").split("\n").map(l=>jwChunks(l).map(c=>c.length>1?`<span class="jc">${c.map(esc).join("<wbr>")}</span>`:esc(c[0])).join("<wbr>")).join("\n");
   return h.includes('class="jc"')?`<span class="jw">${h}</span>`:h; };   /* 全体を1つの span に包む(並べ方が flex の箱の中でも、まとまりがばらばらの項目にならないように) */
@@ -8833,7 +8834,7 @@ const ITEMPO={ fadeMs:650, blockGapMs:400, stepGapMs:200, leadInPauseMs:400, typ
 const iLines=s=>{ const a=Array.isArray(s)?s:String(s==null?"":s).split("|"); return a.map(x=>String(typeof x==="string"?x:(x&&x.t)||"").trim()).filter(Boolean); };
 /* 文は、読み上げ用の1つの文(.sr)+見た目(aria-hidden)。mode="type" は、1文字ずつ(.ch)、それ以外は、かたまりで(.fb) */
 const iBlock=(s,mode)=>{ const L=iLines(s), ty=mode==="type";
-  const rows=L.map(t=>`<span class="ln"><span class="tx">${ty?Array.from(t).map(c=>`<span class="ch">${esc(c)}</span>`).join(""):jwHTML(t)}</span></span>`).join("");
+  const rows=L.map(t=>`<span class="ln"><span class="tx">${ty?jwChunks(t).map(g=>`<span class="jc">${Array.from(g.join("")).map(c=>`<span class="ch">${esc(c)}</span>`).join("")}</span>`).join("<wbr>"):jwHTML(t)}</span></span>`).join("");
   return `<span class="sr">${esc(L.join("").replace(/\|/g,""))}</span><span${ty?"":' class="fb"'} aria-hidden="true">${rows}</span>`; };
 function introAll(){
   INTRO.timers.forEach(clearTimeout); INTRO.timers=[]; INTRO.anim=false;
@@ -8843,18 +8844,9 @@ function introAll(){
 }
 function introFit(){
   const c=document.querySelector("#intro .icard"); if(!c||$("intro").hidden) return;
-  c.classList.remove("compact"); c.querySelectorAll(".tx").forEach(t=>{ t.style.fontSize=""; t.style.letterSpacing=""; t.parentElement.classList.remove("wr"); });
-  /* 各行を、1行に収める:まず字間を詰め、次に文字を、最小15px(補足は13px)まで縮める */
+  c.classList.remove("compact"); 
+  /* 文字は縮めない(下限は CSS の clamp:問いかけ15px・本文14px・手順13px)。折り返して増えた高さは、下の詰める仕組みで受ける */
   INTRO.over=[];
-  c.querySelectorAll(".tx").forEach(t=>{
-    const avail=t.parentElement.clientWidth; if(!avail) return;
-    if(t.offsetWidth<=avail) return;
-    t.style.letterSpacing="0"; if(t.offsetWidth<=avail) return;
-    if(!t.closest(".pf-n")&&!t.querySelector(".ch")){ t.style.letterSpacing=""; t.parentElement.classList.add("wr"); return; }   /* 文字は小さくせず、読点のあとで折り返す */
-    const base=parseFloat(getComputedStyle(t).fontSize), min=t.closest(".pf-n")?13:15;
-    t.style.fontSize=Math.max(min,Math.floor(base*avail/t.offsetWidth*10)/10)+"px";
-    if(t.offsetWidth>avail+0.5) INTRO.over.push(t.textContent);
-  });
   c.classList.remove("tight","tiny"); $("intro").classList.remove("sq"); c.style.transform=""; c.style.marginBottom=""; c.style.maxHeight=""; c.classList.remove("scrl");
   const ov=()=>c.scrollHeight>c.clientHeight+1;
   /* 折り返したあとの高さで決める:足りなければ、compact → tight → tiny(本文を出さない)の順に詰める */
