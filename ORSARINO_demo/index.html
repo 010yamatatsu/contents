@@ -8953,7 +8953,10 @@ requestAnimationFrame(frame);
       im.onload = function(){ if(im.decode) im.decode().then(function(){ ok2(true); }, function(){ ok2(true); }); else ok2(true); };
       im.onerror = function(){ ok2(false); }; im.src = u; };
     if(!BLOB) return viaImg(src, end);
-    fetch(src).then(function(r){ if(!r.ok) throw new Error(r.status); return r.blob(); }).then(function(bl){
+    /* 置き場所が違っても止まらないように、見つからなければ、もう一方(images/ と、index.html と同じ場所)も、探す */
+    var alt = src.indexOf("images/") === 0 ? src.slice(7) : "images/" + src;
+    var get = function(u){ return fetch(u).then(function(r){ if(!r.ok) throw new Error(r.status); return r.blob(); }); };
+    get(src).catch(function(){ return get(alt); }).then(function(bl){
       var u = URL.createObjectURL(bl);
       viaImg(u, function(ok){ if(ok){ IMAGES[k] = u; end(true); } else end(false); });
     }).catch(function(){ viaImg(src, end); });
