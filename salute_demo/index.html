@@ -483,10 +483,11 @@ const SHOP_DATA = {
   .mk span{position:absolute;top:0;transform:translateY(-50%);font-size:14px;letter-spacing:.08em;white-space:nowrap;
     padding:4px 10px;border-radius:999px;background:rgba(14,9,10,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
   .mk.you span{color:var(--you);border:1px solid rgba(246,207,149,.5)}
-  .mk.shop span{color:var(--shop);border:1px solid rgba(207,224,255,.5)}
+  .mk.shop span{color:#e8f1ff;border:1px solid rgba(207,224,255,.6)}   /* 札の文字色を、少し明るく */
   .mk.toL span{right:18px} .mk.toR span{left:18px}
   .mk i{display:none;position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%}
-  .mk.lk span{letter-spacing:.04em;padding-left:10px;padding-right:10px}   /* 好みで診断:札の文言が長いので、字間を詰める */
+  .mk.lk span{letter-spacing:.03em;padding-left:10px;padding-right:10px}   /* 好みで診断:札の文言が長いので、字間を詰める */
+  .mk.shop.lk span{font-size:13px;letter-spacing:.02em;padding-left:9px;padding-right:9px}   /* 「このワインの味わい」の札だけ13px(札の中で大きくすると、グラス脇からはみ出す) */   /* 好みで診断:札の文言が長いので、字間を詰める */
   .mk.you i{background:var(--you)} .mk.shop i{border:2px solid var(--shop)}
   .nogl .mk i{display:block}
   .stack{position:absolute;left:24px;right:24px;bottom:calc(var(--safe-b) + 100px);text-align:center}
@@ -913,7 +914,7 @@ const SHOP_DATA = {
   @media (max-height:700px){ .sheet:not(.list){max-height:calc(100% - var(--safe-t) - 54px)} .sh-row{padding:6px 0} .sh-row dd{line-height:1.45} .sh-desc{line-height:1.6;margin-bottom:8px} .sh-name{font-size:19px;line-height:1.4} .sh-name.nm{margin-bottom:6px} .sh-kick{margin-bottom:4px} .sh-dnote{line-height:1.5;margin-top:4px} .sh-why{margin-top:2px} .sh-body{padding-bottom:10px} }
   .pl{display:block;padding:2px 0;white-space:nowrap}
   .pr{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
-  .pk{display:block;font-family:"Cormorant Garamond",serif;font-style:normal;font-size:12px;line-height:1.2;letter-spacing:.08em;color:var(--gold-text)}   /* 金額の上の小さなラベル(金額の左端に揃う) */
+  .pk{display:block;font-family:"Cormorant Garamond",serif;font-style:normal;font-size:13px;line-height:1.2;letter-spacing:.08em;color:var(--gold-text)}   /* 金額の上の小さなラベル(金額の左端に揃う) */
   .pn{font-weight:400;font-size:16px;letter-spacing:.04em;color:var(--ink)}
   .px{font-family:"Cormorant Garamond",serif;font-style:italic;font-size:14px;letter-spacing:.04em;color:var(--gold)}
   /* 価格:ワイン一覧の各行の右端(右寄せ・小さく) */
@@ -1013,7 +1014,7 @@ const SHOP_DATA = {
   .qrate[hidden]{display:none}
   .rt-h{display:grid;align-items:center;justify-items:start;flex:none;min-width:0;font-family:var(--mincho);font-size:15px;color:#fff;letter-spacing:.02em}
   .rt-h>span{grid-area:1/1;transition:opacity .35s var(--ease-soft)}
-  .rt-t{white-space:nowrap} .rt-t small{font-size:12px;letter-spacing:0;color:var(--ink-dim);margin-left:.3em}   /* 見出しが長いので、「任意」だけ小さくして、同じ1行に */
+  .rt-t{white-space:nowrap} .rt-t small{font-size:13px;letter-spacing:0;color:#fff;margin-left:.3em}   /* 見出しが長いので、「任意」だけ小さくして、同じ1行に */
   .rt-k{width:5.3em;line-height:1.25;word-break:keep-all;opacity:0;color:var(--gold-text);letter-spacing:.04em}
   .rt-h.ty .rt-t{opacity:0} .rt-h.ty .rt-k{opacity:1}
   .rt-g{display:flex;gap:6px;flex:none}
@@ -1088,9 +1089,9 @@ const SHOP_DATA = {
   .qd.on.pre i{background:rgba(255,248,234,.75)}
   /* 好みで診断の結果の下:店主の感じ方 */
   #stLine .sy-o{white-space:normal;margin-top:4px;line-height:1.4}
-  #stLine .sy-st{display:block;margin-top:6px;font-size:13px;line-height:1.3;letter-spacing:.04em;color:var(--ink-dim);white-space:nowrap}   /* 気に入ったら、スタッフへ(小さく) */
+  #stLine .sy-st{display:block;margin:10px 0 4px;font-size:15px;line-height:1.5;letter-spacing:.04em;color:var(--gold-text);text-align:center;white-space:normal;word-break:keep-all;overflow-wrap:break-word}   /* お声がけの一行:15px・金色(枠・背景なし)。ボタンのすぐ上。入らないときは、「、」の後で2行 */
   .sy-o .sy-ol{display:inline;margin-right:.7em;font-weight:400;font-size:.82em;letter-spacing:.06em;color:var(--gold-text)}
-  .sy-o.o2 .sy-ol{display:block;margin:0 0 1px;font-size:13px;line-height:1.3}   /* 1行に入らないときは、見出しを上に置く */
+  .sy-o.o2 .sy-ol{display:block;margin:0 0 1px;font-size:14px;line-height:1.3}   /* 1行に入らないときは、見出しを上に置く */
   .sy-o .sy-ot{display:inline;white-space:nowrap}
   .f-opts{display:flex;flex-direction:column;gap:8px;margin-top:14px}
   .fopt{min-height:60px;padding:6px 12px;font-size:18px;letter-spacing:.06em}
@@ -1131,7 +1132,7 @@ const SHOP_DATA = {
   .sh-staff{margin:14px 0 4px;text-align:center;font-size:16px;line-height:1.6;color:var(--gold-text);word-break:keep-all;overflow-wrap:break-word}
   @media (max-height:700px){ .sh-foot .sh-try{padding-top:6px} .sh-foot .sh-try p{margin-bottom:4px;line-height:1.4} .sh-foot .sh-try .sbtn{min-height:44px} }
   .sh-try p{margin:0 0 8px;font-size:16px;line-height:1.6;color:var(--ink);word-break:keep-all;overflow-wrap:break-word}
-  .stp small{font-size:12px;letter-spacing:.02em;color:var(--ink-dim);margin-left:.25em}
+  .stp small{font-size:13px;letter-spacing:.02em;color:#fff;text-shadow:0 0 6px rgba(0,0,0,.9);margin-left:.25em}   /* 「任意」:13px・白(ほかの字より小さくてよい) */
   /* 説明カード:舞台を残して少し暗くし、半透明のカードを重ねる。主ボタンだけが、その上に出る */
   .intro{position:absolute;inset:0;z-index:25;display:flex;align-items:center;justify-content:center;
     padding:calc(var(--safe-t) + clamp(8px,calc((var(--app-h,100svh) - 440px)*.2),58px)) 16px calc(var(--safe-b) + 12px + 58px + clamp(8px,calc((var(--app-h,100svh) - 440px)*.07),14px));background:rgba(6,4,3,.58);opacity:0;transition:opacity .9s var(--ease-soft,ease)}
@@ -1178,6 +1179,8 @@ const SHOP_DATA = {
   .icard .rv{opacity:0;transform:translateY(6px);transition:opacity var(--fd,1s) ease,transform var(--fd,1s) ease}
   .icard .rv.on{opacity:1;transform:none}
   .icard .rv:not(.on){pointer-events:none}
+  .in-hint{position:absolute;left:0;right:0;top:0;text-align:center;font-size:14px;line-height:1.4;letter-spacing:.04em;color:rgba(255,255,255,.62);pointer-events:none;opacity:0;transition:opacity .35s;z-index:2} .in-hint.on{opacity:1}   /* 動きの途中だけ、「はじめる」の場所に出す(はじめるが出たら消える) */
+  .rm .in-hint{display:none}
   .icard.fast .fb,.icard.fast .ch,.icard.fast .rv,.icard.fast .bar{transition-duration:.2s!important;animation:none!important}
   .rm .icard .fb,.rm .icard .ch,.rm .icard .rv,.rm .icard .bar{transition:none!important;animation:none!important;filter:none!important}
   .mainbtn.need{opacity:.78;border-color:rgba(220,186,124,.45)} .mainbtn.need::after{animation:none}
@@ -1422,7 +1425,7 @@ const SHOP_DATA = {
     <div class="links" id="links"><button class="sbtn" id="lnkL" type="button" hidden></button><button class="sbtn r" id="lnkR" type="button" hidden></button></div>
     <button class="sbtn ftag" id="ftag" type="button" hidden></button>
     <div class="intro find" id="find" hidden><div class="icard fcard" id="fcard" role="dialog" aria-labelledby="fT"></div></div>
-    <div class="intro" id="intro" hidden><div class="icard" role="dialog" aria-labelledby="inT"><h2 id="inT"></h2><p class="in-c" id="inC" hidden></p><p class="in-l" id="inL"></p><ol class="in-s" id="inS"></ol><div class="in-p" id="inP" hidden></div></div></div>
+    <div class="intro" id="intro" hidden><div class="icard" role="dialog" aria-labelledby="inT"><h2 id="inT"></h2><p class="in-c" id="inC" hidden></p><p class="in-l" id="inL"></p><ol class="in-s" id="inS"></ol><div class="in-p" id="inP" hidden></div></div><div class="in-hint" id="inHint" aria-hidden="true"></div></div>
     <button class="sbtn selinfo" id="selInfo" type="button" hidden></button>
     <button class="mainbtn" id="mainBtn"><span id="mainTxt"></span><i class="arr" aria-hidden="true">›</i></button>
   </section>
@@ -6253,7 +6256,8 @@ const CONFIG = {
     // 現れ方(ミリ秒):質問に入るまでの文言は、かたまりごとに、ふわっと(fadeMs)。質問への入りの一言だけ、1文字ずつ(type)。
     //   間は、長いものから順に:leadInPauseMs(質問への入りの前)> blockGapMs(見出し→説明→手順の始まり)> stepGapMs(手順どうし)
     //   type:{ cps 1秒の文字数 / commaMs 読点での休み / charFadeMs 1文字のフェード / lineGapMs 行の間 }  chipMs:質問の行ごと / btnMs:最後のあと、主ボタンまで / scale:全体の倍率(0 なら、すぐ全部)
-    tempo:{ fadeMs:650, blockGapMs:400, stepGapMs:200, leadInPauseMs:400, type:{ cps:14, commaMs:0, charFadeMs:110, lineGapMs:0 }, chipMs:450, btnMs:350, startMs:100, scale:1, replayScale:0.4 },
+    tempo:{ fadeMs:650, blockGapMs:400, stepGapMs:200, leadInPauseMs:400, type:{ cps:14, commaMs:0, charFadeMs:110, lineGapMs:0 }, chipMs:450, btnMs:350, startMs:100, scale:1, replayScale:0.4, repeatScale:0.4 },   // repeatScale:2回目以降の起動(同じ端末で、案内を見た・飛ばしたあと)の速さ(scale にかける。replayScale と同じ0.4)
+    hint:"タップで、始められます",   // 動きの途中に、画面の下に小さく出す一言(14px・半透明)。タップ・Enter・Space で、残りをすぐ出せます。空なら出さない
   },
   /* 飲む前に選べる流れ:① 選ぶ(好みか、お料理の条件)→ 候補のワイン(2〜3本)→ ② 知る(このワインについて)→ ③ 飲んだら(任意:感じる → 相性)
      enabled:false で、元の流れ(えらぶ → 感じる)に戻ります。max:候補の最大の本数 / min:最低の本数(足りないときは、口あたりと果実味の近いワインで補う)
@@ -8280,7 +8284,7 @@ function layoutStage(g){
   if(selFind){ const si=$("selInfo"); bottom=(!si.hidden&&si.offsetHeight)?Math.round(si.getBoundingClientRect().top)-2:mbTop-8; }   /* 選ぶ画面:副の操作は文字リンクに移ったので、ワイン名・前後・リンクを、主ボタンのすぐ上に、ひとまとまりで下寄せにする */
   if(m==="feel"){ const ph=pan.offsetHeight; pan.style.top=(bottom-ph)+"px"; bottom-=ph+4; }
   else if(m==="select"&&!S.judged){ const lh=(FIND_ON&&FD.cand)?0:56; ln.style.top=(bottom-lh)+"px"; ln.style.height=lh+"px"; bottom-=lh+(lh?2:0); }   /* 条件で候補が出ているときは、案内文の行をつくらない(空白を残さない) */
-  else if(m==="result"){ const sl=ln.querySelector(".sy-s"), so=ln.querySelector(".sy-o"), sst=ln.querySelector(".sy-st"); let rh=(short?132:150)-(noOn()?24:0)+(sl?sl.offsetHeight+2:0)+(so?so.offsetHeight+4:0)+(sst?sst.offsetHeight+4:0)+(ln.querySelector(".sy-m.two")?22:0);   /* 甘さの1行があるときだけ、その分、高くする(ないときは、今までどおり) */ ln.style.top=(bottom-rh)+"px"; ln.style.height=rh+"px"; bottom-=rh+2; }
+  else if(m==="result"){ const sl=ln.querySelector(".sy-s"), so=ln.querySelector(".sy-o"), sst=ln.querySelector(".sy-st"); let rh=(short?132:150)-(noOn()?24:0)+(sl?sl.offsetHeight+2:0)+(so?so.offsetHeight+4:0)+(sst?sst.offsetHeight+14:0)+(ln.querySelector(".sy-m.two")?22:0);   /* 甘さの1行があるときだけ、その分、高くする(ないときは、今までどおり) */ ln.style.top=(bottom-rh)+"px"; ln.style.height=rh+"px"; bottom-=rh+2; }
   const bh=band.offsetHeight; band.style.top=(bottom-bh)+"px"; bottom-=bh+2;
   { const top=hb+4;
     g.s=Math.min(AW*0.52, VH*(selFind?0.34:0.27), (bottom-top)/(RIM+0.12+1.13));   /* 選ぶ画面は、余った高さを、グラスを大きくするほうに回す */ g.x=AX+AW/2; g.y=bottom-1.13*g.s; }
@@ -8321,8 +8325,7 @@ function syFit(el){
     if(r&&lab&&nm){ [lab,nm].forEach(e=>{ e.style.fontSize=""; e.style.letterSpacing=""; e.style.marginRight=""; });
       const avail=el.clientWidth-4, w=()=>r.lastElementChild.getBoundingClientRect().right-r.firstElementChild.getBoundingClientRect().left;
       if(avail&&w()>avail){ lab.style.letterSpacing=".02em"; lab.style.marginRight=".5em";
-        if(w()>avail){ lab.style.fontSize="13px"; }
-        if(w()>avail){ lab.style.fontSize="12px"; lab.style.letterSpacing="0"; }
+        if(w()>avail){ lab.style.letterSpacing="0"; lab.style.marginRight=".4em"; }   /* ラベルは14px未満にしない。足りない分は、段階の名前のほうを詰める */
         if(w()>avail){ nm.style.letterSpacing=".06em"; nm.style.textIndent="0"; }
         if(w()>avail){ nm.style.fontSize=Math.max(16,Math.floor(parseFloat(getComputedStyle(nm).fontSize)*avail/w()*10)/10)+"px"; } } } }
   const rg=document.createRange();
@@ -8354,7 +8357,7 @@ function stageResult(el, u){
   const say=`${lv.name}${pctOn()?" "+show+"%":""}。${dir.replace(/\|/g,"")}${sw?"。"+sw.replace(/\|/g,""):""}`;
   if(el.dataset.m!=="res" || !STC || el.dataset.d!==String(S.diag)){
     el.dataset.m="res"; el.dataset.d=String(S.diag);
-    el.innerHTML=`<span class="sy-row">${resHTML(show)}</span><span class="sy-d">${one(dir)}</span>${sw?`<span class="sy-d sy-s">${one(sw)}</span>`:""}<span class="sy-m" data-m="${esc(lv.msg)}">${one(lv.msg)}</span>${ol?`<span class="sy-m sy-o">${ol}</span>`:""}${FIND_ON&&FT.staff?`<span class="sy-st">${esc(FT.staff)}</span>`:""}`;
+    el.innerHTML=`<span class="sy-row">${resHTML(show)}</span><span class="sy-d">${one(dir)}</span>${sw?`<span class="sy-d sy-s">${one(sw)}</span>`:""}<span class="sy-m" data-m="${esc(lv.msg)}">${one(lv.msg)}</span>${ol?`<span class="sy-m sy-o">${ol}</span>`:""}${FIND_ON&&FT.staff?`<span class="sy-st">${brk(FT.staff)}</span>`:""}`;
     const now=performance.now(), land=S.seq0+(reduceMotion?0:800);
     STC=cntNew(el,{kind:"stage", show, raw, say, startAt:Math.max(now,land)+(reduceMotion?0:CONFIG.match.delayMs)});
     syFit(el); return;
@@ -8693,13 +8696,16 @@ function preFill(){   /* 入口で「今の気分で」を選んだとき:好み
   ["heavy","fruit"].forEach(k=>{ if(S.answer[k]!=null) return; const v=k==="heavy"?nr.body:nr.fruit; if(v==null||isNaN(+v)) return;
     const i=Math.max(0,Math.min(4,Math.round(+v-1))); S.answer[k]=i/4; PF.pre[k]=true; if(k==="heavy") P.heavyT=i/4; else P.fruitT=i/4; });
 }
-function mkFit(m){   /* 好みで診断:グラスの札「このワインの味わい」が画面からはみ出すときは、短い札(「ワイン」)にする。入るようになったら戻す */
+function mkFit(m){   /* 好みで診断:グラスの札「このワインの味わい」が画面からはみ出すときは、短い札(「ワイン」)にする。入るなら、元の札 */
   const mk=DG.marks||{}; if(!DIAG_ON||!isLike()||!mk.shop||!mk.shopShort) return;
   const sp=m.querySelector("span"), r=sp.getBoundingClientRect(), W=innerWidth, full=sp.textContent===mk.shop; if(!r.width) return;
-  if(full){ m._fw=r.width; if(r.right>W-4||r.left<4) sp.textContent=mk.shopShort; return; }
-  if(!m._fw) return; const toR=m.classList.contains("toR"), l=toR?r.left:r.right-m._fw, rr=toR?r.left+m._fw:r.right;
-  if(rr<=W-10&&l>=10) sp.textContent=mk.shop;
+  if(full) m._fw=Math.max(m._fw||0,r.width); if(!m._fw) return;   /* 元の札の幅(いちばん広かったときの値)で決める。いまの札の文言には、よらない(行き来しない) */
+  const toR=m.classList.contains("toR"), l=toR?r.left:r.right-m._fw, rr=toR?r.left+m._fw:r.right, fits=rr<=W-6&&l>=6;
+  const sx=S.mode+"|"+S.diag+"|"+innerWidth+"x"+innerHeight; if(m._sx!==sx){ m._sx=sx; m._short=false; }   /* 画面の状態(モード・大きさ)が変わるまでは、いちど短くした札を元に戻さない(行き来しない) */
+  if(!fits&&full) m._short=true;
+  const want=(fits&&!m._short)?mk.shop:mk.shopShort; if(sp.textContent!==want) sp.textContent=want;
 }
+setInterval(()=>{ if(S.mode!=="select"&&!document.hidden) try{ mkFit($("mkShop")); }catch(_){} },400);   /* 動きが止まったあとも、札が画面からはみ出していないか、ときどき確かめる */
 function tourOn(){ try{ return TOUR.on; }catch(_){ return false; } }
 function diagTour(){   /* ご案内の文:好みで診断のときは好み用(先に丸が入っているときは、その説明も、ご案内に入れる)。飲んだ感想のときは、元のまま */
   if(!DIAG_ON) return; const L=isLike(), s0=(CONFIG.tour.steps||[])[0]; if(!s0) return;
@@ -8844,18 +8850,25 @@ if(FIND_ON){
 }
 
 /* ---------- オープニングのあとの説明カード ---------- */
-const INTRO={ on:false, seen:false, then:"", anim:false, eat:false, timers:[], prof:false, draft:{g:"",a:""} };   // seen は、この訪問の間だけ(ブラウザには保存しない)
+const INTRO={ on:false, seen:false, then:"", anim:false, eat:false, timers:[], prof:false, draft:{g:"",a:""} };   // seen は、この訪問の間だけ(2回目以降の目印は、別に localStorage の hs_intro)
 /* 性別・年代の質問を出すか:"auto" はログが有効なときだけ。確認用に ?profile=1 */
 function profOn(){ const v=(CONFIG.profile||{}).show; if(URLSW&&(QS.get("profile")==="1")) return true; return (v===true || (v!==false && LOG_ON)) && !PSTORED; }
-const ITEMPO={ fadeMs:650, blockGapMs:400, stepGapMs:200, leadInPauseMs:400, type:{ cps:14, commaMs:0, charFadeMs:110, lineGapMs:0 }, chipMs:450, btnMs:350, startMs:100, scale:1, replayScale:0.4 };
+const ITEMPO={ fadeMs:650, blockGapMs:400, stepGapMs:200, leadInPauseMs:400, type:{ cps:14, commaMs:0, charFadeMs:110, lineGapMs:0 }, chipMs:450, btnMs:350, startMs:100, scale:1, replayScale:0.4, repeatScale:0.4 };
 /* 文言は、「|」で行を区切った文字列(または、行の配列) */
 const iLines=s=>{ const a=Array.isArray(s)?s:String(s==null?"":s).split("|"); return a.map(x=>String(typeof x==="string"?x:(x&&x.t)||"").trim()).filter(Boolean); };
 /* 文は、読み上げ用の1つの文(.sr)+見た目(aria-hidden)。mode="type" は、1文字ずつ(.ch)、それ以外は、かたまりで(.fb) */
 const iBlock=(s,mode)=>{ const L=iLines(s), ty=mode==="type";
   const rows=L.map(t=>`<span class="ln"><span class="tx">${ty?jwChunks(t).map(g=>`<span class="jc">${Array.from(g.join("")).map(c=>`<span class="ch">${esc(c)}</span>`).join("")}</span>`).join("<wbr>"):jwHTML(t)}</span></span>`).join("");
   return `<span class="sr">${esc(L.join("").replace(/\|/g,""))}</span><span${ty?"":' class="fb"'} aria-hidden="true">${rows}</span>`; };
+/* 2回目以降の目印(同じ端末。使えなければ無視) */
+const introSeenGet=()=>{ try{ return localStorage.getItem("hs_intro")==="1"; }catch(_){ return false; } };
+const introSeenSet=()=>{ try{ localStorage.setItem("hs_intro","1"); }catch(_){} };
+function introHint(on){ const h=$("inHint"); if(!h) return;
+  if(on){ const mb=$("mainBtn").getBoundingClientRect(), ib=$("intro").getBoundingClientRect(); h.textContent=(CONFIG.intro||{}).hint||""; if(!h.textContent) return;
+    h.style.top=Math.max(0,mb.top-ib.top+(mb.height-h.offsetHeight)/2)+"px"; h.classList.add("on"); }
+  else h.classList.remove("on"); }
 function introAll(){
-  INTRO.timers.forEach(clearTimeout); INTRO.timers=[]; INTRO.anim=false;
+  INTRO.timers.forEach(clearTimeout); INTRO.timers=[]; INTRO.anim=false; introHint(false); introSeenSet();
   const e=$("intro"); e.classList.add("fast");
   e.querySelectorAll(".fb,.ch,.rv,.bar").forEach(x=>x.classList.add("on"));
   const mb=$("mainBtn"); mb.classList.add("rvon"); mb.classList.remove("rvwait");
@@ -8922,7 +8935,7 @@ function introShow(force){
   if(force&&TOUR.on) tourEnd("skip");
   /* 1行ずつ、左から右へ。主ボタンは最後に */
   const mb=$("mainBtn"); mb.classList.remove("rvon"); mb.classList.add("rvwait");
-  const T0=Object.assign({},ITEMPO,C.tempo||{}), T=Object.assign({},ITEMPO.type,T0.type||{}), k=(typeof T0.scale==="number"?T0.scale:1)*(force?(typeof T0.replayScale==="number"?T0.replayScale:0.4):1);
+  const T0=Object.assign({},ITEMPO,C.tempo||{}), T=Object.assign({},ITEMPO.type,T0.type||{}), k=(typeof T0.scale==="number"?T0.scale:1)*(force?(typeof T0.replayScale==="number"?T0.replayScale:0.4):(introSeenGet()?(typeof T0.repeatScale==="number"?T0.repeatScale:0.4):1));
   if(reduceMotion||k<=0){ introAll(); }
   else{
     const seq=[], plan=[], fd=T0.fadeMs*k; let c=T0.startMs*k, lastEnd=0;
@@ -8947,8 +8960,8 @@ function introShow(force){
       const n=pe.querySelector(".pf-n .fb"); if(n) fade(n,c0+T0.chipMs*0.5*k);   // 補足は、かたまりで。チップと重ねる
     }
     const btnAt=lastEnd+T0.btnMs*k;
-    INTRO.timers.push(setTimeout(()=>{ mb.classList.add("rvon"); mb.classList.remove("rvwait"); INTRO.anim=false; introFit(); },btnAt));   /* 現れる動きの終わりにも、測り直す */
-    INTRO.anim=true;
+    INTRO.timers.push(setTimeout(()=>{ mb.classList.add("rvon"); mb.classList.remove("rvwait"); INTRO.anim=false; introHint(false); introSeenSet(); introFit(); },btnAt));   /* 現れる動きの終わりにも、測り直す */
+    INTRO.anim=true; introHint(true);
     seq.forEach(([el,t])=>INTRO.timers.push(setTimeout(()=>el.classList.add("on"),t)));
     INTRO.btnAt=btnAt; INTRO.plan=plan;
     if(DEBUG) console.log("[intro] 主ボタンが出るまで "+Math.round(btnAt)+"ms(質問"+(INTRO.prof?"あり":"なし")+")",plan.map(p=>p[1]+"ms "+p[0]).join(" / "));
@@ -8958,8 +8971,10 @@ function introShow(force){
 }
 if(ONE){
   /* 動きの途中のタップ:残りを、すぐ全部出す。そのタップでは、質問やボタンは反応しない */
-  addEventListener("pointerdown",e=>{ if(!INTRO.on||!INTRO.anim) return; if(performance.now()-(INTRO.t0||0)<700) return;   /* 案内が出た直後(開幕のタップの続き)では、動きを飛ばさない */
+  addEventListener("pointerdown",e=>{ if(!INTRO.on||!INTRO.anim) return; if(performance.now()-(INTRO.t0||0)<450) return;   /* 案内が出た直後(開幕のタップの続き)では、動きを飛ばさない */
     introAll(); INTRO.eat=true; setTimeout(()=>INTRO.eat=false,700); e.stopPropagation(); e.preventDefault(); },true);
+  addEventListener("keydown",e=>{ if(!INTRO.on||!INTRO.anim||(e.key!=="Enter"&&e.key!==" "&&e.key!=="Spacebar")) return;   /* キーボード:Enter・Space でも、残りをすぐ出す(そのキーでは、先へ進まない) */
+    introAll(); try{ $("mainBtn").focus({preventScroll:true}); }catch(_){} INTRO.eat=true; setTimeout(()=>INTRO.eat=false,700); e.stopPropagation(); e.preventDefault(); },true);   /* 飛ばしたあとは、「はじめる」にフォーカス(次の Enter・Space で進める) */
   addEventListener("click",e=>{ if(!INTRO.eat) return; INTRO.eat=false; e.stopPropagation(); e.preventDefault(); },true);
   $("inP").addEventListener("click",e=>{ const b=e.target.closest(".pchip"); if(!b||INTRO.anim) return; const r=b.closest(".pf-r"), k=r.dataset.k;
     INTRO.draft[k]=b.dataset.v; r.querySelectorAll(".pchip").forEach(x=>{ const on=x===b; x.classList.toggle("on",on); x.setAttribute("aria-checked",on); });
@@ -8973,9 +8988,9 @@ const introNeed=()=>INTRO.prof && !(INTRO.draft.g && INTRO.draft.a);
 function introBtn(){ const mb=$("mainBtn"), need=INTRO.on&&introNeed(); mb.classList.toggle("need",need); mb.setAttribute("aria-disabled",need?"true":"false"); }
 function introGo(){
   if(!INTRO.on) return;
-  if(INTRO.anim){ if(performance.now()-(INTRO.t0||0)<700) return; introAll(); return; }
+  if(INTRO.anim){ if(performance.now()-(INTRO.t0||0)<450) return; introAll(); return; }
   if(introNeed()){ $("inP").querySelectorAll(".pf-r").forEach(r=>{ if(INTRO.draft[r.dataset.k]) return; r.classList.remove("nudge"); void r.offsetWidth; r.classList.add("nudge"); setTimeout(()=>r.classList.remove("nudge"),1100); }); return; }
-  INTRO.on=false; INTRO.seen=true; introBtn();
+  INTRO.on=false; INTRO.seen=true; introHint(false); introSeenSet(); introBtn();
   const e=$("intro"), then=INTRO.then; INTRO.then="";
   if(INTRO.prof){ PROF.g=INTRO.draft.g||""; PROF.a=INTRO.draft.a||""; profSave(); PSTORED=!!(LOG_ON&&PROF.g&&PROF.a); logEv("profile",{}); INTRO.prof=false; }
   logEv("intro_start",{});
