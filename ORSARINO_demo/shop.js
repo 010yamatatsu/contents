@@ -120,8 +120,8 @@
    ====================================================================== */
 
 window.SHOP = {
-  version:1,   // shop.js や画像を差し替えたら、1つ上げる(2, 3, …)
-  imageDir:"images/",   // 画像を置いてある場所。標準は images フォルダ。画像を、index.html と同じ場所に置いたときは "" にする
+  version:2,   // shop.js や画像を差し替えたら、1つ上げる(2, 3, …)
+  imageDir:"",   // 画像を置いてある場所。標準は images フォルダ。画像を、index.html と同じ場所に置いたときは "" にする
 
   shop:{ name:"ORSARINO", nameKana:"オルサリーノ", title:"{shop} ワインリスト", sub:"", show:false, logo:null, heading:"", logoAlt:"",
          logoFill:"linear-gradient(90deg,#0a9a52 0 33.4%,#f6f4ec 33.4% 66.6%,#d8343f 66.6% 100%)" },   // オープニングの店名。title は、ブラウザのタブの題名({shop} は nameKana)。nameKana は、文言の中の {shop} に入るカナの店名(説明カードの見出しなど)。logo は IMAGES のキー(透過 PNG・白)。あれば、タイトル(イタリアの三色)と店名(薄いベージュ)をロゴで出す
