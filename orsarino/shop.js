@@ -121,7 +121,7 @@
 window.SHOP = {
   version:1,   // shop.js や画像を差し替えたら、1つ上げる(2, 3, …)
 
-  shop:{ name:"salute", nameKana:"サルーテ", title:"{shop} ワインリスト", sub:"ITALIAN TRATTORIA", show:true, logo:"logo.webp", heading:"salute", logoAlt:"salute ITALIAN TRATTORIA",
+  shop:{ name:"ORSARINO", nameKana:"オルサリーノ", title:"{shop} ワインリスト", sub:"炭焼きワイン食堂", show:true, logo:"", heading:"ORSARINO", logoAlt:"",
          logoFill:"linear-gradient(90deg,#0a9a52 0 33.4%,#f6f4ec 33.4% 66.6%,#d8343f 66.6% 100%)" },   // オープニングの店名。title は、ブラウザのタブの題名({shop} は nameKana)。nameKana は、文言の中の {shop} に入るカナの店名(説明カードの見出しなど)。logo は IMAGES のキー(透過 PNG・白)。あれば、タイトル(イタリアの三色)と店名(薄いベージュ)をロゴで出す
 
   owner:{
