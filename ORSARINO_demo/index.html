@@ -290,7 +290,7 @@
    ====================================================================== */
 
 window.SHOP = {
-  version:2,   // shop.js や画像を差し替えたら、1つ上げる(2, 3, …)
+  version:3,   // shop.js や画像を差し替えたら、1つ上げる(2, 3, …)
   imageDir:"images/",   // 画像を置いてある場所。標準は images フォルダ。画像を、index.html と同じ場所に置いたときは "" にする
 
   shop:{ name:"ORSARINO", nameKana:"オルサリーノ", title:"{shop} ワインリスト", sub:"", show:false, logo:null, heading:"", logoAlt:"",
@@ -328,101 +328,101 @@ window.SHOP = {
   map:{ countries:["イタリア"] },
 
   photos:{ opening:"exterior.webp", openingBlur:"exteriorBlur.webp", bg:"interiorBlur.webp",
-           select:{ key:"interiorSoft.webp", list:["interiorSoft.webp", "wallSoft.webp", "exteriorSoft.webp"] } },
+           select:{ key:"interiorSoft.webp", list:["exteriorSoft.webp", "interiorSoft.webp", "wallSoft.webp"] } },
 
   wines:[
-    { no:1, id:"asti", regionId:"piedmont", label:{ img:"label01.webp" }, bg:"exteriorSoft.webp", name:"テヌーテ ネイラーノ アスティ", meta:"モスカート · ピエモンテ",
+    { no:1, id:"asti", regionId:"piedmont", label:{ img:"label01.webp" }, name:"テヌーテ ネイラーノ アスティ", meta:"モスカート · ピエモンテ",
       look:{ color:[0.92,0.82,0.30], dens:0.80 },   // 液体の色と濃さ(薄い→濃い。light は種類の標準)
       type:"spark-white", thirdKind:"sweet", body:1, fruit:5, third:3, find:{ taste:["round","light"], food:["veg"] },
       desc:"マスカットを思わせる香りの、やさしい甘さの泡。お酒が苦手な方にも飲みやすい一杯です。",
       ownerNote:"",     // 店主さんからの一言(任意。空欄なら出ません)
       dish:{ name:"フルーツサラダ", why:"ワインの甘さが、果物とよく合います", photo:null },
       info:{ variety:"モスカート・ビアンコ", country:"イタリア", region:"ピエモンテ", producer:"", vintage:"NV", abv:"7.5%", serve:"", notes:"", price:{ glass:null, bottle:4500 } } },
-    { no:2, id:"rose-brut", regionId:"veneto", label:{ img:"label02.webp" }, bg:"exteriorSoft.webp", name:"ポルタ モンティカーノロゼエクストラドライ", meta:"ヴェネト",
+    { no:2, id:"rose-brut", regionId:"veneto", label:{ img:"label02.webp" }, name:"ポルタ モンティカーノロゼエクストラドライ", meta:"ヴェネト",
       look:{ color:[0.93,0.50,0.44], dens:0.55 },   // 液体の色と濃さ(薄い→濃い。light は種類の標準)
       type:"spark-rose", thirdKind:"acid", body:2, fruit:4, third:3, find:{ taste:["round","light"], food:["veg","cheese"] },
       desc:"さくらんぼや赤いベリーを思わせる、ロゼの泡。すっきり辛口で、飲みやすい味わいです。",
       ownerNote:"",     // 店主さんからの一言(任意。空欄なら出ません)
       dish:{ name:"カプレーゼ", why:"ベリーの香りが、トマトとチーズに合います", photo:null },
       info:{ variety:"ラボーゾ・ヴェロネーゼ 他", country:"イタリア", region:"ヴェネト", producer:"", vintage:"NV", abv:"11%", serve:"", notes:"", price:{ glass:null, bottle:5000 } } },
-    { no:3, id:"prosecco", regionId:"veneto", label:{ img:"label03.webp" }, bg:"exteriorSoft.webp", name:"プロセッコ ブリュットNV", meta:"グレーラ · ヴェネト",
+    { no:3, id:"prosecco", regionId:"veneto", label:{ img:"label03.webp" }, name:"プロセッコ ブリュットNV", meta:"グレーラ · ヴェネト",
       look:{ color:[0.94,0.88,0.30], dens:0.57 },   // 液体の色と濃さ(薄い→濃い。light は種類の標準)
       type:"spark-white", thirdKind:"acid", body:1, fruit:3, third:2, pick:true, find:{ taste:["light"], food:["fish","veg"] },
       desc:"甘みの少ない、辛口の泡。青りんごのような、軽やかでキレのいい飲み口です。",
       ownerNote:"",     // 店主さんからの一言(任意。空欄なら出ません)
       dish:{ name:"カルパッチョ", why:"さっぱりした泡が、お魚の旨みを引き立てます", photo:"dishCarpaccio.webp" },
       info:{ variety:"グレーラ", country:"イタリア", region:"ヴェネト", producer:"", vintage:"NV", abv:"11%", serve:"", notes:"", price:{ glass:null, bottle:5500 } } },
-    { no:4, id:"franciacorta", regionId:"lombardy", label:{ img:"label04.webp" }, bg:"exteriorSoft.webp", name:"フランチャコルタ・ドサッジュゼロ・アウデンスNV", meta:"フランチャコルタ · ロンバルディア",
+    { no:4, id:"franciacorta", regionId:"lombardy", label:{ img:"label04.webp" }, name:"フランチャコルタ・ドサッジュゼロ・アウデンスNV", meta:"フランチャコルタ · ロンバルディア",
       look:{ color:[0.90,0.74,0.26], dens:1.05 },   // 液体の色と濃さ(薄い→濃い。light は種類の標準)
       type:"spark-white", thirdKind:"acid", body:3, fruit:2, third:3, find:{ taste:["light","round"], food:["fish"] },
       desc:"きめ細かい泡と、コクのある味わいが楽しめる、辛口の泡。特別な日にもおすすめです。",
       ownerNote:"",     // 店主さんからの一言(任意。空欄なら出ません)
       dish:{ name:"お魚料理", why:"細かい泡が、お魚をやさしく包みます", photo:"dishFish.webp" },
       info:{ variety:"シャルドネ、ピノ・ビアンコ、ピノ・ネーロ", country:"イタリア", region:"ロンバルディア(フランチャコルタ)", producer:"", vintage:"NV", abv:"12.5%", serve:"", notes:"アウデンス", price:{ glass:null, bottle:8000 } } },
-    { no:5, id:"pinotgrigio", regionId:"veneto", label:{ img:"label05.webp" }, bg:"interiorSoft.webp", name:"デッレ ヴェネツィエ ピノグリージョ", meta:"ピノ・グリージョ · ヴェネト",
+    { no:5, id:"pinotgrigio", regionId:"veneto", label:{ img:"label05.webp" }, name:"デッレ ヴェネツィエ ピノグリージョ", meta:"ピノ・グリージョ · ヴェネト",
       look:{ color:[0.95,0.92,0.30], dens:0.40 },   // 液体の色と濃さ(薄い→濃い。light は種類の標準)
       type:"white-light", thirdKind:"acid", body:1, fruit:2, third:2, find:{ taste:["light"], food:["veg","fish"] },
       desc:"すっきり軽やかで、ごくごく飲める白。食前の一杯にもぴったりです。",
       ownerNote:"",     // 店主さんからの一言(任意。空欄なら出ません)
       dish:{ name:"フルーツサラダ", why:"軽やかな味わいが、果物を引き立てます", photo:null },
       info:{ variety:"ピノ・グリージョ", country:"イタリア", region:"ヴェネト(ヴェローナ)", producer:"", vintage:"", abv:"12.5%", serve:"", notes:"", price:{ glass:null, bottle:4200 } } },
-    { no:6, id:"lugana", regionId:"veneto", label:{ img:"label06.webp" }, bg:"interiorSoft.webp", name:"ルガーナ ラック カヴァルキーナ", meta:"トゥルビアーナ · ヴェネト",
+    { no:6, id:"lugana", regionId:"veneto", label:{ img:"label06.webp" }, name:"ルガーナ ラック カヴァルキーナ", meta:"トゥルビアーナ · ヴェネト",
       look:{ color:[0.92,0.84,0.28], dens:0.64 },   // 液体の色と濃さ(薄い→濃い。light は種類の標準)
       type:"white-light", thirdKind:"acid", body:4, fruit:3, third:2, find:{ taste:["rich","round"], food:["cheese","fish"] },
       desc:"レモンやグレープフルーツなど、柑橘の香りがする白。酸味と果実味のバランスがよく、ふくよかで飲みやすい一杯です。",
       ownerNote:"",     // 店主さんからの一言(任意。空欄なら出ません)
       dish:{ name:"生ハム", why:"柑橘の香りが、生ハムの塩気をまとめます", photo:null },
       info:{ variety:"トゥルビアーナ(トレッビアーノ・ディ・ルガーナ)", country:"イタリア", region:"ヴェネト(ルガーナ)", producer:"", vintage:"", abv:"13.5%", serve:"", notes:"", price:{ glass:null, bottle:5800 } } },
-    { no:7, id:"riesling", regionId:"trentino-south-tyrol", label:{ img:"label07.webp" }, bg:"interiorSoft.webp", name:"リースリング スペリオーレ", meta:"リースリング · アルト・アディジェ",
+    { no:7, id:"riesling", regionId:"trentino-south-tyrol", label:{ img:"label07.webp" }, name:"リースリング スペリオーレ", meta:"リースリング · アルト・アディジェ",
       look:{ color:[0.90,0.93,0.28], dens:0.47 },   // 液体の色と濃さ(薄い→濃い。light は種類の標準)
       type:"white-light", thirdKind:"acid", body:2, fruit:4, third:3, find:{ taste:["round","light"], food:["fish","veg"] },
       desc:"青りんごや柑橘の香りで、酸味がいきいきとした、すっきり辛口の白。後味がさわやかです。",
       ownerNote:"",     // 店主さんからの一言(任意。空欄なら出ません)
       dish:{ name:"カルパッチョ", why:"きれいな酸味が、お魚の旨みをひきしめます", photo:"dishCarpaccio.webp" },
       info:{ variety:"リースリング", country:"イタリア", region:"アルト・アディジェ(イサルコ渓谷)", producer:"", vintage:"", abv:"", serve:"", notes:"", price:{ glass:null, bottle:6000 } } },
-    { no:8, id:"salento-chard", regionId:"apulia", label:{ img:"label08.webp" }, bg:"interiorSoft.webp", name:"サレント ビアンコ シャルドネ", meta:"シャルドネ · プーリア",
+    { no:8, id:"salento-chard", regionId:"apulia", label:{ img:"label08.webp" }, name:"サレント ビアンコ シャルドネ", meta:"シャルドネ · プーリア",
       look:{ color:[0.86,0.78,0.32], dens:0.97 },   // 液体の色と濃さ(薄い→濃い。light は種類の標準)
       type:"white-full", thirdKind:"acid", body:4, fruit:4, third:2, pick:true, find:{ taste:["round","rich"], food:["pasta","cheese"] },
       desc:"りんごやメロンの果実味に、樽のやさしい香りが加わった白。まろやかで、後味はすっきりしています。",
       ownerNote:"",     // 店主さんからの一言(任意。空欄なら出ません)
       dish:{ name:"クリームパスタ", why:"まろやかな樽の香りが、クリームに合います", photo:"dishCream.webp" },
       info:{ variety:"シャルドネ", country:"イタリア", region:"プーリア(サレント)", producer:"", vintage:"", abv:"13%", serve:"", notes:"", price:{ glass:null, bottle:6000 } } },
-    { no:9, id:"langhe-chard", regionId:"piedmont", label:{ img:"label09.webp" }, bg:"interiorSoft.webp", name:"ランゲ シャルドネ", meta:"シャルドネ · ピエモンテ",
+    { no:9, id:"langhe-chard", regionId:"piedmont", label:{ img:"label09.webp" }, name:"ランゲ シャルドネ", meta:"シャルドネ · ピエモンテ",
       look:{ color:[0.86,0.70,0.22], dens:1.18 },   // 液体の色と濃さ(薄い→濃い。light は種類の標準)
       type:"white-full", thirdKind:"acid", body:3, fruit:2, third:3, find:{ taste:["light","round"], food:["pasta"] },
       desc:"バターやバニラを思わせる、コクのある白。ふくよかで、なめらかな口当たりです。",
       ownerNote:"",     // 店主さんからの一言(任意。空欄なら出ません)
       dish:{ name:"トリュフ系パスタ", why:"ふくよかな味わいが、トリュフの香りに合います", photo:null },
       info:{ variety:"シャルドネ", country:"イタリア", region:"ピエモンテ(ランゲ)", producer:"", vintage:"", abv:"", serve:"", notes:"", price:{ glass:null, bottle:8500 } } },
-    { no:10, id:"sangiovese", regionId:"abruzzo", label:{ img:"label10.webp" }, bg:"wallSoft.webp", name:"ロッカヴェントーゼ サンジョヴェーゼ", meta:"サンジョヴェーゼ · アブルッツォ",
+    { no:10, id:"sangiovese", regionId:"abruzzo", label:{ img:"label10.webp" }, name:"ロッカヴェントーゼ サンジョヴェーゼ", meta:"サンジョヴェーゼ · アブルッツォ",
       look:{ color:[0.52,0.05,0.11], dens:1.20 },   // 液体の色と濃さ(薄い→濃い。light は種類の標準)
       type:"red-light", thirdKind:"tannin", body:3, fruit:4, third:1, find:{ taste:["round"], food:["cheese","veg"] },
       desc:"熟したさくらんぼのような香りの、チャーミングな赤。飲みやすく、赤ワインが初めての方にもおすすめです。",
       ownerNote:"",     // 店主さんからの一言(任意。空欄なら出ません)
       dish:{ name:"生ハム、クロスティーニ", why:"やわらかな赤が、生ハムの塩気に合います", photo:null },
       info:{ variety:"サンジョヴェーゼ100%", country:"イタリア", region:"アブルッツォ", producer:"", vintage:"", abv:"", serve:"", notes:"", price:{ glass:null, bottle:4000 } } },
-    { no:11, id:"pinotnoir", regionId:"veneto", label:{ img:"label11.webp" }, bg:"wallSoft.webp", name:"ジャンニ テッサーリ ピノ・ノワール", meta:"ピノ・ノワール · ヴェネト",
+    { no:11, id:"pinotnoir", regionId:"veneto", label:{ img:"label11.webp" }, name:"ジャンニ テッサーリ ピノ・ノワール", meta:"ピノ・ノワール · ヴェネト",
       look:{ color:[0.56,0.08,0.14], dens:0.95 },   // 液体の色と濃さ(薄い→濃い。light は種類の標準)
       type:"red-light", thirdKind:"tannin", body:2, fruit:4, third:1, find:{ taste:["round","light"], food:["pasta","fish"] },
       desc:"赤い果実とすみれの香りがする赤。ジューシーで、バランスのよい味わいです。",
       ownerNote:"",     // 店主さんからの一言(任意。空欄なら出ません)
       dish:{ name:"魚介系トマトパスタ", why:"果実味が、トマトと魚介の旨みをつなぎます", photo:"dishSeafood.webp" },
       info:{ variety:"ピノ・ノワール", country:"イタリア", region:"ヴェネト", producer:"", vintage:"", abv:"12%", serve:"", notes:"", price:{ glass:null, bottle:5800 } } },
-    { no:12, id:"cabernet", regionId:"tuscany", label:{ img:"label12.webp" }, bg:"wallSoft.webp", name:"“レッチャイア”カベルネ・ソーヴィニヨン", meta:"カベルネ・ソーヴィニヨン · トスカーナ",
+    { no:12, id:"cabernet", regionId:"tuscany", label:{ img:"label12.webp" }, name:"“レッチャイア”カベルネ・ソーヴィニヨン", meta:"カベルネ・ソーヴィニヨン · トスカーナ",
       look:{ color:[0.26,0.008,0.05], dens:2.50 },   // 液体の色と濃さ(薄い→濃い。light は種類の標準)
       type:"red-full", thirdKind:"tannin", body:4, fruit:3, third:3, find:{ taste:["rich","round"], food:["meat"] },
       desc:"濃厚で、樽の香りがしっかり。どっしりとした、飲みごたえのある赤です。",
       ownerNote:"",     // 店主さんからの一言(任意。空欄なら出ません)
       dish:{ name:"タリアータ、赤身肉", why:"力強い味わいが、赤身肉の旨みに合います", photo:"dishTagliata.webp" },
       info:{ variety:"カベルネ・ソーヴィニヨン", country:"イタリア", region:"トスカーナ(モンテクッコ)", producer:"", vintage:"", abv:"", serve:"", notes:"", price:{ glass:null, bottle:6000 } } },
-    { no:13, id:"barbaresco", regionId:"piedmont", label:{ img:"label13.webp" }, bg:"wallSoft.webp", name:"バルバレスコ", meta:"ネッビオーロ · ピエモンテ",
+    { no:13, id:"barbaresco", regionId:"piedmont", label:{ img:"label13.webp" }, name:"バルバレスコ", meta:"ネッビオーロ · ピエモンテ",
       look:{ color:[0.46,0.05,0.07], dens:1.60 },   // 液体の色と濃さ(薄い→濃い。light は種類の標準)
       type:"red-full", thirdKind:"tannin", body:4, fruit:2, third:3, find:{ taste:["rich","round"], food:["meat"] },
       desc:"熟成による深みがあり、上品でエレガントな赤。香りの余韻を、ゆっくり楽しめます。",
       ownerNote:"",     // 店主さんからの一言(任意。空欄なら出ません)
       dish:{ name:"鹿ロースト", why:"熟成の香りが、鹿肉の旨みと響き合います", photo:"dishVenison.webp" },
       info:{ variety:"ネッビオーロ", country:"イタリア", region:"ピエモンテ", producer:"", vintage:"", abv:"", serve:"", notes:"", price:{ glass:null, bottle:8500 } } },
-    { no:14, id:"chianti", regionId:"tuscany", label:{ img:"label14.webp" }, bg:"wallSoft.webp", name:"リエチネ キャンティ・クラシコ2021", meta:"サンジョヴェーゼ · トスカーナ",
+    { no:14, id:"chianti", regionId:"tuscany", label:{ img:"label14.webp" }, name:"リエチネ キャンティ・クラシコ2021", meta:"サンジョヴェーゼ · トスカーナ",
       look:{ color:[0.38,0.02,0.07], dens:1.95 },   // 液体の色と濃さ(薄い→濃い。light は種類の標準)
       type:"red-full", thirdKind:"tannin", body:3, fruit:4, third:2, pick:true, find:{ taste:["round"], food:["meat","pasta"] },
       desc:"ほどよい渋みのある赤。当店イチオシの一本です。",
@@ -6548,7 +6548,7 @@ if(!ONE) document.getElementById("s1").classList.add("on");   // 旧い流れの
 const SEL = (()=>{ const c=CONFIG.photos.select||{}, k=c.key, num=(v,d)=>Math.min(1,Math.max(0,typeof v==="number"&&isFinite(v)?v:d));   // ①の背景写真の設定
   const list=(Array.isArray(c.list)?c.list:[]).filter(x=>x&&IMAGES[x]), blur=num(c.blur,0.12);
   return { key:k, list, on:!!k&&k!=="none"&&!!IMAGES[k], blur, level:num(c.level,0.34), far:0.012+0.2*blur }; })();
-const selKey = i => { const w=WINES[i], own=w&&w.bg; return own&&IMAGES[own] ? own : SEL.list.length ? SEL.list[i%SEL.list.length] : SEL.key; };   // ワインごとの背景写真
+const selKey = i => { const w=WINES[i], own=w&&w.bg; if(own&&IMAGES[own]) return own; if(!SEL.list.length) return SEL.key; let C=null; try{ C=FD.cand&&FD.cand.length?FD.cand:null; }catch(e){} const p=C?C.indexOf(i):-1; return SEL.list[(p<0?i:p)%SEL.list.length]; };   // ワインごとの背景写真
 const DEBUG = QS.get("debug")==="1", QLOCK = ["high","mid","low"].indexOf(QS.get("q"));
 /* ---------- 利用ログ(CONFIG.log。無効のときは、何もしない・通信しない・保存もしない) ---------- */
 const LOG_ON = !!(CONFIG.log && CONFIG.log.enabled && /^https?:\/\//.test(CONFIG.log.url||""));
