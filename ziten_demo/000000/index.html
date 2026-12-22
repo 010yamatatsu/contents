@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F2EEE3">
+<meta name="robots" content="noindex">
+<title></title>
+<!-- お店の入口です。全部のお店で同じ中身なので、書き換えないでください。
+     アドレスの最後の 6 桁(フォルダの名前)がお店の番号になり、このフォルダの json と img/ を使います。
+     画面のしくみは、となりの app/ フォルダにあります(全部のお店で共通)。 -->
+<script>
+(function () {
+  var path = location.pathname.replace(/\/index\.html?$/, '');
+  var m = path.match(/^(.*\/)?(\d{6})\/?$/);
+  var B = window.__BOOT = { files: {} };
+  if (!m) { B.bad = 'アドレスの最後に、6 桁のお店の番号がありません(' + location.pathname + ')'; m = ['', '/', '000000']; }
+  var root = location.origin + (m[1] || '/');
+  B.id = m[2];
+  B.shop = root + B.id + '/';
+  B.base = root + '000000/';
+  B.app = root + 'app/';
+  B.fetch = function (url) {
+    return fetch(url, { cache: 'no-cache' }).then(function (r) {
+      return r.ok ? r.text().then(function (t) { return { ok: true, status: r.status, text: t }; }) : { ok: false, status: r.status };
+    }, function () { return { ok: false, status: 0 }; });
+  };
+  ['shop.json', 'drinks.json', 'products.json', 'lottery.json', 'guide.json', 'icons.json'].forEach(function (n) {
+    B.files[n] = B.bad ? Promise.resolve({ ok: false, status: 404 }) : B.fetch(B.shop + n);
+  });
+  B.baseShop = B.id === '000000' ? Promise.resolve(null) : B.fetch(B.base + 'shop.json');
+  var head = document.head;
+  var css = document.createElement('link');
+  css.rel = 'stylesheet';
+  css.href = B.app + 'app.css';
+  B.css = new Promise(function (ok) { css.onload = css.onerror = ok; });
+  head.appendChild(css);
+  var js = document.createElement('script');
+  js.src = B.app + 'app.js';
+  js.onerror = function () {
+    document.body.innerHTML = '<p style="font:16px/1.8 serif;color:#22385C;background:#F2EEE3;margin:0;padding:40vh 24px;text-align:center">ただいま準備中です</p>';
+  };
+  head.appendChild(js);
+})();
+</script>
+</head>
+<body style="margin:0;background:#F2EEE3">
+</body>
+</html>
