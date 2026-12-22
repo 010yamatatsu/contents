@@ -1,0 +1,32 @@
+{
+  "font": "\"Noto Sans JP\", \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", \"Yu Gothic\", sans-serif",
+  "colors": {
+    "background": "#23302A",
+    "panel": "#2E3E36",
+    "line": "#66776D",
+    "text": "#F2EFE6",
+    "mutedText": "#C3CBBF",
+    "accent": "#E0402B",
+    "accentText": "#0F0705",
+    "rare": "#F2C94C",
+    "rareText": "#23302A"
+  },
+  "scene": {
+    "cow": "#EADCC6",
+    "cowPoints": "#D9917A",
+    "cowFace": "#2E2A25",
+    "landmark": "#A9B5A8",
+    "floorGlow": "#FF6E28",
+    "glow": "#FFC36B"
+  },
+  "parts": {
+    "tsurami": "#dd6178",
+    "urute": "#f6eedd",
+    "korikori": "#f2cf45",
+    "fuwa": "#f6a3b4",
+    "mino": "#efc08c",
+    "hachikobu": "#ff5a38",
+    "tecchan": "#c58acb",
+    "maruchou": "#86c7b2"
+  }
+}

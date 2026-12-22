@@ -1,0 +1,26 @@
+{
+  "hint": "部位か名前をタップ",
+  "cardLabels": { "description": "何の部位か", "place": "場所" },
+  "places": [
+    { "id": "head", "label": "頭" },
+    { "id": "throat", "label": "のど" },
+    { "id": "chest", "label": "胸" },
+    { "id": "stomach", "label": "胃" },
+    { "id": "intestine", "label": "腸" }
+  ],
+  "parts": [
+    { "id": "tsurami", "place": "head", "name": "ツラミ", "description": "頬肉" },
+    { "id": "urute", "place": "throat", "name": "ウルテ", "description": "気管（のど）の軟骨" },
+    { "id": "korikori", "place": "chest", "name": "コリコリ", "description": "心臓から出る太い血管（大動脈）が一般的" },
+    { "id": "fuwa", "place": "chest", "name": "フワ", "description": "肺" },
+    { "id": "mino", "place": "stomach", "name": "ミノ", "description": "第一胃" },
+    { "id": "hachikobu", "place": "stomach", "name": "ハチコブ", "badge": "超レア", "description": "ハチノスとセンマイのつなぎ目" },
+    { "id": "tecchan", "place": "intestine", "name": "てっちゃん", "description": "大腸" },
+    { "id": "maruchou", "place": "intestine", "name": "マルチョウ", "description": "小腸（筒のまま輪切り）" }
+  ],
+  "landmarks": [
+    { "id": "shinzou", "place": "chest", "name": "心臓" },
+    { "id": "hachinosu", "place": "stomach", "name": "ハチノス" },
+    { "id": "senmai", "place": "stomach", "name": "センマイ" }
+  ]
+}
