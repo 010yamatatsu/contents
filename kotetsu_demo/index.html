@@ -4,9 +4,25 @@
 <meta charset="UTF-8">
 <!-- 拡大は禁止しない -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>本日の謎肉｜謎肉Stylebook</title>
-<meta name="claude:search" content="焼肉ホルモン酒場のスマホ向けメニュー紹介ページ。黒板風のデザインで、ツラミやミノなど8種類の「謎肉」を紹介し、4問診断とおみくじで今夜の一品を決められる。炭火の灯りが揺れるような光の演出つき。">
-<!-- 謎肉Stylebook v13（段階F：肉カードと詳細シート、動画の差し込み口）。外部サイトからは何も読み込まない。
+<title>本日の謎肉｜謎肉Stylebook - 焼肉ホルモン酒場 こてつ本店</title>
+<!-- ★差し替え：検索結果と、リンクを共有したときに出る説明 -->
+<meta name="description" content="焼肉ホルモン酒場 こてつ本店の「謎肉」図鑑。ツラミ、ミノ、ハチコブなど8つの部位の正体や食感、焼き方の目安を紹介。4問診断とおみくじで、今夜の一品が決まります。">
+<meta name="theme-color" content="#23302A">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="焼肉ホルモン酒場 こてつ本店">
+<meta property="og:title" content="本日の謎肉｜謎肉Stylebook">
+<meta property="og:description" content="よく見るけど、正体不明。今夜はちょっと、冒険してみる？ 8つの謎肉の正体と、4問診断、おみくじ。">
+<meta name="twitter:card" content="summary">
+<!-- 共有用の画像ができたら、公開先のアドレス（https:// から）で次の1行を足す
+     <meta property="og:image" content="https://（公開先）/images/ogp.jpg"> -->
+<script>
+  // 検索エンジンに載せたくないときは true にする（公開時は false）
+  const NOINDEX = false;
+  if (NOINDEX) document.head.insertAdjacentHTML("beforeend", '<meta name="robots" content="noindex">');
+</script>
+<meta name="claude:search" content="焼肉ホルモン酒場のスマホ向け「謎肉」図鑑。黒板風のデザインで、3Dの牛の部位マップからツラミやミノなど8種類の部位を選び、正体や焼き方のカードを読める。おみくじと4問診断で今夜の一品も決められる。">
+<!-- 謎肉Stylebook v18（構成の組み替え）。外部サイトからは何も読み込まない。
      同じ場所の images/ と horumon-map/ だけを、必要になったときに相対パスで読む -->
 <script>
   // 動きの段階を最初に決める（くわしくは下の「動きの段階」を参照）
@@ -41,8 +57,6 @@
     background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.2) 0 4px, transparent 4px 8px);
     clip-path: polygon(3% 0,97% 4%,100% 100%,0 96%);
   }
-  /* 短冊 */
-  .tanzaku { writing-mode:vertical-rl; background:#F2EFE6; color:#23302A; }
   /* チョーク文字 */
   .chalk-text { text-shadow: 0 0 1px rgba(242,239,230,.6); }
   /* 見出し下のチョーク線（描かれる演出） */
@@ -51,14 +65,12 @@
   /* 部位マップの点（ゆっくり光る） */
   .map-dot { animation: glow 2.4s ease-in-out infinite; }
   @keyframes glow { 0%,100%{ box-shadow:0 0 0 0 rgba(242,201,76,0);} 50%{ box-shadow:0 0 0 6px rgba(242,201,76,.35);} }
-  /* メニュー項目のハイライト */
-  .menu-item.is-hl { outline:3px dashed #F2C94C; outline-offset:4px; background:rgba(242,201,76,.08); }
   /* 詳細シート */
   .sheet { transform:translateY(100%); transition:transform .3s ease; }
   .sheet.is-open { transform:translateY(0); }
   .backdrop { opacity:0; transition:opacity .3s ease; }
   .backdrop.is-open { opacity:1; }
-  /* 【要確認】の表示（DEBUG時のみ出る） */
+  /* 確認待ちの印（DEBUG_SHOW_TODO のときだけ出る） */
   .todo { color:#E0402B; font-weight:700; }
   /* フォーカスを見やすく */
   :focus-visible { outline:3px solid #F2C94C; outline-offset:2px; }
@@ -93,13 +105,6 @@
   /* 見出しの提灯のゆらぎ */
   .lantern-glow { text-shadow:0 0 8px rgba(255,150,70,.55), 0 0 22px rgba(224,64,43,.35); animation: lantern 4.2s ease-in-out infinite; }
   @keyframes lantern { 0%,100%{ text-shadow:0 0 8px rgba(255,150,70,.45), 0 0 18px rgba(224,64,43,.25);} 50%{ text-shadow:0 0 12px rgba(255,170,90,.75), 0 0 30px rgba(224,64,43,.45);} }
-  /* メニューのカード（2列） */
-  .nz-card { position:relative; display:flex; flex-direction:column; height:100%; text-align:left;
-    background:rgba(242,239,230,.05); border:2px solid rgba(242,239,230,.35); border-radius:4px; padding:6px;
-    transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
-  .nz-card:hover, .nz-card:active { transform:translateY(-2px); border-color:#F2C94C; box-shadow:0 8px 18px rgba(0,0,0,.45), 0 0 18px rgba(255,122,47,.28); }
-  .nz-card .nz-photo { box-shadow: inset 0 0 22px rgba(0,0,0,.45); }
-  .nz-clamp2 { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 
   /* ===== v7: 動きの段階（html の data-fx で切り替え） ===== */
   /* 軽量：ずっと動くものと、画面全体の合成をやめる。押したときの短い動きは残す */
@@ -195,7 +200,7 @@ h1.font-hand {
   -webkit-text-stroke:.6px rgba(242,239,230,.9);
   -webkit-mask-image:var(--chalk-mask); mask-image:var(--chalk-mask);
 }
-h2.font-hand.text-ychalk, h2#menuTitle {
+h2.font-hand.text-ychalk {
   -webkit-mask-image:var(--chalk-mask); mask-image:var(--chalk-mask);
   text-shadow:1px 1px 0 rgba(242,239,230,.28), -1px 0 1px rgba(242,239,230,.22), 0 0 5px rgba(242,239,230,.18);
 }
@@ -207,20 +212,6 @@ h2.font-hand.text-lantern { text-shadow:0 1px 0 rgba(0,0,0,.45), 0 0 6px rgba(25
 @keyframes lantern {
   0%,100% { text-shadow:1.5px 1px 0 rgba(242,239,230,.32), -1.5px -.5px 1px rgba(242,239,230,.25), 0 0 8px rgba(255,150,70,.45), 0 0 18px rgba(224,64,43,.25); }
   50% { text-shadow:1.5px 1px 0 rgba(242,239,230,.32), -1.5px -.5px 1px rgba(242,239,230,.25), 0 0 12px rgba(255,170,90,.75), 0 0 30px rgba(224,64,43,.45); }
-}
-
-/* ---- お品書きカード：チョークの枠と、押したときの灯り ---- */
-.nz-card { border-color:transparent; transition:transform .25s ease, box-shadow .5s ease, background-color .5s ease; }
-.nz-card::after {
-  content:""; position:absolute; inset:-3px; pointer-events:none;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23F2EFE6' stroke-linecap='round' vector-effect='non-scaling-stroke'%3E%3Cpath d='M3 2.6Q30 1.4 58 2.4T98 2.2M97.6 1.4Q98.8 34 97.6 62T98 98.4M98.6 97.8Q66 98.8 40 97.6T1.8 98M2.4 98.6Q1.2 70 2.4 42T2 1.6' stroke-width='1.8' opacity='.8' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M6 3.8Q40 3 72 3.6M96.4 12Q97 40 96.6 60M90 96.4Q60 97 28 96.2M3.6 88Q3 60 3.8 36' stroke-width='1' opacity='.45' vector-effect='non-scaling-stroke'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
-}
-.nz-card:hover, .nz-card:focus-visible { border-color:transparent; }
-.nz-card:hover::after, .nz-card:focus-visible::after, .nz-card:active::after, .nz-card.is-hl::after { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23F2C94C' stroke-linecap='round' vector-effect='non-scaling-stroke'%3E%3Cpath d='M3 2.6Q30 1.4 58 2.4T98 2.2M97.6 1.4Q98.8 34 97.6 62T98 98.4M98.6 97.8Q66 98.8 40 97.6T1.8 98M2.4 98.6Q1.2 70 2.4 42T2 1.6' stroke-width='1.8' opacity='.8' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M6 3.8Q40 3 72 3.6M96.4 12Q97 40 96.6 60M90 96.4Q60 97 28 96.2M3.6 88Q3 60 3.8 36' stroke-width='1' opacity='.45' vector-effect='non-scaling-stroke'/%3E%3C/g%3E%3C/svg%3E"); }
-.nz-card:active {
-  border-color:transparent; transform:scale(.975); transition-duration:0s;
-  background-color:rgba(255,140,60,.2);
-  box-shadow:0 0 0 2px rgba(242,201,76,.35), 0 0 26px 4px rgba(255,122,47,.6), inset 0 -30px 40px -20px rgba(255,122,47,.55);
 }
 
 /* ---- 写真が入る前の「色面＋部位名」（写真が入ると下に隠れる） ---- */
@@ -248,6 +239,7 @@ h2.font-hand.text-lantern { text-shadow:0 1px 0 rgba(0,0,0,.45), 0 0 6px rgba(25
 (function () {
   var INTRO_DEFAULT = "auto";
   var LIMIT = { rich: 2400, standard: 1650, light: 550 };   // この時間で必ず終わる（ミリ秒）
+  var OPAQUE = { rich: 1850, standard: 1150 };              // 幕が溶け始めるまで（--i-out と同じ）
   var root = document.documentElement, timer = 0, off = null;
 
   function autoLevel() {
@@ -263,7 +255,9 @@ h2.font-hand.text-lantern { text-shadow:0 1px 0 rgba(0,0,0,.45), 0 0 6px rgba(25
     var skip = document.getElementById("introSkip");
     var hadFocus = skip && document.activeElement === skip;
     root.removeAttribute("data-intro");
+    window.intro.opaqueUntil = 0;
     root.classList.remove("intro-go");
+    if (window.intro.onEnd) window.intro.onEnd();
     if (hadFocus) {   // 消えるボタンにフォーカスがあったら、見出しへ移す
       var h = document.querySelector("h1");
       if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
@@ -287,6 +281,7 @@ h2.font-hand.text-lantern { text-shadow:0 1px 0 rgba(0,0,0,.45), 0 0 6px rgba(25
     end();
     if (!LIMIT[level] || matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
     root.setAttribute("data-intro", level);
+    window.intro.opaqueUntil = performance.now() + (OPAQUE[level] || 0);
     timer = setTimeout(end, LIMIT[level]);
     setTimeout(function () { if (root.hasAttribute("data-intro") && !off) listen(); }, 30);
     var go = function () { root.classList.add("intro-go"); };
@@ -298,7 +293,7 @@ h2.font-hand.text-lantern { text-shadow:0 1px 0 rgba(0,0,0,.45), 0 0 6px rgba(25
   var want = new URLSearchParams(location.search).get("fx");
   var first = ["rich", "standard", "light", "still"].indexOf(want) >= 0 ? want
             : INTRO_DEFAULT === "auto" ? autoLevel() : INTRO_DEFAULT;
-  window.intro = { play: play, end: end, played: false };   // played：この閲覧で流したか
+  window.intro = { play: play, end: end, played: false, opaqueUntil: 0 };   // played：この閲覧で流したか
   if (!location.hash) window.intro.played = play(first);
 })();
 </script>
@@ -377,30 +372,17 @@ html.intro-go:is([data-intro="rich"],[data-intro="standard"]) .chalk-line path {
 .fuda-name { margin-top:.15rem; font-size:1.6rem; line-height:1.25; white-space:nowrap; }
 .fuda-result { position:relative; width:10rem; height:14rem; margin:0 auto; font-weight:400; -webkit-backface-visibility:visible; backface-visibility:visible; transform:none; }
 
-/* 1. 待機中：わずかに浮いて揺れる。なぞると傾いて光が走る */
-.fuda-idle .fuda-card { touch-action:pan-y pinch-zoom; }   /* 縦スクロールと拡大は止めない */
-:is([data-fx="rich"],[data-fx="standard"]) .fuda-idle { animation:fuda-float 5.2s ease-in-out infinite; }
-@keyframes fuda-float { 0%,100% { transform:translateY(0) rotate(-.5deg); } 50% { transform:translateY(-4px) rotate(.6deg); } }
-:is([data-fx="rich"],[data-fx="standard"]) .fuda-idle .fuda-card { transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)); transition:transform .5s ease-out; }
-:is([data-fx="rich"],[data-fx="standard"]) .fuda-idle.is-touch .fuda-card { transition-duration:.08s; }
-.fuda-shine {
-  position:absolute; inset:-20% -60%; pointer-events:none; opacity:0; transform:translateX(var(--gx,-40%));
-  background:linear-gradient(105deg, transparent 42%, rgba(255,190,110,.35) 47%, rgba(255,250,235,.85) 50%, rgba(255,190,110,.35) 53%, transparent 58%);
-}
-:is([data-fx="rich"],[data-fx="standard"]) .fuda-shine { transition:opacity .35s ease; }
-:is([data-fx="rich"],[data-fx="standard"]) .is-touch .fuda-shine { opacity:1; }
-
 /* 2〜4. 引く → めくる → 判子（段階は引いた瞬間のものを使い、途中で変わっても崩れない） */
-.fuda-stage { padding-bottom:4.25rem; }   /* 消えたボタンの分。下のページが動かないように */
-.fuda-stage .fuda-lift { animation:fuda-thud var(--t-stamp) ease-out calc(var(--t-shake) + var(--t-flip)); }
-.fuda-stage:not([data-lv="light"]) .fuda-lift { animation:fuda-shake var(--t-shake) linear, fuda-thud var(--t-stamp) ease-out calc(var(--t-shake) + var(--t-flip)); }
+.fuda-stage { animation:fuda-appear var(--t-appear) ease-out both; }   /* 待機中の札はないので、まず札がふっと現れる */
+@keyframes fuda-appear { from { opacity:0; transform:translateY(14px) scale(.92); } }
+.fuda-stage .fuda-lift { animation:fuda-shake var(--t-shake) linear var(--t-appear), fuda-thud var(--t-stamp) ease-out var(--t-turned); }
 @keyframes fuda-shake {
   0%,100% { transform:none; } 12% { transform:translate(-3px,1px) rotate(-1.6deg); } 26% { transform:translate(4px,-1px) rotate(1.9deg); }
   40% { transform:translate(-5px,0) rotate(-2.3deg); } 54% { transform:translate(5px,1px) rotate(2.3deg); }
   68% { transform:translate(-4px,-1px) rotate(-1.8deg); } 84% { transform:translate(3px,0) rotate(1.2deg); }
 }
 @keyframes fuda-thud { 0%,38% { transform:none; } 46% { transform:translateY(3px) scale(.975); } 75%,100% { transform:none; } }
-.fuda-stage .fuda-card { animation:fuda-turn var(--t-flip) cubic-bezier(.45,.05,.3,1) var(--t-shake) both; }
+.fuda-stage .fuda-card { animation:fuda-turn var(--t-flip) cubic-bezier(.45,.05,.3,1) var(--t-turn) both; }
 .fuda-stage[data-lv="rich"] .fuda-card { animation-name:fuda-turn-rich; animation-timing-function:ease-in-out; }
 @keyframes fuda-turn { from { transform:rotateY(0); } to { transform:rotateY(180deg); } }
 @keyframes fuda-turn-rich {
@@ -409,16 +391,15 @@ html.intro-go:is([data-intro="rich"],[data-intro="standard"]) .chalk-line path {
   80% { transform:translate3d(0,-14px,60px) rotateX(3deg) rotateY(188deg); }
   100% { transform:translate3d(0,0,0) rotateX(0) rotateY(180deg); }
 }
-.fuda-stage .fuda-stamp { animation:fuda-pon var(--t-stamp) calc(var(--t-shake) + var(--t-flip)) both; }
+.fuda-stage .fuda-stamp { animation:fuda-pon var(--t-stamp) var(--t-turned) both; }
 @keyframes fuda-pon {
   0% { opacity:0; transform:rotate(-20deg) scale(2.3); animation-timing-function:ease-in; }
   42% { opacity:1; transform:rotate(-8deg) scale(.9); animation-timing-function:ease-out; }
   66% { transform:rotate(-8deg) scale(1.06); } 100% { opacity:1; transform:rotate(-8deg) scale(1); }
 }
 /* チョークの枠（震えている間に描かれ、めくれる前に消える） */
-.fuda-stage .fuda-draw { position:absolute; left:-10px; top:-10px; width:calc(100% + 20px); height:calc(100% + 20px); animation:fuda-chalk-off .2s linear var(--t-shake) both; }
-.fuda-stage .fuda-draw rect { animation-duration:var(--t-shake); }
-.fuda-stage[data-lv="light"] .fuda-draw { display:none; }
+.fuda-stage .fuda-draw { position:absolute; left:-10px; top:-10px; width:calc(100% + 20px); height:calc(100% + 20px); animation:fuda-chalk-off .2s linear var(--t-turn) both; }
+.fuda-stage .fuda-draw rect { animation-duration:var(--t-turn); }
 @keyframes fuda-chalk-off { to { opacity:0; } }
 
 /* 火の粉と光の輪 */
@@ -447,7 +428,7 @@ html.intro-go:is([data-intro="rich"],[data-intro="standard"]) .chalk-line path {
   fill:none; stroke:#F2EFE6; stroke-linecap:round; }
 .map-ring .a { stroke-width:1.8; opacity:.85; }
 .map-ring .b { stroke-width:.9; opacity:.55; stroke-dasharray:9 3 4 2 15 4; }
-/* 選んだ部位（カードを開いたときも付く）：線の色が変わる。rich・standardは太さも変わる */
+/* 選んだ部位：線の色が変わる。rich・standardは太さも変わる */
 .map-part.is-picked .map-ring { stroke:#E0402B; }
 .map-part.is-picked .map-ring :is(.a,.b) { opacity:1; }
 :is([data-fx="rich"],[data-fx="standard"]) .map-part.is-picked .map-ring .a { stroke-width:3.6; }
@@ -472,48 +453,35 @@ html.intro-go:is([data-intro="rich"],[data-intro="standard"]) .chalk-line path {
 @keyframes part-on { 0% { opacity:.18; transform:scale(.7); } 55% { opacity:1; transform:scale(1.2); filter:brightness(1.35); } 100% { opacity:1; transform:scale(1); } }
 </style>
 <style>
-/* ===== 段階E2：3D牛の窓 ===== */
-#mapSlot { position:relative; }
-#mapTitle { scroll-margin-top:12px; }
-#map3d { position:relative; margin:.75rem -.25rem 0; background:#23302A; }
-#map3d[hidden], #map3dGo[hidden], #map3dGoBtn[hidden] { display:none; }
-/* 準備中：2Dマップを出したまま、同じ場所に見えない状態で重ねておく */
-#map3d.is-loading { position:absolute; top:0; left:0; right:0; opacity:0; pointer-events:none; }
-/* 枠の内側に落ちる影（3Dの操作は邪魔しない） */
-#map3d::after { content:""; position:absolute; inset:0; pointer-events:none; box-shadow:inset 0 3px 8px rgba(0,0,0,.45), inset 0 -2px 6px rgba(255,140,60,.16); }
-:is([data-fx="rich"],[data-fx="standard"]) #map3d.is-live { animation:map3d-in .5s ease-out; }
+/* ===== 部位マップの窓（2Dと3Dで同じ窓を使う） ===== */
+#mapWindow { position:relative; margin:.75rem -.25rem 0; overflow:hidden; display:flex; flex-direction:column; }
+#mapWindow #cowMap { margin:0; flex:none; }
+/* 3Dを使えそうな端末では、最初から3Dと同じ高さ（中身600px＋木枠）にして、入れ替わりでページが跳ねないようにする */
+#mapWindow.is-tall { height:620px; }
+#mapWindow.is-shrinking { transition:height .4s cubic-bezier(.4,0,.2,1); }
+#map3dBody { position:absolute; inset:0; }
+#map3dBody.is-loading { opacity:0; pointer-events:none; }     /* 準備中：2Dの下に、見えない状態で重ねておく */
+#map3dBody:empty { display:none; }
+#mapLoading { margin-top:.75rem; text-align:center; font-size:.75rem; }
+/* 枠の内側に落ちる影（操作は邪魔しない） */
+#mapWindow::after { content:""; position:absolute; inset:0; pointer-events:none; box-shadow:inset 0 3px 8px rgba(0,0,0,.45), inset 0 -2px 6px rgba(255,140,60,.16); }
+:is([data-fx="rich"],[data-fx="standard"]) #map3dBody.is-live { animation:map3d-in .5s ease-out; }
 @keyframes map3d-in { from { opacity:0; } }
-#map3dGo { min-height:56px; margin-top:.6rem; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; }
-#map3dGoHint { opacity:.75; }
-#map3dGoBtn, .sheet-map { min-height:48px; padding:0 22px; border-radius:999px; font-size:15px; font-weight:700; }
-#map3dGoBtn { border:2px solid #F2C94C; color:#F2C94C; background:rgba(12,16,14,.35); }
-#map3dGoBtn:active { background:#F2C94C; color:#23302A; }
-/* 「マップで見る」：詳細シートと、お品書きカードの右上 */
-.sheet-map { display:block; width:100%; margin-top:.75rem; border:2px solid #23302A; }
-#menuList > li { position:relative; }
-.card-map { position:absolute; z-index:1; right:4px; top:4px; width:52px; height:44px; display:flex; align-items:flex-start; justify-content:flex-end; padding:7px 7px 0 0; }
-.card-map span { white-space:nowrap; font-size:11px; line-height:1; font-weight:700; padding:5px 7px; border-radius:999px; color:#F2EFE6; background:rgba(20,28,24,.88); border:1px solid rgba(242,239,230,.55); }
-.card-map:active span { background:#F2C94C; color:#23302A; }
+/* 説明文：2D用と3D用を同じ場所に重ね、入れ替わっても行数が変わらないようにする */
+#mapNotes { display:grid; }
+#mapNotes > p { grid-area:1/1; }
+#mapNotes > p.is-off { visibility:hidden; }
+/* 選んだ部位のカードを開くボタン */
+#mapGo { min-height:56px; margin-top:.6rem; display:flex; align-items:center; justify-content:center; text-align:center; font-size:.75rem; }
+#mapGoHint { opacity:.75; }
+#mapGoBtn { min-height:48px; padding:0 22px; border-radius:999px; font-size:.9375rem; font-weight:700; border:2px solid #F2C94C; color:#F2C94C; background:rgba(12,16,14,.35); }
+#mapGoBtn:active { background:#F2C94C; color:#23302A; }
+#mapGo [hidden], #mapWindow [hidden], #mapNotes [hidden] { display:none; }
 </style>
 <style>
 /* ===== 段階F：肉カードと詳細シート ===== */
-/* カードが順に現れる（豪華・標準）。「マップ」ボタンの位置は動かさない */
-:is([data-fx="rich"],[data-fx="standard"]) #menuList li.card-wait:not(:focus-within) { opacity:0; }
-:is([data-fx="rich"],[data-fx="standard"]) #menuList li.card-in { animation:card-fade .25s ease-out calc(var(--n) * .05s) backwards; }
-:is([data-fx="rich"],[data-fx="standard"]) #menuList li.card-in .nz-card > span { animation:card-rise .25s ease-out calc(var(--n) * .05s) backwards; }
-@keyframes card-fade { from { opacity:0; } }
-@keyframes card-rise { from { transform:translateY(10px); } }
-
-/* 押している間：少し沈んで、縁がほんのり赤く光る（カード本体を押したときだけ） */
-#menuList .nz-card:active {
-  transform:translateY(2px) scale(.972); transition-duration:0s;
-  background-color:rgba(224,64,43,.12);
-  box-shadow:0 0 0 2px rgba(224,64,43,.75), 0 0 14px 2px rgba(224,64,43,.5), inset 0 0 16px rgba(224,64,43,.35);
-}
-[data-fx="still"] #menuList .nz-card:active { transform:none; }
-
 /* 写真の端の炭色の影（写真が読み込めたときだけ） */
-:is(#menuList,#detailBody) .has-photo::after {
+#detailBody .has-photo::after {
   content:""; position:absolute; inset:0; z-index:1; pointer-events:none; border-radius:inherit;
   box-shadow:inset 0 0 22px 6px rgba(22,14,9,.72), inset 0 -18px 24px -10px rgba(22,14,9,.7);
 }
@@ -544,6 +512,78 @@ html.intro-go:is([data-intro="rich"],[data-intro="standard"]) .chalk-line path {
 .media-label { position:absolute; z-index:2; right:8px; bottom:8px; font-size:12px; font-weight:700; padding:3px 10px; border-radius:999px; color:#F2EFE6; background:rgba(20,28,24,.82); pointer-events:none; }
 .media [hidden] { display:none; }
 </style>
+<style>
+/* ===== 段階G：軽量化（豪華・標準の見た目は変えない） ===== */
+/* 紙の粒子：画面の明るさが平均で255段階中1ほどしか変わらないのに、全画面の合成が必要だったので外す */
+.ambient-grain { display:none; }
+/* 見出しの灯り：影そのものを動かすと毎コマ描き直しになるので、
+   弱い影は固定し、明るい影を重ねて「濃さ」だけを動かす */
+.lantern-glow { animation:none; }
+.lantern-pulse { display:none; }
+:is([data-fx="rich"],[data-fx="standard"]) .lantern-glow {
+  text-shadow:1.5px 1px 0 rgba(242,239,230,.32), -1.5px -.5px 1px rgba(242,239,230,.25), 0 0 8px rgba(255,150,70,.45), 0 0 18px rgba(224,64,43,.25);
+}
+:is([data-fx="rich"],[data-fx="standard"]) .lantern-pulse {
+  display:block; position:absolute; inset:0; padding:inherit; z-index:-1; pointer-events:none; -webkit-user-select:none; user-select:none;
+  color:transparent; -webkit-text-stroke:0; text-shadow:0 0 12px rgba(255,170,90,.56), 0 0 30px rgba(224,64,43,.3);
+  animation:lantern-pulse 4.2s ease-in-out infinite;
+}
+@keyframes lantern-pulse { 0%,100% { opacity:0; } 50% { opacity:1; } }
+/* 見えていない間は止める：画面の外、詳細シートの裏、オープニングの幕の裏 */
+.is-away .lantern-pulse,
+.sheet-open :is(.lantern-pulse,.ambient-glow),
+html[data-intro] .ambient-glow, html[data-intro] .ambient-glow::after { animation-play-state:paused; }
+.sheet-open .ambient-glow::after { animation-play-state:paused; }
+/* 火の粉：止めるときは、すっと消す */
+#embers { transition:opacity .3s ease; }
+#embers.is-off { opacity:0; }
+
+/* 軽量・静止：全画面の層を1枚にまとめ（合成なし）、文字の上の暗さを弱める */
+:is([data-fx="light"],[data-fx="still"]) .ambient-glow { display:none; }
+:is([data-fx="light"],[data-fx="still"]) .ambient-vignette {
+  background:
+    radial-gradient(ellipse var(--glow-width) var(--glow-height) at 50% 108%, rgba(var(--glow-rgb),.12), transparent 72%),
+    radial-gradient(ellipse at 50% 38%, transparent 46%, rgba(8,4,2,.22) 100%);
+}
+/* 軽量・静止：小さい文字と薄い文字を読みやすく */
+:is([data-fx="light"],[data-fx="still"]) :is(p,span,li).opacity-70,
+:is([data-fx="light"],[data-fx="still"]) :is(p,span,li):is(.opacity-75,.opacity-80,.opacity-90),
+:is([data-fx="light"],[data-fx="still"]) #mapGoHint { opacity:1; }
+/* 全段階：赤い文字（紙の上は濃く、黒板の上は明るく）と、20歳未満の表記（薄くしない） */
+.bg-chalk .text-lantern, #noticeTitle { color:#B52A17; }
+#omikujiTitle { color:#F46A55; }
+.omk-panel p.opacity-75, #detailBody p.opacity-75 { opacity:1; }
+:is([data-fx="light"],[data-fx="still"]) .bg-lantern:not(.inline-block) { background-color:#BF301C; }
+
+/* キーボードの枠：紙の色の上では黄色が見えにくいので、黒板色にする */
+.bg-chalk :focus-visible { outline-color:#23302A; }
+.bg-chalk :is(.media-arrow,.media-pause):focus-visible { outline-color:#F2C94C; }
+
+/* 文字を大きくする設定に合わせて、小さい文字も大きくなるようにする（ふつうの設定では同じ大きさ） */
+.text-\[11px\]:not(.map-dot) { font-size:.6875rem; }
+.media-label, .media-pause { font-size:.75rem; }
+html[data-intro] #introSkip { font-size:.875rem; }
+#cowMap .map-part { width:44px; height:44px; }
+#cowMap .map-dot { width:32px; height:32px; }
+/* 文字がとても大きいとき（画面の幅が17文字分より狭いとき）だけの並べ方 */
+@media (max-width:17em) {
+  #omikujiSlot { padding-left:10px; padding-right:10px; }
+  .fuda-lift, .fuda-result { width:min(10rem,100%); }
+  .fuda-stamp { width:min(6rem,34vw); height:min(6rem,34vw); font-size:min(2.5rem,14vw); }
+  .fuda-lead { font-size:min(.75rem,5.5vw); }
+  .fuda-name { font-size:min(1.6rem,9.5vw); }
+  .omk-panel { padding:.6rem; }
+  #mapWindow { overflow-x:auto; }
+  #cowMap { width:auto; min-width:326px; }
+  .chalk-line { max-width:100%; }
+}
+
+/* 古いiPhone（iOS 14以前）は縦横比の指定が効かず、写真と地図の高さが0になるため、余白で高さを作る */
+@supports not (aspect-ratio:1) {
+  .aspect-\[4\/3\] { height:0; padding-top:75%; }
+  #cowMap { height:0; padding-top:61.1%; }
+}
+</style>
 </head>
 <body class="font-body text-chalk">
 <!-- オープニング演出の幕（見た目だけ。読み上げの対象外） -->
@@ -554,10 +594,10 @@ html.intro-go:is([data-intro="rich"],[data-intro="standard"]) .chalk-line path {
 <div class="ambient ambient-vignette" aria-hidden="true"></div>
 <div class="ambient ambient-grain" aria-hidden="true"></div>
 <canvas id="embers" aria-hidden="true"></canvas>
-<div class="max-w-md mx-auto min-h-screen board pb-28">
+<div role="main" class="max-w-md mx-auto min-h-screen board pb-28">
 
   <!-- 1. 黒板ヘッダー（写真は SITE_IMAGES.hero） -->
-  <header id="hero" class="relative wood-frame m-3 px-5 pt-8 pb-6 text-center board">
+  <header id="hero" role="presentation" class="relative wood-frame m-3 px-5 pt-8 pb-6 text-center board">
     <span class="tape -top-2 left-4 -rotate-6" aria-hidden="true"></span>
     <span class="tape -top-2 right-4 rotate-6" aria-hidden="true"></span>
     <!-- ★差し替え：店名・見出し・ひと言 -->
@@ -569,35 +609,16 @@ html.intro-go:is([data-intro="rich"],[data-intro="standard"]) .chalk-line path {
     <p class="mt-3 text-base leading-relaxed">よく見るけど、正体不明。<br>今夜はちょっと、冒険してみる？</p>
   </header>
 
-  <!-- 2. 今夜の開運謎肉おみくじ（運試しの札） -->
-  <section id="omikujiSlot" aria-labelledby="omikujiTitle" class="relative mx-4 mt-6 min-h-[180px] rounded-sm border-4 border-dashed border-lantern/70 text-center p-5 scroll-mt-4">
-    <span class="tape -top-2 left-1/2 -translate-x-1/2" aria-hidden="true"></span>
-    <h2 id="omikujiTitle" class="font-hand text-2xl text-lantern">今夜の開運謎肉おみくじ</h2>
-    <!-- 札の表示領域（状態に応じてJSで描き替える。結果はスクリーンリーダーに読み上げ） -->
-    <div class="omk-wrap mt-3">
-      <div id="omikujiArea"></div>
-      <div id="omikujiFx" aria-hidden="true"></div><!-- 火の粉と光の輪（見た目だけ） -->
-    </div>
-    <!-- 読み上げ専用の状態メッセージ（演出中・決定時・詳細シートを開いていて見出しへ移動できないとき） -->
-    <p id="omikujiStatus" class="sr-only" aria-live="polite" aria-atomic="true"></p>
-    <p class="text-[11px] opacity-70 mt-3">運試しは遊びです。結果は保証できません。品切れの時はごめんね。</p>
-  </section>
-
-  <!-- 2b. 迷ったら 4問診断 -->
-  <section id="shindan" aria-labelledby="shindanTitle" class="relative mx-4 mt-6 p-4 rounded-sm border-2 border-chalk/40 bg-chalk/5 scroll-mt-4">
-    <h2 id="shindanTitle" class="font-hand text-2xl text-ychalk">迷ったら 4問診断</h2>
-    <!-- 質問・結果は、表示のたびに見出しへフォーカスを移して読み上げる -->
-    <div id="shindanArea" class="mt-3"></div>
-  </section>
-
-  <!-- 3. 牛の部位マップ -->
-  <section id="mapSection" aria-labelledby="mapTitle" class="mx-4 mt-10">
+  <!-- 2. 牛の部位マップ（3D。使えない端末は2D） -->
+  <section id="mapSection" aria-labelledby="mapTitle" class="mx-4 mt-6">
     <h2 id="mapTitle" class="font-hand text-2xl text-ychalk">どこの肉？ 部位マップ</h2>
-    <p id="map2dNote" class="text-xs opacity-75 mt-1">※イメージ図です。実際の位置や形とは異なります。点を押すとメニューに移動します。</p>
-    <p id="map3dNote" class="text-xs opacity-75 mt-1" hidden>※イメージ図です。実際の位置や形とは異なります。横になぞると回り、部位を押すと説明が出ます。</p>
-    <div id="mapSlot">
-    <!-- 3D牛の窓。中身の horumon-map は、条件がそろったときだけJSで入れる -->
-    <div id="map3d" class="wood-frame" hidden></div>
+    <div id="mapNotes">
+      <p id="map2dNote" class="text-xs opacity-75 mt-1">※イメージ図です。実際の位置や形とは異なります。点を押すと、部位を選べます。</p>
+      <p id="map3dNote" class="text-xs opacity-75 mt-1 is-off" hidden>※イメージ図です。実際の位置や形とは異なります。横になぞると回り、部位を押すと説明が出ます。</p>
+    </div>
+    <div id="mapWindow" class="wood-frame board">
+    <!-- 3D牛。中身の horumon-map は、条件がそろったときだけJSで入れる -->
+    <div id="map3dBody"></div>
     <div id="cowMap" class="relative mt-3 w-full" style="aspect-ratio: 360 / 220;">
       <!-- 牛のシルエット（チョークの線画） -->
       <svg viewBox="0 0 360 220" class="absolute inset-0 w-full h-full" role="img" aria-label="牛の部位マップ（イメージ図）">
@@ -616,25 +637,36 @@ html.intro-go:is([data-intro="rich"],[data-intro="standard"]) .chalk-line path {
       </svg>
       <!-- 点（ボタン）はJSで生成 -->
     </div>
+    <p id="mapLoading" hidden>3Dの牛を準備しています…</p>
     </div>
-    <div id="map3dGo" hidden>
-      <span id="map3dGoHint">部位を選ぶと、ここからお品書きのカードへ移動できます。</span>
-      <button type="button" id="map3dGoBtn" hidden></button>
+    <div id="mapGo">
+      <span id="mapGoHint">部位を選ぶと、カードを見られます</span>
+      <button type="button" id="mapGoBtn" hidden></button>
     </div>
+    <p id="mapStatus" class="sr-only" aria-live="polite" aria-atomic="true"></p>
   </section>
 
-  <!-- 4. 黒板メニュー -->
-  <section aria-labelledby="menuTitle" class="relative wood-frame mx-3 mt-10 px-4 py-6 board">
-    <span class="tape -top-2 right-6 rotate-3" aria-hidden="true"></span>
-    <div class="flex items-start gap-3">
-      <h2 id="menuTitle" class="font-hand text-3xl chalk-text flex-1">謎肉 お品書き</h2>
-      <p class="tanzaku font-hand text-sm px-1 py-2 shadow" aria-hidden="true">売り切れ御免</p>
+  <!-- 3. 今夜の開運謎肉おみくじ（ボタンを押すまで札は出さない） -->
+  <section id="omikujiSlot" aria-labelledby="omikujiTitle" class="relative mx-4 mt-6 p-4 rounded-sm border-2 border-chalk/40 bg-chalk/5 scroll-mt-4">
+    <h2 id="omikujiTitle" class="font-hand text-2xl text-lantern">今夜の開運謎肉おみくじ</h2>
+    <!-- 札の表示領域（状態に応じてJSで描き替える。結果はスクリーンリーダーに読み上げ） -->
+    <div class="omk-wrap mt-3">
+      <div id="omikujiArea"></div>
+      <div id="omikujiFx" aria-hidden="true"></div><!-- 火の粉と光の輪（見た目だけ） -->
     </div>
-    <p class="text-xs opacity-75 mt-1">気になるのを押すと、詳しく読めます。★は挑戦度（多いほど上級者向け）。</p>
-    <ul id="menuList" class="mt-4 grid grid-cols-2 gap-3"></ul>
+    <!-- 読み上げ専用の状態メッセージ（演出中・決定時・詳細シートを開いていて見出しへ移動できないとき） -->
+    <p id="omikujiStatus" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+    <p class="text-[11px] opacity-70 mt-3">運試しは遊びです。結果は保証できません。品切れの時はごめんね。</p>
   </section>
 
-  <!-- 6. 案内・注意書き -->
+  <!-- 4. 迷ったら 4問診断 -->
+  <section id="shindan" aria-labelledby="shindanTitle" class="relative mx-4 mt-6 p-4 rounded-sm border-2 border-chalk/40 bg-chalk/5 scroll-mt-4">
+    <h2 id="shindanTitle" class="font-hand text-2xl text-ychalk">迷ったら 4問診断</h2>
+    <!-- 質問・結果は、表示のたびに見出しへフォーカスを移して読み上げる -->
+    <div id="shindanArea" class="mt-3"></div>
+  </section>
+
+  <!-- 5. 案内・注意書き -->
   <section aria-labelledby="noticeTitle" class="mx-4 mt-10 p-4 bg-chalk text-board rounded-sm relative">
     <span class="tape -top-2 left-6 -rotate-3" aria-hidden="true"></span>
     <h2 id="noticeTitle" class="font-hand text-xl text-lantern">ご注文・ご注意</h2>
@@ -647,16 +679,16 @@ html.intro-go:is([data-intro="rich"],[data-intro="standard"]) .chalk-line path {
     </ul>
   </section>
 
-  <!-- 確認用パネル（SHOW_FX_PANEL が true のときだけ出る） -->
-  <section id="fxPanel" aria-labelledby="fxTitle" class="mx-4 mt-10 p-4 rounded-sm border-2 border-dashed border-chalk/40" hidden></section>
+  <!-- 確認用パネル（SHOW_FX_PANEL が true か、?debug=1 のときだけ出る） -->
+  <section id="fxPanel" aria-label="確認用" class="mx-4 mt-10 p-4 rounded-sm border-2 border-dashed border-chalk/40" hidden></section>
 </div>
 
-<!-- 7. 画面下の固定バー（運試しボタン／決めた一品の表示） -->
-<div id="omikujiBar" class="fixed bottom-0 inset-x-0 z-30">
+<!-- 画面下の固定バー（運試しボタン／決めた一品の表示） -->
+<div id="omikujiBar" role="region" aria-label="おみくじの操作" class="fixed bottom-0 inset-x-0 z-30">
   <div id="barInner" class="max-w-md mx-auto bg-wood/95 border-t-4 border-lantern px-4 py-3 flex items-center justify-center min-h-[64px]"></div>
 </div>
 
-<!-- 5. 品目詳細シート -->
+<!-- 部位の詳細シート（カード） -->
 <div id="sheetBackdrop" class="backdrop fixed inset-0 bg-black/60 z-40 hidden"></div>
 <div id="detailSheet" class="sheet fixed inset-x-0 bottom-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
   <div class="max-w-md mx-auto relative">
@@ -675,29 +707,43 @@ html.intro-go:is([data-intro="rich"],[data-intro="standard"]) .chalk-line path {
    データ部分
    ========================================================= */
 
-// true にすると【要確認】を赤字で表示。公開時は false。
+// true にすると、文に付けた確認待ちの印を赤字で表示。公開時は false。
 const DEBUG_SHOW_TODO = false;
 
 // true にすると、ページの一番下に「動きの段階」の確認用パネルを出す。公開時は false。
-const SHOW_FX_PANEL = true;
+// false のままでも、アドレスの末尾に ?debug=1 を付けた人にだけは出る（実機テスト用）
+const SHOW_FX_PANEL = false;
+const FX_PANEL_ON = SHOW_FX_PANEL || new URLSearchParams(location.search).get("debug") === "1";
+
+/* ---------- 3D牛の先読み ----------
+   3D本体（約1.3MB）を、動きの段階が決まったらすぐ、部品の準備と並行して読むか。
+   false にすると、部品の準備が終わり、地図が見えてから読む（3Dが出るまでの待ちは少し延びる） */
+const PRELOAD_3D = true;
+// 先読みを始める条件。(a)オープニングが終わり、動きの段階が決まっていること、
+// (b)3Dを使える端末であること（canUse3D）は、いつでも必要
+const PRELOAD_3D_WHEN = {
+  networks: ["4g"],       // (c) 読んでよい通信の速さ（effectiveType）
+  unknownNetwork: true    // (c) 速さが分からない端末（iPhoneなど）でも読むか
+
+};
+const MAP3D_NEAR = 1200;  // 地図がこの距離（px）まで近づいたら、3Dの部品を用意し始める
 
 /* ---------- ★差し替え：写真 ----------
    このHTMLと同じ場所に images フォルダを作り、下のファイル名で入れるだけで表示される。
-   ファイルが無い間は「色面＋部位名」が出る（thumb が無ければ full を代わりに使う）。
-     thumb = お品書き用（400×300）
+   ファイルが無い間は「色面＋部位名」が出る。
      full  = 詳細・おみくじ・診断用（1200×900）
      yaki  = 焼き上がりの2枚目。書くと、詳細シートで切り替えて見られる（例："tsurami-yaki-1200.webp"）
      video = 焼き動画（短い1本・音なし）。書くと、詳細シートの写真の位置で流れる（例："video/tsurami.mp4"） */
 const IMAGE_DIR = "images/";
 const PHOTOS = {
-  tsurami:   { thumb: "tsurami-400.webp", full: "tsurami-1200.webp", yaki: "", video: "" },
-  mino:      { thumb: "mino-400.webp", full: "mino-1200.webp", yaki: "", video: "" },
-  maruchou:  { thumb: "maruchou-400.webp", full: "maruchou-1200.webp", yaki: "", video: "" },
-  tecchan:   { thumb: "tecchan-400.webp", full: "tecchan-1200.webp", yaki: "", video: "" },
-  korikori:  { thumb: "korikori-400.webp", full: "korikori-1200.webp", yaki: "", video: "" },
-  fuwa:      { thumb: "fuwa-400.webp", full: "fuwa-1200.webp", yaki: "", video: "" },
-  urute:     { thumb: "urute-400.webp", full: "urute-1200.webp", yaki: "", video: "" },
-  hachikobu: { thumb: "hachikobu-400.webp", full: "hachikobu-1200.webp", yaki: "", video: "" }
+  tsurami:   { full: "tsurami-1200.webp", yaki: "", video: "" },
+  mino:      { full: "mino-1200.webp", yaki: "", video: "" },
+  maruchou:  { full: "maruchou-1200.webp", yaki: "", video: "" },
+  tecchan:   { full: "tecchan-1200.webp", yaki: "", video: "" },
+  korikori:  { full: "korikori-1200.webp", yaki: "", video: "" },
+  fuwa:      { full: "fuwa-1200.webp", yaki: "", video: "" },
+  urute:     { full: "urute-1200.webp", yaki: "", video: "" },
+  hachikobu: { full: "hachikobu-1200.webp", yaki: "", video: "" }
 };
 
 // 飾りの写真。"" の間は今の絵柄のまま。使うときだけファイル名を書く（例："hero-sumibi.webp"）
@@ -746,18 +792,16 @@ const MEAT_WEIGHTS = {
 // 引き直しできる回数（1 = 合計2回まで引ける）
 const MAX_REDRAW = 1;
 
-// 演出の長さ（ミリ秒）。段階ごとに、4つの合計が全体の時間になる
-//   shake=震える / flip=めくる / stamp=判子 / open=詳細が開く
+// 演出の長さ（ミリ秒）。段階ごとに、5つの合計が全体の時間になる（軽量・静止は、演出なしですぐ結果）
+//   appear=札が現れる / shake=震える / flip=めくる / stamp=判子 / open=詳細が開く
 const OMIKUJI_TIME = {
-  rich:     { shake: 360, flip: 800, stamp: 380, open: 460 },   // 合計 約2.0秒（上限2.2秒）
-  standard: { shake: 280, flip: 640, stamp: 320, open: 360 },   // 合計 約1.6秒（上限1.8秒）
-  light:    { shake: 0,   flip: 500, stamp: 320, open: 0 }      // 合計 約0.8秒（上限0.9秒）
+  rich:     { appear: 180, shake: 360, flip: 800, stamp: 380, open: 460 },   // 合計 約2.2秒
+  standard: { appear: 150, shake: 280, flip: 640, stamp: 320, open: 360 }    // 合計 約1.8秒
 };
 // 弾ける火の粉の数。burst=めくる前（運勢に関係なく同じ）、daikichi=大吉の判子のときだけ足す数
 const OMIKUJI_SPARKS = {
   rich:     { burst: 24, daikichi: 12 },   // 最大36
-  standard: { burst: 10, daikichi: 6 },    // 最大16
-  light:    { burst: 0,  daikichi: 0 }
+  standard: { burst: 10, daikichi: 6 }     // 最大16
 };
 
 // 今夜のひと言（運勢ごと）。冗談は軽く、飲酒をあおらない
@@ -771,7 +815,7 @@ const HITOKOTO = {
     "失せ物：箸。たぶん手元にある。"
   ],
   "中吉": [
-    "待ち人：生おかわり。……の前に、お水もどうぞ。",
+    "待ち人：お水のおかわり。焼き係もひと息どうぞ。",
     "仕事運：トングさばきが冴えわたる。焼き係に任命の予感。",
     "金運：小銭入れの奥から、思わぬ百円玉。",
     "勝負運：最後の一切れ、ジャンケンで勝てる。",
@@ -827,21 +871,21 @@ const SHINDAN_RARITY_BONUS = 2;
 
 // ★差し替え：文言
 // 謎肉Stylebook 部位データ（8件）
-// 【要確認】が付いた項目は、お店への確認後に書き換える。公開前に必ず消すこと。
-// identity=正体 / body=味と食感 / origin=名前の由来 / orderNameNote=注文時の表記ゆれの注記
+// お店への確認メモは、ソースからも読めてしまうため、ここには書かない（一覧は別に管理する）
+// identity=正体 / body=味と食感 / origin=名前の由来 / 
 const nazoNikuData = [
   {
     id: "tsurami", name: "ツラミ",
     catchCopy: "ほっぺの肉、なめたらアカン",
     poem: ["よく噛む顔の", "よく動く肉", "だから旨い"],
-    identity: "牛の頬肉。よく動く場所なので、赤身の旨みがぎゅっと詰まっています。【要確認：牛か豚か】",
+    identity: "牛の頬肉。よく動く場所なので、赤身の旨みがぎゅっと詰まっています。",
     body: "赤身寄りで、噛むほど旨みがにじむタイプ。カルビよりあっさりしていて、ロースより歯ごたえがある感じです。ホルモンが初めてでも「普通に肉だ！」となりやすい一枚。",
     origin: "「面（つら）の身」、つまり顔の肉から来たという説が一般的。※諸説あり",
     taste: { fat: 2, texture: 3, kuse: 1 }, difficulty: 1,
     difficultyNote: "ホルモンはまだ怖いけど、カルビ以外も試してみたい人に。",
     grill: "中火で片面1分〜1分半ずつ。両面に焼き色がつき、中までしっかり火が通ったらOK。タレがおすすめ（塩レモンもアリ）。",
     pairingAlcohol: "生ビール", pairingSoft: "ウーロン茶",
-    orderName: "ツラミ", orderNameNote: "「ほほ肉」「カシラ」表記の可能性あり【要確認】",
+    orderName: "ツラミ",
     pushLine: "最初の一枚はコレでOK、ほぼ\"いつもの焼肉\"だから！"
   },
   {
@@ -855,21 +899,21 @@ const nazoNikuData = [
     difficultyNote: "脂っこいのは苦手、でも歯ごたえは好き、という人に。",
     grill: "中火〜強火で両面を色づくまで、目安2〜3分。縁が少し反ってきたら返しどき。中までしっかり火を通して。塩＋レモンがおすすめ。",
     pairingAlcohol: "レモンサワー", pairingSoft: "ジンジャーエール",
-    orderName: "ミノ", orderNameNote: "「上ミノ」表記の可能性あり【要確認】",
+    orderName: "ミノ",
     pushLine: "ホルモン界の入門編。まずはコリッと一枚いってみよ！"
   },
   {
     id: "maruchou", name: "マルチョウ",
     catchCopy: "とろける脂の、まあるいヤツ",
     poem: ["まあるい筒に", "甘い脂を", "ぎゅっと詰めて"],
-    identity: "小腸を切り開かず、筒のまま輪切りにしたもの。内側に脂がたっぷり残っています。【要確認：牛か豚か】",
+    identity: "小腸を切り開かず、筒のまま輪切りにしたもの。内側に脂がたっぷり残っています。",
     body: "噛むとジュワッと甘い脂があふれる、こってり系の代表選手。外はプリッ、中はとろっとしていて、角煮の脂身のような濃さがあります。",
     origin: "丸いまま使う腸だから「丸腸」、という説が一般的。※諸説あり",
     taste: { fat: 5, texture: 3, kuse: 3 }, difficulty: 2,
     difficultyNote: "脂の甘さが大好きな人、こってり上等な人に。",
     grill: "中火で外側（皮側）からじっくり。脂が落ちて表面がカリッとするまで、目安5〜7分。脂で火が上がりやすいので網の端で。中までしっかり火を通して。タレがおすすめ。",
     pairingAlcohol: "ハイボール", pairingSoft: "ノンアルコールビール",
-    orderName: "マルチョウ", orderNameNote: "「丸腸」「小腸」表記の可能性あり【要確認】",
+    orderName: "マルチョウ",
     pushLine: "脂がジュワ〜っと来るから、ごはんかドリンクを横にスタンバイしといて！"
   },
   {
@@ -883,49 +927,49 @@ const nazoNikuData = [
     difficultyNote: "噛みごたえも脂も両方ほしい、欲張りな人に。",
     grill: "中火で皮側からじっくり、目安6〜8分。皮がカリッとして脂側がふつふつしてきたら返す。中までしっかり火を通して。タレ（味噌ダレがあればそれも◎）。",
     pairingAlcohol: "マッコリ", pairingSoft: "コーラ",
-    orderName: "てっちゃん", orderNameNote: "「テッチャン」「シマチョウ」表記の可能性あり【要確認】",
+    orderName: "てっちゃん",
     pushLine: "名前はかわいいけど中身はガッツリ。噛むほどクセになるよ！"
   },
   {
     id: "korikori", name: "コリコリ",
     catchCopy: "その名のとおり、コリッコリ！",
     poem: ["名前のとおり", "噛めば鳴る", "正直なやつ"],
-    identity: "一般的には、牛の心臓から出る太い血管（大動脈。「ハツモト」とも）を指すことが多い部位です。【要確認：お店によって別の部位を指すことがあるため】",
+    identity: "一般的には、牛の心臓から出る太い血管（大動脈。「ハツモト」とも）を指すことが多い部位です。",
     body: "脂は少なく、味はさっぱり。とにかく食感が主役で、軟骨とイカの中間のようなコリッ・シャクッとした歯ざわりが続きます。気づくともう一枚つまんでいるタイプ。",
     origin: "食感がそのまま名前になった、という説が一般的。※諸説あり",
     taste: { fat: 1, texture: 5, kuse: 1 }, difficulty: 1,
-    difficultyNote: "味より食感派の人、ちびちび長く飲みたい人に。",
+    difficultyNote: "味より食感派の人、ちびちび長くつまみたい人に。",
     grill: "中火で両面2〜3分が目安。全体の色が変わり、中までしっかり火が通るまで。塩（またはレモン）がおすすめ。",
     pairingAlcohol: "緑茶ハイ", pairingSoft: "レモン入り炭酸水",
-    orderName: "コリコリ", orderNameNote: "【要確認】",
+    orderName: "コリコリ",
     pushLine: "噛んでるだけで楽しい。とりあえず一皿、つまみにどう？"
   },
   {
     id: "fuwa", name: "フワ",
     catchCopy: "名前どおりの、ふわっふわ",
     poem: ["ふわりと軽い", "不思議な歯ざわり", "焼けば香ばし"],
-    identity: "肺のこと。豚の肺が使われることが多い部位です。【要確認：動物の種類】",
+    identity: "肺のこと。豚の肺が使われることが多い部位です。",
     body: "高野豆腐のような、軽くてサクッとした独特の食感。味は淡めで、ほんの少し内臓らしい風味があります。タレがよくしみるので、タレ好きにはたまらない。",
     origin: "ふわふわした食感から、という説が一般的。※諸説あり",
     taste: { fat: 1, texture: 2, kuse: 3 }, difficulty: 3,
     difficultyNote: "ホルモン上級者を目指す人、珍しい食感を集めたい人に。",
     grill: "中火で両面じっくり、目安4〜5分。表面がカリッとして、中までしっかり火が通るまで。タレがおすすめ。",
     pairingAlcohol: "生ビール", pairingSoft: "冷たい緑茶",
-    orderName: "フワ", orderNameNote: "【要確認】",
+    orderName: "フワ",
     pushLine: "この食感、たぶん人生初。話のネタにひと皿どうぞ！"
   },
   {
     id: "urute", name: "ウルテ",
     catchCopy: "ザクザク鳴らす、のど軟骨",
     poem: ["のどの奥の", "かたいあいつも", "刻めば旨い"],
-    identity: "牛の気管（のど）の軟骨。とてもかたいので、細かく切り込みを入れて出すのが一般的です。【要確認：お店の切り方】",
+    identity: "牛の気管（のど）の軟骨。とてもかたいので、細かく切り込みを入れて出すのが一般的です。",
     body: "ザクッ、コリッとした強い歯ごたえ。鶏のなんこつを、もっとかたくザクザクにした感じです。味はほぼクセがないので、塩やレモンで楽しむおつまみ向き。",
-    origin: "【要確認】",
+    origin: "",
     taste: { fat: 1, texture: 5, kuse: 1 }, difficulty: 2,
     difficultyNote: "なんこつ唐揚げが好きな人、歯ごたえマニアに。",
     grill: "中火〜強火で両面3〜4分が目安。縁がカリッと焼けて、全体にしっかり火が通るまで。塩がおすすめ。",
     pairingAlcohol: "プレーン酎ハイ", pairingSoft: "ジンジャーエール",
-    orderName: "ウルテ", orderNameNote: "【要確認】",
+    orderName: "ウルテ",
     pushLine: "アゴの準備運動はOK？ザクザクいける人、手あげて！"
   },
   {
@@ -933,15 +977,14 @@ const nazoNikuData = [
     catchCopy: "見た目はサザエ、中身は牛！",
     poem: ["胃と胃の間の", "小さなお宝", "サザエ顔"],
     identity: "牛の2番目の胃（ハチノス）と3番目の胃（センマイ）の\"つなぎ目\"にあたる部分。分類上はハチノスの仲間で、黒い面にはセンマイゆずりのトゲトゲがついています。牛一頭からほんの少ししか取れない、レアな部位です。",
-    body: "ムチッとした弾力に、トゲトゲ部分のシャキッとした歯ざわりが加わる、一枚で二度おいしいタイプ。ころんとした見た目は、まさに小さなサザエです。【要確認：味の表現は実食で】",
+    body: "ムチッとした弾力に、トゲトゲ部分のシャキッとした歯ざわりが加わる、一枚で二度おいしいタイプ。ころんとした見た目は、まさに小さなサザエです。",
     origin: "ハチノスにくっついた\"コブ\"だから「ハチコブ（ハチカブ）」。ころんとした姿が貝のサザエそっくりなので「サザエ」とも呼ばれ、「ヤン」という呼び名もあります。",
     taste: { fat: 2, texture: 4, kuse: 2 },
-    tasteNote: "【要確認：味わいメーターは実食で確認】",
     difficulty: 2,
     difficultyNote: "「限定」「レア」に弱い人、人に自慢できる一品を探している人に。",
-    grill: "中火で両面じっくり、目安3〜4分。中までしっかり火を通して。塩か味噌ダレがおすすめ。【要確認：お店の切り方に合わせて】",
+    grill: "中火で両面じっくり、目安3〜4分。中までしっかり火を通して。塩か味噌ダレがおすすめ。",
     pairingAlcohol: "日本酒（冷や）", pairingSoft: "ウーロン茶",
-    orderName: "ハチコブ", orderNameNote: "「ヤン」「サザエ」「ハチカブ」表記の可能性あり【要確認】",
+    orderName: "ハチコブ",
     pushLine: "一頭からちょっとしか取れないレア枠。見つけたら確保しとこ！"
   }
 ];
@@ -955,27 +998,27 @@ function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 }
 
-// 【要確認…】の扱い：false なら消す、true なら赤字で出す
+// 確認待ちの印の扱い：うっかり残っていても画面には出さない（true なら赤字で出す）
+// 印は、すみ付きかっこの中が「要・確・認」の3文字で始まるもの。この文字自体をソースに残さないよう、記号で書いてある
+const TODO_MARK = /\u3010\u8981\u78ba\u8a8d[^\u3011]*\u3011/g;
 function txt(s) {
   const safe = esc(s);
-  if (DEBUG_SHOW_TODO) return safe.replace(/【要確認[^】]*】/g, m => `<span class="todo">${m}</span>`);
-  return safe.replace(/【要確認[^】]*】/g, "").trim();
+  if (DEBUG_SHOW_TODO) return safe.replace(TODO_MARK, m => `<span class="todo">${m}</span>`);
+  return safe.replace(TODO_MARK, "").trim();
 }
 
-// 中身が空（【要確認】だけ）なら true
+// 中身が空（確認待ちの印だけの場合も）なら true
 function isEmpty(s) { return txt(s) === ""; }
 
 // ★表示（max個中 n個）
 function stars(n, max = 3) { return "★".repeat(n) + "☆".repeat(max - n); }
 
 // 画像（読み込めなければ色面＋部位名を見せる）
-// size は "thumb"（お品書き）か "full"（詳細・おみくじ・診断）
 const missingPhotos = new Set();   // 無かったファイルは覚えておき、何度も取りに行かない
-function imageHtml(item, idx, cls, size = "full") {
+function imageHtml(item, idx, cls) {
   const color = fallbackColors[idx % fallbackColors.length];
   const p = PHOTOS[item.id] || {};
-  const files = [...new Set(size === "thumb" ? [p.thumb, p.full] : [p.full])].filter(f => f && !missingPhotos.has(f));
-  const img = files.length ? `<img src="${esc(IMAGE_DIR + files[0])}" data-file="${esc(files[0])}" data-next="${esc(files[1] || "")}" alt="${esc(item.name)}の写真"
+  const img = p.full && !missingPhotos.has(p.full) ? `<img src="${esc(IMAGE_DIR + p.full)}" data-file="${esc(p.full)}" alt="${esc(item.name)}の写真"
          class="absolute inset-0 w-full h-full object-cover" loading="lazy" decoding="async" onload="this.parentNode.classList.add('has-photo')" onerror="photoFallback(this)">` : "";
   return `<div class="${cls} nz-ph relative overflow-hidden" style="background-color:${color}">
     <span class="absolute inset-0 flex items-center justify-center font-hand text-chalk text-xl" aria-hidden="true">${esc(item.name)}</span>
@@ -984,10 +1027,7 @@ function imageHtml(item, idx, cls, size = "full") {
 }
 function photoFallback(img) {
   missingPhotos.add(img.dataset.file);
-  const next = img.dataset.next;
-  if (!next) { img.remove(); return; }
-  img.dataset.file = next; img.dataset.next = "";
-  img.src = IMAGE_DIR + next;
+  img.remove();
 }
 
 // 詳細シートの写真の場所。1枚目（写真、あれば動画）と、2枚目（yaki）を切り替える
@@ -1109,40 +1149,6 @@ function meter(label, val) {
   return `<div class="flex items-center gap-2 text-sm"><span class="w-12">${label}</span><span aria-hidden="true">${cells}</span><span class="sr-only">5段階中${val}</span></div>`;
 }
 
-// --- 黒板メニューを生成 ---
-function renderMenu() {
-  const ul = document.getElementById("menuList");
-  ul.innerHTML = nazoNikuData.map((item, idx) => `
-    <li>
-      <button type="button" id="menu-${item.id}" data-id="${item.id}" class="menu-item nz-card w-full">
-        <span class="relative block">
-          ${imageHtml(item, idx, "nz-photo w-full aspect-[4/3] rounded-sm border border-chalk/40", "thumb")}
-          ${item.rarity ? `<span class="absolute left-1 top-1 text-[11px] font-bold bg-lantern text-chalk px-2 py-0.5 rounded-full shadow">${esc(item.rarity)}</span>` : ""}
-        </span>
-        <span class="block font-hand text-xl leading-tight mt-2 chalk-text">${esc(item.name)}</span>
-        <span class="block text-xs leading-snug opacity-90 mt-1 nz-clamp2 min-h-[2.4em]">${txt(item.catchCopy)}</span>
-        <span class="block text-xs text-ychalk mt-auto pt-1">挑戦度 <span aria-hidden="true">${stars(item.difficulty)}</span><span class="sr-only">3段階中${item.difficulty}</span></span>
-      </button>
-      <button type="button" class="card-map" data-map="${item.id}" aria-label="${esc(item.name)}をマップで見る"><span aria-hidden="true">マップ</span></button>
-    </li>`).join("");
-  ul.querySelectorAll("button[data-id]").forEach(b => b.addEventListener("click", () => openDetail(b.dataset.id, b)));
-  ul.querySelectorAll("button[data-map]").forEach(b => b.addEventListener("click", () => showOnMap(b.dataset.map)));
-  revealCards(ul);
-}
-
-// 画面に入ったカードから、0.05秒ずつずらして現す（1回だけ。動きの出し分けはCSS）
-function revealCards(ul) {
-  if (!window.IntersectionObserver) return;
-  const io = new IntersectionObserver(list => {
-    list.filter(e => e.isIntersecting).forEach((e, i) => {
-      io.unobserve(e.target);
-      e.target.style.setProperty("--n", Math.min(i, 7));
-      e.target.classList.replace("card-wait", "card-in");
-    });
-  }, { threshold: .15 });
-  ul.querySelectorAll("li").forEach(li => { li.classList.add("card-wait"); io.observe(li); });
-}
-
 // --- 部位マップの点を生成 ---
 function renderMap() {
   const map = document.getElementById("cowMap");
@@ -1155,7 +1161,8 @@ function renderMap() {
     b.dataset.part = item.id;
     b.className = "map-part absolute -translate-x-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center bg-transparent";
     b.style.left = p.x + "%"; b.style.top = p.y + "%";
-    b.setAttribute("aria-label", `${item.name}（${p.label}）のメニューへ移動`);
+    b.setAttribute("aria-label", `${item.name}（${p.label}）を選ぶ`);
+    b.setAttribute("aria-pressed", "false");
     b.title = item.name;
     const dot = document.createElement("span");
     dot.className = "map-dot w-8 h-8 flex items-center justify-center rounded-full bg-ychalk text-board text-[11px] font-bold border-2 border-board";
@@ -1189,23 +1196,30 @@ function chalkCow() {
   g.setAttribute("stroke-width", "2.2");
 }
 
-// 選んだ部位の目印を移す
-function markPart(id) {
-  document.querySelectorAll("#cowMap .map-part").forEach(b => b.classList.toggle("is-picked", b.dataset.part === id));
+// 選んだ部位（2Dと3Dで共通）。地図の目印と、下の「カードを見る」ボタンを合わせる。カードは自動では開かない
+let pickedPart = null;
+function setPicked(id) {
+  const item = nazoNikuData.find(d => d.id === id);
+  pickedPart = item ? id : null;
+  document.querySelectorAll("#cowMap .map-part").forEach(b => {
+    const on = b.dataset.part === pickedPart;
+    b.classList.toggle("is-picked", on);
+    b.setAttribute("aria-pressed", String(on));
+  });
+  const btn = document.getElementById("mapGoBtn");
+  if (item) btn.textContent = `${item.name}のカードを見る`;
+  btn.hidden = !item;
+  document.getElementById("mapGoHint").hidden = !!item;
 }
 
-// 点を押した：その場で光らせてから、今までどおりメニューへ移動する
-let jumpTimer = null;
+// 2Dの点を押した：その場で光らせて、選んだ状態にする
 function pressPart(id, btn) {
-  markPart(id);
-  map3d.busyUntil = performance.now() + 1200;
+  map3d.busyUntil = performance.now() + 500;   // 光っている間は、2Dと3Dを入れ替えない
+  setPicked(id);
   document.querySelectorAll("#cowMap .is-burn").forEach(b => b.classList.remove("is-burn"));
   void btn.offsetWidth;                 // 続けて押しても、光り直すように
   btn.classList.add("is-burn");
-  clearTimeout(jumpTimer);              // 連続で押したら、最後の1つだけへ移動
-  const wait = FX.level === "rich" || FX.level === "standard" ? 200 : 0;   // 光が見える間だけ待つ
-  if (!wait) { jumpToMenu(id); return; }
-  jumpTimer = setTimeout(() => { if (!isSheetOpen()) jumpToMenu(id); }, wait);
+  setStatus("mapStatus", `${nazoNikuData.find(d => d.id === id).name}を選びました。地図の下のボタンで、カードを見られます`);
 }
 
 // 地図が画面に入ったら、左の部位から順に灯す（1回だけ）
@@ -1229,37 +1243,25 @@ function lightUpMapOnView() {
   io.observe(map);
 }
 
-// 点を押したらメニューへスクロールしてハイライト
-let hlTimer = null;
-function jumpToMenu(id) {
-  const target = document.getElementById("menu-" + id);
-  if (!target) return;
-  map3d.busyUntil = performance.now() + 1200;   // 移動が終わるまで、2Dと3Dを入れ替えない
-  map3d.want = null;
-  const reduce = prefersReduce();
-  target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
-  document.querySelectorAll(".menu-item.is-hl").forEach(el => el.classList.remove("is-hl"));
-  target.classList.add("is-hl");
-  target.focus({ preventScroll: true });
-  clearTimeout(hlTimer);
-  hlTimer = setTimeout(() => target.classList.remove("is-hl"), 2500);
-}
-
 /* =========================================================
    3D牛（horumon-map）。条件がそろったときだけ読み込み、だめなら2Dマップのまま
    ・2D → 準備中（2Dを出したまま裏で読み込む）→ 3D の順に進む
    ・部品が外に出しているもの：select(id)、part-select イベント、失敗したときの mode="image"
    ========================================================= */
 const MAP3D_URL = "./horumon-map/horumon-map.js";   // 相対パス（GitHub Pages のサブフォルダでも動く）
+const MAP3D_BODY_URL = "./horumon-map/horumon-map-3d.js";   // 先読みする3D本体（部品が読むのと同じファイル）
+const MAP3D_POLL = 100;                             // 3Dが出たかを確かめる間隔（ミリ秒）
 const MAP3D_LIMIT = 10000;                          // これだけ待っても出なければ2Dのまま（ミリ秒）
-const map3d = { state: "2d", el: null, run: 0, timer: 0, failed: false, near: false, inView: false, moved: false, busyUntil: 0, want: null, gl: null };
+const map3d = { state: "2d", el: null, run: 0, timer: 0, failed: false, near: false, inView: false, busyUntil: 0, shrinkTimer: 0, gl: null, boxInView: false, watchLive: null };
+
+// 3Dの状態が変わったとき：火の粉を止める／戻す、確認用パネルを書き換える
+function map3dChanged() { embers?.sync(); renderFxPanel(); }
+const is3dOnScreen = () => map3d.state === "3d" && map3d.boxInView;
 
 const isMovingLevel = () => FX.level === "rich" || FX.level === "standard";
 
-// 3Dを使ってよい端末か
-function canUse3D() {
-  if (map3d.failed || !isMovingLevel() || !(FX.decided || FX.fixed)) return false;   // 段階の測定が終わるまで待つ
-  if (navigator.connection?.saveData || navigator.deviceMemory <= 2) return false;
+// WebGL2 が使えるか（調べるのは1回だけ）
+function hasWebGL2() {
   if (map3d.gl === null) {
     try {
       const gl = document.createElement("canvas").getContext("webgl2");
@@ -1269,12 +1271,67 @@ function canUse3D() {
   }
   return map3d.gl;
 }
+// 3Dを出せる見込みがあるか（段階の測定前でも分かる条件）。あれば、窓を最初から3Dの高さにしておく
+const expects3D = () => !map3d.failed && isMovingLevel() && !navigator.connection?.saveData && !(navigator.deviceMemory <= 2) && hasWebGL2();
+// 3Dを読み始めてよいか（オープニングと、段階の測定が終わるまで待つ）
+const canUse3D = () => (FX.decided || FX.fixed) && !document.documentElement.hasAttribute("data-intro") && expects3D();
+
+/* ---- 先読み：通信だけ済ませておき、実行はしない。始めるのは1回だけで、失敗しても繰り返さない ---- */
+const preload3d = { state: "未", note: "", tried: false, plan: 0 };
+
+function setPreload3D(state, note = "") { preload3d.state = state; preload3d.note = note; renderFxPanel(); }
+
+// 先読みを見送る理由（なければ空）
+function whyNotPreload3D() {
+  if (!PRELOAD_3D) return "設定でオフ";
+  if (!expects3D()) return map3d.failed ? "3Dは失敗済み" : "3Dを使わない端末・段階";
+  const type = navigator.connection?.effectiveType;
+  if (type ? !PRELOAD_3D_WHEN.networks.includes(type) : !PRELOAD_3D_WHEN.unknownNetwork) return "通信が速くない";
+  if (map3d.state === "3d") return "もう表示している";
+  return "";
+}
+
+// おみくじの演出中と、詳細シートを開いている間は待つ
+const isBusyForPreload = () => omikuji.phase === "drawing" || isSheetOpen();
+
+// 条件を確かめ、そろっていればすぐ始める（オープニングが終わったとき、段階が決まったとき・変わったときに呼ばれる）
+function planPreload3D() {
+  if (preload3d.tried) return;
+  const plan = ++preload3d.plan;                       // 前の予定は無効にする
+  const no = whyNotPreload3D();
+  if (no) { setPreload3D("見送り", no); return; }
+  if (!canUse3D()) { setPreload3D("未", "測定待ち"); return; }
+  if (document.hidden) { setPreload3D("未", "タブが裏にある"); return; }   // 戻ってきたら、もう一度呼ばれる
+  if (isBusyForPreload()) {
+    setPreload3D("未", "ほかの演出を待っている");
+    setTimeout(() => { if (plan === preload3d.plan) planPreload3D(); }, 500);
+    return;
+  }
+  startPreload3D();
+}
+
+function startPreload3D() {
+  preload3d.tried = true;
+  setPreload3D("読み込み中");
+  const done = () => setPreload3D("完了"), fail = () => setPreload3D("見送り", "読み込みに失敗");
+  const link = document.createElement("link");
+  if (link.relList?.supports?.("modulepreload")) {
+    link.rel = "modulepreload";
+    link.fetchPriority = "low";                        // 写真などを先に
+    link.onload = done; link.onerror = fail;
+    link.href = MAP3D_BODY_URL;
+    document.head.appendChild(link);
+  } else {
+    // 対応していないブラウザ：ファイルを受け取って、ブラウザの保管場所に置くだけ
+    fetch(MAP3D_BODY_URL, { priority: "low" }).then(res => res.ok ? res.arrayBuffer() : Promise.reject()).then(done, fail);
+  }
+}
 
 // いまの状況に合わせて、読み込む・2Dへ戻す・何もしない、を決める
 function updateMap3D() {
   if (map3d.state === "2d") {
-    // 縦長の画面では、開いた時点でもう「近く」にあるため、スクロールするまで（または実際に見えるまで）待つ
-    if (map3d.near && (map3d.moved || map3d.inView) && canUse3D()) loadMap3D();
+    setMapTall(expects3D());
+    if (map3d.near && canUse3D()) loadMap3D();
   } else if (!isMovingLevel()) {
     // 自動で「軽量」に下がったときは、触っている途中で消えないよう、画面から外れてから戻す
     if (map3d.state === "loading" || FX.fixed || FX.level === "still" || !map3d.inView) leaveMap3D();
@@ -1283,125 +1340,130 @@ function updateMap3D() {
 
 function loadMap3D() {
   map3d.state = "loading";
+  map3dChanged();
   const run = ++map3d.run;
-  const box = document.getElementById("map3d");
-  let waited = 0;
+  const box = document.getElementById("map3dBody");
   import(MAP3D_URL).then(() => {
     if (run !== map3d.run) return;
     const el = map3d.el = document.createElement("horumon-map");
     el.setAttribute("height", "600");
-    el.addEventListener("part-select", e => { if (el === map3d.el) onPart3D(e.detail.id); });
-    box.className = "wood-frame is-loading";
+    el.setAttribute("hide-places", "");              // 場所のボタンと「場所」の行を出さない
+    el.addEventListener("part-select", e => { if (el === map3d.el) setPicked(e.detail.id); });
+    box.className = "is-loading";
     box.inert = true; box.setAttribute("aria-hidden", "true");
-    box.hidden = false;
     box.replaceChildren(el);
     // 部品が「3Dを使えない」と判断したとき（表示した後に止まった場合も）は、2Dへ戻す
     new MutationObserver(() => { if (el === map3d.el && el.getAttribute("mode") === "image") failMap3D(); })
       .observe(el, { attributes: true, attributeFilter: ["mode"] });
   }).catch(() => { if (run === map3d.run) failMap3D(); });
 
-  map3d.timer = setInterval(() => {
+  let waited = 0, away = 0;
+  const check = () => {
+    if (run !== map3d.run || map3d.state !== "loading") { stopMap3DCheck(); return; }
+    const live = map3d.el?.shadowRoot?.querySelector(".root.live");
+    // 見えていないまま10秒たったら、確認を休む（部品は残し、見えたらすぐ再開する）
+    away = document.hidden || !map3d.inView ? away + MAP3D_POLL : 0;
+    if (away >= MAP3D_LIMIT) { stopMap3DCheck(); return; }
     if (document.hidden) return;
-    if (map3d.el?.shadowRoot?.querySelector(".root.live")) {
+    if (live) {
       const onDot = document.activeElement?.closest?.("#cowMap") && document.activeElement.matches(":focus-visible");
       if (performance.now() < map3d.busyUntil || isSheetOpen() || onDot) return;   // 操作の途中では入れ替えない
-      clearInterval(map3d.timer);
+      stopMap3DCheck();
       enterMap3D();
       return;
     }
     // 部品は、画面に入ってから3D本体を読み始める。見えていない間は時間に数えない
-    if (!map3d.el || map3d.inView) waited += 250;
+    if (!map3d.el || map3d.inView) waited += MAP3D_POLL;
     if (waited >= MAP3D_LIMIT) failMap3D();
-  }, 250);
+  };
+  map3d.watchLive = () => { if (!map3d.timer) { away = 0; map3d.timer = setInterval(check, MAP3D_POLL); } };
+  map3d.watchLive();
 }
+function stopMap3DCheck() { clearInterval(map3d.timer); map3d.timer = 0; }
 
-// 高さが変わっても、読んでいる場所がずれないようにして入れ替える
+// 窓の高さが変わっても、読んでいる場所がずれないようにする
 function swapMap(change) {
-  const root = document.documentElement, menu = document.getElementById("menuList");
-  const passed = document.getElementById("mapSection").getBoundingClientRect().bottom <= 0;   // 地図をもう通り過ぎている
-  const before = menu.getBoundingClientRect().top;
+  const root = document.documentElement, next = document.getElementById("omikujiSlot");
+  const rect = document.getElementById("mapSection").getBoundingClientRect();
+  const passed = rect.top < 0 && rect.bottom < window.innerHeight / 3;   // 地図をもう通り過ぎている（端だけ見えている場合も）
+  const before = next.getBoundingClientRect().top;
   root.style.overflowAnchor = "none";
   change();
-  if (passed) window.scrollBy({ top: menu.getBoundingClientRect().top - before, behavior: "instant" });
+  if (passed) window.scrollBy({ top: next.getBoundingClientRect().top - before, behavior: "instant" });
   requestAnimationFrame(() => { root.style.overflowAnchor = ""; });
+}
+
+// 窓を3Dの高さにする／2Dの高さに戻す。見えているときに縮めるのは、短く滑らかに（動きを減らす設定ではすぐ）
+function setMapTall(tall) {
+  const win = document.getElementById("mapWindow");
+  document.getElementById("mapLoading").hidden = !tall || map3d.state === "3d";
+  document.getElementById("map3dNote").hidden = !tall;
+  const isTall = win.classList.contains("is-tall") && !map3d.shrinkTimer;
+  if (tall === isTall) return;
+  const settle = () => {
+    clearTimeout(map3d.shrinkTimer); map3d.shrinkTimer = 0;
+    win.classList.remove("is-shrinking"); win.style.height = "";
+    win.classList.toggle("is-tall", tall);
+  };
+  if (!tall && map3d.shrinkTimer) return;               // もう縮めている途中
+  if (tall || prefersReduce() || !map3d.inView) { swapMap(settle); return; }
+  const to = document.getElementById("cowMap").offsetHeight + win.offsetHeight - win.clientHeight;
+  win.style.height = win.offsetHeight + "px";
+  void win.offsetHeight;
+  win.classList.add("is-shrinking");
+  win.style.height = to + "px";
+  map3d.shrinkTimer = setTimeout(settle, 450);
 }
 
 function showMapParts(is3d) {
   document.getElementById("cowMap").hidden = is3d;
-  document.getElementById("map2dNote").hidden = is3d;
-  document.getElementById("map3dNote").hidden = !is3d;
-  document.getElementById("map3dGo").hidden = !is3d;
-  document.getElementById("map3d").hidden = !is3d;
+  document.getElementById("map2dNote").classList.toggle("is-off", is3d);
+  document.getElementById("map3dNote").classList.toggle("is-off", !is3d);
 }
 
 function enterMap3D() {
   map3d.state = "3d";
-  const box = document.getElementById("map3d");
-  swapMap(() => {
-    box.className = "wood-frame is-live";
-    box.inert = false; box.removeAttribute("aria-hidden");
-    showMapParts(true);
-  });
-  onPart3D(null);
-  if (map3d.want) map3d.el.select(map3d.want);
+  const box = document.getElementById("map3dBody");
+  box.className = "is-live";
+  box.inert = false; box.removeAttribute("aria-hidden");
+  showMapParts(true);
+  document.getElementById("mapLoading").hidden = true;
+  if (pickedPart) map3d.el.select(pickedPart);           // 2Dで選んでいた部位を引き継ぐ
+  map3dChanged();
 }
 
 function leaveMap3D() {
-  const had = document.activeElement === map3d.el || document.activeElement?.closest?.("#map3dGo");
-  const was3d = map3d.state === "3d";
-  clearInterval(map3d.timer);
-  map3d.run++; map3d.state = "2d";
-  const box = document.getElementById("map3d");
-  const change = () => { map3d.el = null; box.replaceChildren(); showMapParts(false); };   // 外すと、部品が3Dの後片付けをする
-  if (was3d) swapMap(change); else change();
+  const had = document.activeElement === map3d.el;
+  stopMap3DCheck();
+  map3d.run++; map3d.state = "2d"; map3d.el = null;
+  document.getElementById("map3dBody").replaceChildren();   // 外すと、部品が3Dの後片付けをする
+  showMapParts(false);
+  setMapTall(expects3D());
+  map3dChanged();
   if (had) (document.querySelector("#cowMap .is-picked") || document.querySelector("#cowMap .map-part")).focus({ preventScroll: true });
 }
 
 function failMap3D() { map3d.failed = true; leaveMap3D(); }   // この閲覧では、もう試さない
 
-// 3Dで部位が選ばれた（id）／選択が外れた（null）。ボタンを出すだけで、自動では移動しない
-function onPart3D(id) {
-  const item = nazoNikuData.find(d => d.id === id), btn = document.getElementById("map3dGoBtn");
-  if (map3d.state !== "3d") return;
-  btn.hidden = !item;
-  document.getElementById("map3dGoHint").hidden = !!item;
-  if (!item) return;
-  btn.textContent = `${item.name}のカードを見る`;
-  btn.dataset.id = item.id;
-  markPart(item.id);
-}
-
-// 「マップで見る」：3Dならその部位を選び、2Dならその点へ
-function showOnMap(id) {
-  if (isSheetOpen()) { lastTrigger = null; closeDetail(); }   // フォーカスは地図へ移すので、元のカードには戻さない
-  clearTimeout(jumpTimer);
-  markPart(id);
-  map3d.want = id;
-  map3d.busyUntil = performance.now() + 900;
-  const behavior = prefersReduce() ? "auto" : "smooth", title = document.getElementById("mapTitle");
-  if (map3d.state === "3d") {
-    map3d.el.select(id);
-    title.scrollIntoView({ behavior, block: "start" });
-    title.focus({ preventScroll: true });
-  } else {
-    const dot = document.querySelector(`#cowMap [data-part="${id}"]`);
-    dot.scrollIntoView({ behavior, block: "center" });
-    dot.focus({ preventScroll: true });
-  }
-}
-
 function initMap3D() {
   if (!window.IntersectionObserver) return;
   const section = document.getElementById("mapSection");
-  document.getElementById("mapTitle").tabIndex = -1;
-  document.getElementById("map3dGoBtn").addEventListener("click", e => { if (!isSheetOpen()) jumpToMenu(e.currentTarget.dataset.id); });
+  document.getElementById("mapGoBtn").addEventListener("click", e => { if (pickedPart) openDetail(pickedPart, e.currentTarget); });
   const watch = (key, rootMargin) => new IntersectionObserver(list => {
     map3d[key] = list[list.length - 1].isIntersecting;
+    if (map3d.state === "loading" && map3d.inView) map3d.watchLive();
     updateMap3D();
   }, { rootMargin }).observe(section);
-  watch("near", "400px 0px");
+  watch("near", MAP3D_NEAR + "px 0px");
   watch("inView", "0px");
-  window.addEventListener("scroll", () => { map3d.moved = true; updateMap3D(); }, { once: true, passive: true });
+  new IntersectionObserver(list => { map3d.boxInView = list[list.length - 1].isIntersecting; map3dChanged(); })
+    .observe(document.getElementById("mapWindow"));
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) return;
+    if (map3d.state === "loading") map3d.watchLive();
+    planPreload3D();
+    updateMap3D();
+  });
 }
 
 // --- 詳細シート ---
@@ -1441,9 +1503,7 @@ function detailHtml(item, idx) {
     <p class="mt-4 font-hand text-lg text-center">「${txt(item.pushLine)}」</p>
     <div class="mt-4 p-3 border-2 border-dashed border-lantern rounded-lg text-center">
       <p class="font-bold">モバイルオーダーで「${esc(item.orderName)}」を探して注文してね</p>
-      ${(DEBUG_SHOW_TODO && item.orderNameNote && item.orderNameNote.trim() !== "") ? `<p class="text-xs mt-1">${txt(item.orderNameNote)}</p>` : ""}
     </div>
-    <button type="button" id="sheetMap" class="sheet-map">マップで見る</button>
   </article>`;
 }
 
@@ -1454,16 +1514,16 @@ function openDetail(id, trigger) {
   const idx = nazoNikuData.findIndex(d => d.id === id);
   if (idx < 0) return;
   lastTrigger = trigger || null;
-  markPart(id);               // 地図に戻ったとき、どこを見たか分かるように
   removeSheetVideo();
   document.getElementById("detailBody").innerHTML = detailHtml(nazoNikuData[idx], idx);
-  document.getElementById("sheetMap").addEventListener("click", () => showOnMap(id));
   const sheet = document.getElementById("detailSheet");
   const bd = document.getElementById("sheetBackdrop");
   sheet.classList.remove("hidden"); bd.classList.remove("hidden");
   void sheet.offsetHeight;   // 「下にある状態」を一度確定させてから、せり上げる（出だしが飛ばないように）
   sheet.classList.add("is-open"); bd.classList.add("is-open");
   document.body.style.overflow = "hidden";
+  document.documentElement.classList.add("sheet-open");
+  embers?.sync();
   document.getElementById("sheetClose").focus({ preventScroll: true });
   setupMedia(nazoNikuData[idx]);
 }
@@ -1477,6 +1537,8 @@ function closeDetail() {
   const reduce = prefersReduce();
   closeTimer = setTimeout(() => {
     sheet.classList.add("hidden"); bd.classList.add("hidden");
+    document.documentElement.classList.remove("sheet-open");
+    embers?.sync();
     document.getElementById("sheetScroll").scrollTop = 0; // 閉じたら先頭に戻す
   }, reduce ? 0 : 300);
   document.body.style.overflow = "";
@@ -1533,13 +1595,12 @@ function weightedPick(list, getW) {
   return list[list.length - 1];
 }
 
-// 札の裏（伏せた面）と表（運勢と部位名）。待機・演出・結果で同じ部品を使う
+// 札の裏（伏せた面）と表（運勢と部位名）。表は、演出と結果で同じ部品を使う
 function fudaBackHtml() {
   const photo = SITE_IMAGES.fudaBack;
   return `<div class="fuda-face fuda-back" ${photo ? `style="background:#F2EFE6 center/cover url('${esc(IMAGE_DIR + photo)}')"` : ""}>
       ${photo ? "" : `<span class="font-hand text-4xl text-lantern" aria-hidden="true">運</span>
       <span class="text-xs mt-2">？？？</span>`}
-      <span class="fuda-shine" aria-hidden="true"></span>
     </div>`;
 }
 function fudaFrontInner(item) {
@@ -1548,44 +1609,27 @@ function fudaFrontInner(item) {
         <span class="fuda-name font-hand">${esc(item.name)}</span>`;
 }
 
-// 伏せた札（初期表示）
+// 最初の表示：診断と同じ、短い説明とスタートボタンだけ（札は押してから現れる）
 function renderOmikujiIdle() {
   document.getElementById("omikujiArea").innerHTML = `
-    <div class="fuda-lift fuda-idle"><div class="fuda-card">${fudaBackHtml()}</div></div>
-    <button type="button" id="omikujiStart"
-      class="mt-4 font-hand text-xl bg-lantern text-chalk px-6 py-3 rounded-full shadow min-h-[44px]">運試しする</button>`;
-  document.getElementById("omikujiStart").addEventListener("click", startOmikuji);
-  enableFudaTilt(document.querySelector(".fuda-idle"));
+    <p class="text-sm">札を引いて、今夜の運勢と一品を決める運試しです。</p>
+    <button type="button" id="omikujiStart" class="mt-3 min-h-[44px] px-6 rounded-full bg-ychalk text-board font-bold">運試しする</button>`;
+  document.getElementById("omikujiStart").addEventListener("click", () => { startOmikuji(); keepFudaInView(); });
 }
 
-// なぞると傾いて光が走る（豪華・標準だけ。端末の傾きセンサーは使わない）
-function enableFudaTilt(lift) {
-  const card = lift.firstElementChild;
-  const move = e => {
-    if (FX.level !== "rich" && FX.level !== "standard") return;
-    const b = lift.getBoundingClientRect();
-    const x = Math.max(-.5, Math.min(.5, (e.clientX - b.left) / b.width - .5));
-    const y = Math.max(-.5, Math.min(.5, (e.clientY - b.top) / b.height - .5));
-    card.style.setProperty("--ry", (x * 24).toFixed(1) + "deg");
-    card.style.setProperty("--rx", (y * -16).toFixed(1) + "deg");
-    card.style.setProperty("--gx", (x * 60).toFixed(1) + "%");
-    lift.classList.add("is-touch");
-  };
-  const reset = () => {
-    lift.classList.remove("is-touch");
-    card.style.setProperty("--ry", "0deg"); card.style.setProperty("--rx", "0deg");
-  };
-  card.addEventListener("pointerdown", move);
-  card.addEventListener("pointermove", move);
-  ["pointerup", "pointercancel", "pointerleave"].forEach(n => card.addEventListener(n, reset));
+// 札が画面の外や、固定バーの裏に隠れるときだけ、見える位置へ動かす
+function keepFudaInView() {
+  const b = document.querySelector("#omikujiArea :is(.fuda-lift,.fuda-result)").getBoundingClientRect();
+  const bar = document.getElementById("omikujiBar").getBoundingClientRect().top;
+  if (b.top < 0 || b.bottom > bar - 12) document.getElementById("omikujiSlot").scrollIntoView({ behavior: prefersReduce() ? "auto" : "smooth", block: "start" });
 }
 
-// 演出の札（震える → 火の粉 → 3Dでめくる → 判子）。動き自体はCSS
+// 演出の札（現れる → 震える → 火の粉 → 3Dでめくる → 判子）。動き自体はCSS
 function renderOmikujiDrawing(level) {
   const t = OMIKUJI_TIME[level];
   document.getElementById("omikujiArea").innerHTML = `
     <div id="fudaAnim" class="fuda-stage" data-lv="${level}" aria-hidden="true"
-      style="--t-shake:${t.shake}ms; --t-flip:${t.flip}ms; --t-stamp:${t.stamp}ms">
+      style="--t-appear:${t.appear}ms; --t-shake:${t.shake}ms; --t-turn:${t.appear + t.shake}ms; --t-flip:${t.flip}ms; --t-turned:${t.appear + t.shake + t.flip}ms; --t-stamp:${t.stamp}ms">
       <div class="fuda-lift">
         <div class="fuda-card">
           ${fudaBackHtml()}
@@ -1619,7 +1663,9 @@ function finishOmikujiDraw() {
   if (omikuji.phase !== "drawing") return;
   clearOmikujiTimers();
   showOmikujiResult(true);
+  sparkClear = setTimeout(() => { document.getElementById("omikujiFx").innerHTML = ""; }, 1300);   // 消えた火の粉は片付ける
 }
+let sparkClear = 0;
 
 // 引く（1回目・引き直し共通）
 function startOmikuji() {
@@ -1640,26 +1686,25 @@ function startOmikuji() {
   omikuji.hitokoto = lines[Math.floor(Math.random() * lines.length)];
   omikuji.drawCount++;
 
-  // 動きの低減：演出なしで即結果
-  if (prefersReduce()) { showOmikujiResult(); return; }
+  // 軽量・静止・動きの低減：演出なしで即結果
+  if (!OMIKUJI_TIME[FX.level]) { showOmikujiResult(); return; }
 
   omikuji.phase = "drawing";
-  const level = OMIKUJI_TIME[FX.level] ? FX.level : "light";
+  const level = FX.level;
   const t = OMIKUJI_TIME[level], sparks = OMIKUJI_SPARKS[level], daikichi = fortune === "大吉";
   const area = document.getElementById("omikujiArea");
   if (isRedraw) area.style.minHeight = area.offsetHeight + "px";   // 引き直しの間、下のページがせり上がらないように
   clearOmikujiTimers();
+  clearTimeout(sparkClear);
   document.getElementById("omikujiFx").innerHTML = "";
   renderOmikujiDrawing(level);
   const later = (ms, fn) => omikujiTimers.push(setTimeout(fn, ms));
-  const turned = t.shake + t.flip;
-  if (sparks.burst) {
-    later(t.shake * .75, () => burstSparks(sparks.burst));
-    later(turned + t.stamp * .42, () => {                          // 判子が当たった瞬間
-      document.getElementById("omikujiFx").insertAdjacentHTML("beforeend", `<i class="ring${daikichi ? " big" : ""}"></i>`);
-      if (daikichi) burstSparks(sparks.daikichi);
-    });
-  }
+  const turned = t.appear + t.shake + t.flip;
+  later(t.appear + t.shake * .75, () => burstSparks(sparks.burst));
+  later(turned + t.stamp * .42, () => {                          // 判子が当たった瞬間
+    document.getElementById("omikujiFx").insertAdjacentHTML("beforeend", `<i class="ring${daikichi ? " big" : ""}"></i>`);
+    if (daikichi) burstSparks(sparks.daikichi);
+  });
   later(turned + t.stamp, finishOmikujiDraw);
 }
 
@@ -1880,17 +1925,18 @@ const FX_SLOW_MS = 25;     // 1コマがこれより長い（毎秒40コマ未�
 const FX_SMOOTH_MS = 20;   // 1コマがこれ以下（毎秒50コマ以上）なら「豪華」
 const FX_WARMUP_MS = 500;  // 表示直後の慌ただしい時間は測らない
 
-const FX = { level: document.documentElement.dataset.fx, fixed: false, decided: false, from: 0, times: [], slow: 0, fps: 0 };
+const FX = { level: document.documentElement.dataset.fx, fixed: false, decided: false, from: 0, times: [], span: 0, slow: 0, fps: 0 };
 const reduceQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 let embers = null;
 
 function setFx(level) {
   FX.level = reduceQuery.matches ? "still" : level;
   document.documentElement.dataset.fx = FX.level;
-  FX.times = []; FX.slow = 0;
+  FX.times = []; FX.span = 0; FX.slow = 0;
   if (embers) embers.sync();
   if (FX.level === "still") finishOmikujiDraw();   // 演出の途中で「静止」になったら、すぐ結果を出す
   renderFxPanel();
+  planPreload3D();
   updateMap3D();
   if (!canPlayVideo()) removeSheetVideo();   // 途中で軽量・静止になったら、写真だけにする
 }
@@ -1898,7 +1944,7 @@ function setFx(level) {
 // 自動判定を（最初から）始める
 function startAutoFx() {
   FX.fixed = false; FX.decided = false; FX.fps = 0;
-  FX.from = performance.now() + FX_WARMUP_MS + (document.documentElement.dataset.intro ? 2500 : 0);   // 演出中は測らない
+  FX.from = document.documentElement.dataset.intro ? Infinity : performance.now() + FX_WARMUP_MS;   // オープニング中は測らない（終わったら onEnd で始める）
   // 通信節約がオン、またはメモリがとても少ない端末は、測らずに「軽量」（分からない端末は測って決める）
   const weak = navigator.connection?.saveData || navigator.deviceMemory <= 2;
   if (weak) FX.decided = true;
@@ -1906,14 +1952,14 @@ function startAutoFx() {
 }
 function fixFx(level) { FX.fixed = true; FX.fps = 0; setFx(level); }
 
-// 火の粉を描くたびに、前のコマからの時間（ミリ秒）を受け取る
-function sampleFx(ms, now) {
+// 1コマごとに、前のコマからの時間（ミリ秒）を受け取る。windowMs ぶんたまったら判定する
+function sampleFx(ms, now, windowMs = FX.decided ? 2000 : 1000) {
   if (now < FX.from || ms > 500) return;          // 準備中と、タブを離れていた間は数えない
   FX.times.push(ms);
-  const span = FX.times.reduce((a, b) => a + b, 0);
-  if (span < (FX.decided ? 2000 : 1000)) return;
+  FX.span += ms;
+  if (FX.span < windowMs) return;
   const mid = FX.times.sort((a, b) => a - b)[FX.times.length >> 1];   // 中央値（一瞬の引っかかりに左右されない）
-  FX.times = []; FX.fps = Math.round(1000 / mid);
+  FX.times = []; FX.span = 0; FX.fps = Math.round(1000 / mid);
   if (FX.fixed) { renderFxPanel(); return; }
   if (!FX.decided) {
     FX.decided = true;
@@ -1928,12 +1974,13 @@ function sampleFx(ms, now) {
 // 確認用パネル
 function renderFxPanel() {
   const el = document.getElementById("fxPanel");
-  if (!SHOW_FX_PANEL) return;
+  if (!FX_PANEL_ON) return;
   if (!el.firstChild) {
     el.hidden = false;
     el.innerHTML = `
       <h2 id="fxTitle" class="font-bold text-sm">確認用：動きの段階（公開版では消えます）</h2>
       <p id="fxNow" class="text-sm mt-1"></p>
+      <p id="fxMore" class="text-sm mt-1"></p>
       <div class="mt-3 grid grid-cols-2 gap-2">
         ${["auto", "rich", "standard", "light", "still"].map(k => `<button type="button" data-fx-set="${k}" aria-pressed="false"
           class="fx-btn min-h-[44px] rounded-full border-2 border-chalk/60 text-sm">${k === "auto" ? "自動で決める" : FX_NAMES[k]}</button>`).join("")}
@@ -1948,6 +1995,9 @@ function renderFxPanel() {
   }
   const how = reduceQuery.matches ? "端末の「動きを減らす」がオン" : FX.fixed ? "手動" : FX.decided ? "自動" : "測定中";
   document.getElementById("fxNow").textContent = `いま：${FX_NAMES[FX.level]}（${how}）${FX.fps ? `　約${FX.fps}コマ/秒` : ""}`;
+  const e = embers ? embers.info() : { count: 0, running: false };
+  document.getElementById("fxMore").textContent =
+    `3D：${{ "2d": map3d.failed ? "2D（3Dは失敗）" : "2D", loading: "読み込み中", "3d": "表示中" }[map3d.state]}　火の粉：${e.count ? `${e.count}個（${e.running ? "動作中" : "休止中"}）` : "なし"}　3Dの先読み：${preload3d.state}${preload3d.note ? `（${preload3d.note}）` : ""}`;
   const on = FX.fixed ? FX.level : "auto";
   el.querySelectorAll("[data-fx-set]").forEach(b => {
     b.setAttribute("aria-pressed", String(b.dataset.fxSet === on));
@@ -1956,6 +2006,11 @@ function renderFxPanel() {
 }
 
 function initFx() {
+  window.intro.onEnd = () => {
+    if (!FX.decided && !FX.fixed) FX.from = performance.now() + 200;
+    planPreload3D();
+    updateMap3D();
+  };
   embers = createEmbers();
   reduceQuery.addEventListener?.("change", startAutoFx);   // 途中で設定を変えたときも従う
   const want = new URLSearchParams(location.search).get("fx");
@@ -1968,58 +2023,112 @@ function initFx() {
 function createEmbers() {
   const cv = document.getElementById("embers");
   const ctx = cv.getContext("2d");
-  let w = 0, h = 0, dpr = 1, raf = 0, running = false, last = 0;
+  let w = 0, h = 0, dpr = 1, raf = 0, running = false, last = 0, resizeTimer = 0, probeTimer = 0, probeRaf = 0;
   const ps = [];
+
+  // 粒の絵は、大きさと色の組み合わせごとに一度だけ描いて使い回す（ぼかし影を毎コマ計算しない）
+  let sprites = {};
+  function sprite(r, tone) {
+    const key = r + "_" + tone;
+    if (sprites[key]) return sprites[key];
+    const c = document.createElement("canvas"), size = Math.ceil(r * dpr + 14) * 2;
+    c.width = c.height = size;
+    const g = c.getContext("2d");
+    g.fillStyle = `rgb(255,${120 + tone * 10},50)`;
+    g.shadowColor = "rgba(255,120,40,.9)"; g.shadowBlur = 8;
+    g.arc(size / 2, size / 2, r * dpr, 0, 6.283); g.fill();
+    return sprites[key] = { c, d: size / dpr };
+  }
+
   function resize() {
-    if (!running) return;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    w = cv.clientWidth; h = cv.clientHeight;
+    const nd = Math.min(window.devicePixelRatio || 1, 2), nw = cv.clientWidth, nh = cv.clientHeight;
+    if (nd === dpr && nw === w && nh === h && cv.width) return;
+    if (nd !== dpr) sprites = {};
+    dpr = nd; w = nw; h = nh;
     cv.width = w * dpr; cv.height = h * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   function spawn(first) {
     return { x: Math.random() * w, y: first ? Math.random() * h : h + 10,
-      r: 0.8 + Math.random() * 1.9, vy: 18 + Math.random() * 38, sway: Math.random() * 6.28,
+      r: Math.round((0.8 + Math.random() * 1.9) * 4) / 4, vy: 18 + Math.random() * 38, sway: Math.random() * 6.28,
       sp: 0.6 + Math.random() * 1.4 };
   }
   function frame(t) {
     if (!running) return;
     const ms = Math.max(0, t - last), dt = Math.min(ms / 1000, 0.05); last = t;
+    if (t >= window.intro.opaqueUntil) draw(dt);   // オープニングの幕の裏では描かない
+    raf = requestAnimationFrame(frame);
+    sampleFx(ms, t);
+  }
+  function draw(dt) {
+    ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, w, h);
     for (let i = 0; i < ps.length; i++) {
       const p = ps[i];
       p.y -= p.vy * dt; p.sway += p.sp * dt; p.x += Math.sin(p.sway) * 14 * dt;
       const k = Math.max(0, Math.min(1, p.y / h));          // 上へ行くほど薄く
       const tw = 0.6 + 0.4 * Math.sin(p.sway * 3);          // きらめき
-      const a = k * tw * 0.9;
-      ctx.beginPath();
-      ctx.fillStyle = `rgba(255,${120 + Math.floor(k * 70)},50,${a})`;
-      ctx.shadowColor = "rgba(255,120,40,.9)"; ctx.shadowBlur = 8;
-      ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
+      const s = sprite(p.r, Math.round(k * 7));
+      ctx.globalAlpha = k * tw * 0.9;
+      ctx.drawImage(s.c, p.x - s.d / 2, p.y - s.d / 2, s.d, s.d);
       if (p.y < -10) ps[i] = spawn(false);
     }
-    raf = requestAnimationFrame(frame);
-    sampleFx(ms, t);
   }
   function stop() { running = false; cancelAnimationFrame(raf); }
-  // いまの段階に合わせて、数をそろえて動かす（または止める）
+
+  // 3Dが見えている間は火の粉を止める。重さの見張りだけは、約5秒に1回、1秒弱だけ行う（何も描かない）
+  function probe(on) {
+    clearInterval(probeTimer); cancelAnimationFrame(probeRaf); probeTimer = 0;
+    if (!on) return;
+    probeTimer = setInterval(() => {
+      let prev = 0; const until = performance.now() + 900;
+      cancelAnimationFrame(probeRaf);
+      const tick = t => {
+        if (prev) sampleFx(t - prev, t, 700);
+        prev = t;
+        if (probeTimer && t < until) probeRaf = requestAnimationFrame(tick);
+      };
+      FX.times = []; FX.span = 0;
+      probeRaf = requestAnimationFrame(tick);
+    }, 5000);
+  }
+
+  // いまの段階と場面に合わせて、動かす・休ませる・片付ける
   function sync() {
-    const count = FX_EMBERS[FX.level];
-    if (!count || document.hidden) { stop(); return; }
-    if (!running) { running = true; last = performance.now(); raf = requestAnimationFrame(frame); resize(); }
+    const count = FX_EMBERS[FX.level], on3d = is3dOnScreen();
+    const rest = on3d || isSheetOpen();                     // 3Dが見えている間と、詳細シートの裏では休む
+    probe(count > 0 && on3d && !document.hidden);
+    cv.classList.toggle("is-off", rest);
+    if (!count) { stop(); ps.length = 0; sprites = {}; cv.width = cv.height = 0; return; }   // メモリも返す
+    if (document.hidden || rest) { stop(); return; }
+    if (!running) {
+      running = true; last = performance.now(); FX.times = []; FX.span = 0;
+      resize();
+      raf = requestAnimationFrame(frame);
+    }
     while (ps.length < count) ps.push(spawn(true));
     ps.length = count;
   }
-  window.addEventListener("resize", resize);
+  // アドレスバーの出入りのたびに作り直さないよう、落ち着いてから1回だけ
+  window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (running) resize(); }, 250); });
   // タブが見えていないときは止める（電池節約）
-  document.addEventListener("visibilitychange", sync);
-  return { sync };
+  document.addEventListener("visibilitychange", () => { sync(); renderFxPanel(); });
+  return { sync, info: () => ({ count: FX_EMBERS[FX.level], running }) };
+}
+
+// 見出しの明るい影（濃さだけを動かす飾り）を重ね、画面の外では飾りの動きを止める
+function initIdleMotion() {
+  const h1 = document.querySelector("h1.lantern-glow"), glow = document.createElement("span");
+  glow.className = "lantern-pulse"; glow.setAttribute("aria-hidden", "true"); glow.textContent = h1.textContent;
+  h1.appendChild(glow);
+  if (!window.IntersectionObserver) return;
+  const io = new IntersectionObserver(list => list.forEach(e => e.target.classList.toggle("is-away", !e.isIntersecting)));
+  io.observe(document.getElementById("hero"));
 }
 
 // --- 起動 ---
 document.addEventListener("DOMContentLoaded", () => {
   applySiteImages();
-  renderMenu();
   renderMap();
   chalkCow();
   lightUpMapOnView();
@@ -2027,8 +2136,9 @@ document.addEventListener("DOMContentLoaded", () => {
   renderBar();
   renderShindan();
   initMap3D();
+  initIdleMotion();
   initFx();
-  // iPhoneで「押している間の灯り」（:active）を出すための空の受け口
+  // iPhoneで、地図の点を押している間の灯り（:active）を出すための空の受け口
   document.addEventListener("touchstart", () => {}, { passive: true });
   document.getElementById("sheetClose").addEventListener("click", closeDetail);
   document.getElementById("sheetBackdrop").addEventListener("click", closeDetail);

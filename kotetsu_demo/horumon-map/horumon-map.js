@@ -4,6 +4,7 @@ const BASE = new URL('./', import.meta.url);
 const CSS = `
 :host{all:initial;display:block;position:relative;height:600px;min-height:420px;overflow:hidden;container-type:inline-size;contain:content}
 :host([hidden]){display:none}
+:host([hide-places]) .places{display:none}
 *{box-sizing:border-box;margin:0;padding:0}
 .root{height:100%;display:grid;grid-template:"places" auto "stage" minmax(0,1fr) "list" auto/minmax(0,1fr);background:var(--background);color:var(--text);font:500 16px/1.5 var(--font);-webkit-text-size-adjust:100%}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -159,7 +160,9 @@ class HorumonMap extends HTMLElement {
     if (p) {
       const h = el('h3', '', p.name); if (p.badge) h.append(el('span', 'rare', p.badge));
       const dl = el('dl');
-      dl.append(el('dt', '', L.description), el('dd', '', p.description), el('dt', '', L.place), el('dd', '', this.data.places.find(q => q.id === p.place)?.label));
+      dl.append(el('dt', '', L.description), el('dd', '', p.description));
+      // hide-places 属性があるときは、「場所」の行を出さない
+      if (!this.hasAttribute('hide-places')) dl.append(el('dt', '', L.place), el('dd', '', this.data.places.find(q => q.id === p.place)?.label));
       const x = el('button', 'x'); x.type = 'button'; x.setAttribute('aria-label', '閉じる'); x.innerHTML = icon('M4 4l10 10M14 4L4 14');
       x.onclick = () => this.showPlace(p.place);
       c.append(h, dl, x);
