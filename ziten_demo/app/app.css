@@ -989,7 +989,7 @@ border-radius: 2px 4px 3px 2px;
 background: linear-gradient(90deg, rgba(189, 70, 48, 0) 0%, var(--c-shu) 18%, var(--c-shu) 70%, rgba(189, 70, 48, .35) 100%);
 transform: rotate(-2deg);
 }
-.gacha-chunk { display: inline-block; max-width: 100%; }
+.gacha-chunk, .name-chunk { display: inline-block; max-width: 100%; }
 .gacha-actions {
 display: flex;
 gap: var(--sp-2);

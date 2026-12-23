@@ -26,7 +26,7 @@ window.THREE=Object.freeze(Object.assign({},{AdditiveAnimationBlendMode:__C.Addi
 })();
 /* config */
 /* お店の設定(tools/build.py が入れる。変換は src/js/loader.js) */
-window.__WRAP_COMMON=["オーク樽","減圧蒸留","常圧蒸留","駆け抜け","大人向け","飲み口","気品高い","瓶詰め","瓶詰めした","キリッとした","メニューには","メニューにはありません","お声がけ","お声がけください","調和した","甘やか","すっきりした"];
+window.__WRAP_COMMON=["オーク樽","減圧蒸留","常圧蒸留","駆け抜け","大人向け","飲み口","気品高い","瓶詰め","瓶詰めした","キリッとした","メニューには","メニューにはありません","お声がけ","お声がけください","調和した","甘やか","すっきりした","世界5大ウイスキー","雑味のもと","天使の分け前","純米大吟醸","純米吟醸","大吟醸","本醸造","無濾過","生原酒","歌舞伎役者","春日大社"];
 /* data/illust.js */
 (() => {
 window.ILLUST = {
@@ -10635,7 +10635,7 @@ rich(s, html);
 parent.appendChild(s);
 }
 function nameInto(parent, name) {
-name.split(/([ 　]+)/).forEach((part) => {
+(window.Ruby && window.Ruby.nameParts ? window.Ruby.nameParts(name) : name.split(/([ 　]+)/)).forEach((part) => {
 if (!part) return;
 if (/^[ 　]+$/.test(part)) parent.appendChild(document.createTextNode(part));
 else chunk(parent, part);
@@ -10743,6 +10743,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 else init();
 window.TonightSlot = {
 create, reset,
+nameInto,
 get state() { return state; },
 get result() { return result; },
 get bottle() { return bottle; },
@@ -10776,6 +10777,10 @@ const PHRASES = [
 'の(?:ような|ように|ようです)',
 '[ッっ]と(?:した|して)',
 '[にで]はありません',
+'[一-鿿々](?:しています|しております|しました|している|します|して|した|する|され|させ)',
+'[一-鿿][きぎしじちぢひびみりいけげせぜねべめれえ][出込抜上付切続合返直始終][ぁ-ゖ]?',
+'(?:[一-鿿々]|(?![をがはのへもとでやに])[ぁ-ゖ])(?:やす|にく|づら|がた)[いくかけさ]',
+'[0-9０-９]+大[゠-ヿ]+',
 ];
 let WORD_RE = null;
 let GLUE_RE = null;
@@ -10788,13 +10793,24 @@ const list = (Array.isArray(window.WRAP_WORDS) ? window.WRAP_WORDS : [])
 WORD_RE = list.length ? new RegExp(list.map(esc).join('|'), 'g') : /(?!)/g;
 GLUE_RE = new RegExp([list.map(esc).join('|'), PHRASES.join('|'), GLUE_BASE].filter(Boolean).join('|'), 'g');
 }
+const SOFT_WORD = 3000;
+const SOFT_PHRASE = 1500;
 function wordRanges(text) {
 wordsRe();
 const out = [];
-const scan = (re) => { re.lastIndex = 0; let m; while ((m = re.exec(text))) { out.push([m.index, m.index + m[0].length]); if (m[0].length === 0) re.lastIndex++; } };
-scan(WORD_RE);
-PHRASES.forEach((p) => scan(new RegExp(p, 'g')));
+const scan = (re, pen) => { re.lastIndex = 0; let m; while ((m = re.exec(text))) { out.push([m.index, m.index + m[0].length, pen]); if (m[0].length === 0) re.lastIndex++; } };
+scan(WORD_RE, SOFT_WORD);
+PHRASES.forEach((p) => scan(new RegExp(p, 'g'), SOFT_PHRASE));
 return out;
+}
+const SOFT = new Map();
+function sortOut(list, hard, soft, keep, put) {
+list.forEach((i) => {
+if (hard.some(([a, b]) => i > a && i < b)) return;
+let pen = 0;
+soft.forEach(([a, b, p]) => { if (i > a && i < b) pen = Math.max(pen, p); });
+if (pen) put(i, pen); else keep.push(i);
+});
 }
 const GLUE = { get lastIndex() { wordsRe(); return GLUE_RE.lastIndex; }, set lastIndex(v) { wordsRe(); GLUE_RE.lastIndex = v; }, exec(s) { wordsRe(); return GLUE_RE.exec(s); } };
 const AFTER_CLOSE = /^(?:させ|され|する|して|した|しま)/;
@@ -10818,8 +10834,11 @@ NUM_UNIT.lastIndex = 0;
 let m;
 const ban = [];
 while ((m = NUM_UNIT.exec(text))) ban.push([m.index, m.index + m[0].length]);
-wordRanges(text).forEach((r) => ban.push(r));
-return out.filter((i) => !ban.some(([a, b]) => i > a && i < b));
+const keep = [];
+const soft = new Map();
+sortOut(out, ban, wordRanges(text), keep, (i, p) => soft.set(i, p));
+SOFT.set(text, soft);
+return keep;
 }
 const FORMAL = /^(?:こと|もの|ため|よう|ところ|とき|ください|なります|なる|あります|います|できます)/;
 const OPEN = /[「『（【〈《]/;
@@ -10879,12 +10898,18 @@ if (m3 && !/^[。、！？]/.test(text.slice(i + m3[0].length))) t3.add(i);
 T3.set(text, t3);
 out.push(...t3);
 out.sort((x, y) => x - y);
-GLUE.lastIndex = 0;
+const hardRe = new RegExp(GLUE_BASE, 'g');
 let m;
 const ban = [];
-while ((m = GLUE.exec(text))) ban.push([m.index, m.index + m[0].length]);
-wordRanges(text).forEach((r) => ban.push(r));
-return out.filter((i) => !ban.some(([a, b]) => i > a && i < b));
+while ((m = hardRe.exec(text))) ban.push([m.index, m.index + m[0].length]);
+const keep = [];
+const soft = new Map();
+const put = (i, p) => soft.set(i, Math.max(soft.get(i) || 0, p));
+sortOut(out, ban, wordRanges(text), keep, put);
+(SOFT.get(text) || new Map()).forEach((p, i) => { if (!P.has(i) && !ban.some(([a, b]) => i > a && i < b)) put(i, p); });
+SOFT.set(text, soft);
+soft.forEach((p, i) => { if (!keep.includes(i)) keep.push(i); });
+return keep.sort((x, y) => x - y);
 }
 const LAST = /^(?:です|でした|ます|ました|ません|した|して|する|された|される|られ|させ)/;
 const T3 = new Map();
@@ -10921,7 +10946,9 @@ all.forEach((p) => {
 const prev = text[p - 1];
 const next = text[p];
 let v;
+const soft = SOFT.get(text);
 if (P.has(p)) v = /[。、！？，．!?]/.test(prev) ? 0 : 1;
+else if (soft && soft.has(p)) v = soft.get(p);
 else if (t3.has(p)) v = 20;
 else v = HIRA.test(prev) && HIRA.test(next) ? 3 : 6;
 if (depth[p] > 0) v += 150;
@@ -10979,11 +11006,26 @@ l.remove();
 function layout(el) {
 if (!el.isConnected) return;
 unwrap(el);
-if (el.closest('.gacha-name, .s3d-tag, .orb-label')) return;
+const chunk = el.classList.contains('gacha-chunk') || el.classList.contains('name-chunk');
+if (!chunk && el.closest('.gacha-name, .s3d-tag, .orb-label')) return;
 const cs = getComputedStyle(el);
+let W;
+if (chunk) {
+const box = blockOf(el.parentElement || el);
+const bs = getComputedStyle(box);
+W = box.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight);
+const ws0 = el.style.whiteSpace;
+el.style.whiteSpace = 'nowrap';
+const sx0 = el.offsetWidth ? el.getBoundingClientRect().width / el.offsetWidth : 1;
+const nat = el.getBoundingClientRect().width / (sx0 || 1);
+el.style.whiteSpace = ws0;
+if (!(W > 0) || nat <= W - 0.05) return;
+if (!el.__segMarks) { el.__segMarks = true; segMarks(el); }
+} else {
 if (cs.display.indexOf('inline') === 0 || cs.whiteSpace === 'nowrap') return;
-const W = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+W = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
 if (!(W > 0)) return;
+}
 const ch = parseFloat(cs.fontSize) + (parseFloat(cs.letterSpacing) || 0);
 const title = /^H[1-6]$/.test(el.tagName) || el.classList.contains('sheet-title');
 [...el.childNodes].forEach((n) => {
@@ -11013,6 +11055,40 @@ return;
 }
 el.__jl = [];
 runs.forEach((run) => layoutRun(el, run, W, ch, title, sx));
+}
+function segMarks(el) {
+if (!seg) return;
+const kids = [...el.childNodes];
+const starts = [];
+let text = '';
+kids.forEach((n) => { starts.push(text.length); text += n.textContent || ''; });
+if (text.length < 2) return;
+const ban = wordRanges(text).map(([a, b]) => [a, b]);
+NUM_UNIT.lastIndex = 0;
+let m;
+while ((m = NUM_UNIT.exec(text))) ban.push([m.index, m.index + m[0].length]);
+const segs = [...seg.segment(text)];
+const cuts = [];
+segs.forEach((sg, k) => {
+const i = sg.index;
+if (i === 0 || NEVER_BEFORE.test(text[i]) || /\s/.test(text[i]) || /\s/.test(text[i - 1])) return;
+if (ban.some(([a, b]) => i > a && i < b)) return;
+const prevSeg = segs[k - 1].segment;
+const diff = kindOf(text[i - 1]) !== kindOf(text[i]);
+cuts.push([i, diff || (prevSeg.length >= 2 && sg.segment.length >= 2) ? 20 : 200]);
+});
+cuts.reverse().forEach(([i, p]) => {
+let k = kids.length - 1;
+while (k > 0 && starts[k] > i) k--;
+const n = kids[k];
+const mk = mark2();
+mk.dataset.p = p;
+if (starts[k] === i) {
+const prev = n.previousSibling;
+if (prev && isMark(prev)) return;
+n.before(mk);
+} else if (n.nodeType === 3) n.splitText(i - starts[k]).before(mk);
+});
 }
 function layoutRun(el, run, W, ch, title, sx) {
 const atoms = [];
@@ -11044,9 +11120,23 @@ if (isSpace(last)) { rg.selectNode(last); trail = rg.getBoundingClientRect().wid
 const n = a.reduce((s, x) => s + (x.textContent || '').replace(/\s/g, '').length, 0);
 return { w, trail, n };
 });
+const groups = parenGroups(atoms).map((g) => {
+rg.setStart(g.on, g.oi); rg.setEnd(g.cn, g.ci + 1);
+return { ...g, w: rg.getBoundingClientRect().width / sx };
+});
 el.style.whiteSpace = ws;
 if (info.some((x) => x.w - x.trail > W - 0.05)) return;
 const N = atoms.length;
+const tight = [];
+groups.forEach(({ oa, ca, round, w }) => {
+const fits = w <= W - 0.05;
+if (!fits && round) tight.push([oa, ca]);
+for (let k = oa + 1; k <= ca; k++) {
+if (fits) pens[k] += 2000;
+const prev = atoms[k - 1].map((x) => x.textContent || '').join('');
+if (!/[、，,・･\s]$/.test(prev)) pens[k] += 400;
+}
+});
 const best = new Array(N + 1).fill(Infinity);
 const from = new Array(N + 1).fill(0);
 best[0] = 0;
@@ -11064,6 +11154,7 @@ let c = 0;
 if (!last || (title && j > 0)) c = gap * gap * 2 + (gap > 2 ? (gap - 2) * 30 : 0);
 if (last && j > 0 && n <= (title ? 2 : 3)) c += 400;
 if (j > 0) c += pens[j];
+if (tight.length && tight.some(([oa, ca]) => oa > j && oa < i && ca >= i)) c += 2000;
 if (best[j] + c < best[i]) { best[i] = best[j] + c; from[i] = j; }
 }
 }
@@ -11078,6 +11169,28 @@ line.className = 'jl';
 el.insertBefore(line, atoms[s][0]);
 for (let a = s; a < e; a++) atoms[a].forEach((x) => line.appendChild(x));
 });
+}
+function parenGroups(atoms) {
+const out = [];
+const stack = [];
+atoms.forEach((a, k) => {
+a.forEach((x) => {
+const tw = document.createTreeWalker(x, NodeFilter.SHOW_TEXT);
+const texts = x.nodeType === 3 ? [x] : [];
+if (x.nodeType !== 3) { let t; while ((t = tw.nextNode())) texts.push(t); }
+texts.forEach((t) => {
+for (let i = 0; i < t.data.length; i++) {
+const c = t.data[i];
+if (OPEN_ALL.test(c)) stack.push({ oa: k, round: c === '（' || c === '(', on: t, oi: i });
+else if (CLOSE_ALL.test(c) && stack.length) {
+const o = stack.pop();
+if (k > o.oa) out.push({ ...o, ca: k, cn: t, ci: i });
+}
+}
+});
+});
+});
+return out;
 }
 const watched = new Set();
 let ro = null;
@@ -11142,11 +11255,16 @@ byBox.get(box).add(el);
 refit(el);
 });
 }
-if (document.fonts && document.fonts.ready) {
-document.fonts.ready.then(() => watched.forEach((el) => {
+const refitAll = () => watched.forEach((el) => {
 if (!el.isConnected) { watched.delete(el); return; }
 el.__jwKey = ''; refit(el);
-}));
+});
+if (document.fonts && document.fonts.ready) {
+document.fonts.ready.then(refitAll);
+if (document.fonts.addEventListener) {
+let t = 0;
+document.fonts.addEventListener('loadingdone', () => { clearTimeout(t); t = setTimeout(refitAll, 50); });
+}
 }
 function applyStatic(root) {
 if (!seg) return;
@@ -11302,7 +11420,35 @@ flush();
 const plain = (text) => text.replace(EM_RE, '$1').replace(RUBY_RE, (m, quoted, kanji) => quoted || kanji);
 const headingSrc = (t) => (t.title || t.label).replace(/\n/g, '');
 const heading = (t) => plain(headingSrc(t));
-window.Ruby = { richText, plain };
+function nameParts(text) {
+const out = [];
+const deep = !!(window.JWrap && window.JWrap.ok);
+String(text || '').split(/([ 　]+)/).forEach((part) => {
+if (!part) return;
+if (/^[ 　]+$/.test(part) || !deep) { out.push(part); return; }
+let cur = '';
+for (const c of part) {
+if (/[（(]/.test(c) && cur) { out.push(cur); cur = ''; }
+cur += c;
+if (/[）)]/.test(c)) { out.push(cur); cur = ''; }
+}
+if (cur) out.push(cur);
+});
+return out;
+}
+function nameText(parent, text) {
+if (!(window.JWrap && window.JWrap.ok)) return richText(parent, text);
+nameParts(text).forEach((part) => {
+if (/^[ 　]+$/.test(part)) { parent.appendChild(document.createTextNode(part)); return; }
+const s = document.createElement('span');
+s.className = 'name-chunk';
+richText(s, part);
+parent.appendChild(s);
+});
+parent.classList.toggle('has-fr', !!parent.querySelector('.fr'));
+return parent;
+}
+window.Ruby = { richText, plain, nameParts, nameText };
 function el(tag, cls, text) {
 const e = document.createElement(tag);
 if (cls) e.className = cls;
@@ -11583,7 +11729,7 @@ btn.className = 'shop-btn';
 btn.setAttribute('aria-expanded', 'false');
 btn.setAttribute('aria-controls', id);
 const pref = el('span', 'shop-pref', it.pref);
-const name = el('span', 'shop-name', it.name);
+const name = nameText(el('span', 'shop-name'), it.name);
 btn.append(pref, name);
 if (it.tag) btn.appendChild(el('span', 'shop-tag', it.tag));
 if (it.pick) btn.appendChild(el('span', 'shop-pick', it.pick));
