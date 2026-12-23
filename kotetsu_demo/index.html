@@ -22,7 +22,7 @@
   if (NOINDEX) document.head.insertAdjacentHTML("beforeend", '<meta name="robots" content="noindex">');
 </script>
 <meta name="claude:search" content="焼肉ホルモン酒場のスマホ向け「謎肉」図鑑。黒板風のデザインで、3Dの牛の部位マップからツラミやミノなど8種類の部位を選び、正体や焼き方のカードを読める。おみくじと4問診断で今夜の一品も決められる。">
-<!-- 謎肉Stylebook v20（公開版）。外部サイトからは何も読み込まない。
+<!-- 謎肉Stylebook v23（段階O：タイトルをオープニングに統合）。外部サイトからは何も読み込まない。
      同じ場所の images/ と horumon-map/ だけを、必要になったときに相対パスで読む -->
 <script>
   // 動きの段階を最初に決める（くわしくは下の「動きの段階」を参照）
@@ -59,8 +59,6 @@
   }
   /* チョーク文字 */
   .chalk-text { text-shadow: 0 0 1px rgba(242,239,230,.6); }
-  /* 見出し下のチョーク線（描かれる演出） */
-  .chalk-line path { stroke-dasharray:400; stroke-dashoffset:400; animation: draw 1.2s ease-out .3s forwards; }
   @keyframes draw { to { stroke-dashoffset:0; } }
   /* 詳細シート */
   .sheet { transform:translateY(100%); transition:transform .3s ease; }
@@ -95,12 +93,12 @@
   [data-fx="light"] #embers, [data-fx="still"] #embers { display:none; }
   /* 静止：すべての動きを止める（下の「動きの低減」と同じ内容） */
   [data-fx="still"] *, [data-fx="still"] *::before, [data-fx="still"] *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
-  [data-fx="still"] :is(.chalk-line path, .fuda-draw rect, .fuda-draw path) { stroke-dashoffset:0; }
+  [data-fx="still"] :is(.fuda-draw rect, .fuda-draw path) { stroke-dashoffset:0; }
 
   /* 動きの低減 */
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
-    .chalk-line path, .fuda-draw rect, .fuda-draw path { stroke-dashoffset:0; }
+    .fuda-draw rect, .fuda-draw path { stroke-dashoffset:0; }
     #embers { display:none; }
   }
 </style>
@@ -200,22 +198,13 @@
 .omk-panel { box-shadow:var(--cast), inset 0 -2px 0 var(--rim); }
 
 /* ---- 見出し：手書き感とチョークの粉（本文には付けない） ---- */
-h1.font-hand, h2.font-hand { letter-spacing:.03em; }
-h1.font-hand {
-  transform:rotate(-1.6deg);
-  padding:.3em 0; margin:calc(.5rem - .3em) 0 -.3em;   /* 光が切れないための余白（位置は変わらない） */
-  -webkit-text-stroke:.6px rgba(242,239,230,.9);
-  -webkit-mask-image:var(--chalk-mask); mask-image:var(--chalk-mask);
-}
+h2.font-hand { letter-spacing:.03em; }
 h2.font-hand.text-ychalk {
   -webkit-mask-image:var(--chalk-mask); mask-image:var(--chalk-mask);
   text-shadow:0 -1.5px 1px rgba(var(--shade-rgb),.6), 1px 1px 0 rgba(255,214,160,.32), -1px 0 1px rgba(242,239,230,.22), 0 0 5px rgba(242,239,230,.18);
 }
 h2.font-hand.text-lantern { text-shadow:0 -1.5px 1px rgba(var(--shade-rgb),.6), 0 1px 0 rgba(255,190,130,.3), 0 0 6px rgba(255,122,47,.28); }
 #noticeTitle { text-shadow:none; }
-.lantern-glow {
-  text-shadow:0 -2px 1px rgba(var(--shade-rgb),.55), 1.5px 1.5px 0 rgba(255,214,160,.34), 0 0 8px rgba(255,150,70,.55), 0 0 22px rgba(224,64,43,.35);
-}
 
 /* ---- 写真が入る前の「色面＋部位名」（写真が入ると下に隠れる） ---- */
 .nz-ph {
@@ -236,13 +225,17 @@ h2.font-hand.text-lantern { text-shadow:0 -1.5px 1px rgba(var(--shade-rgb),.6), 
 }
 </style>
 <script>
-/* ===== オープニング演出（段階C）=====
-   ページの中身はそのまま下にあり、上に暗い幕を重ねるだけ。このスクリプトだけで開始も終了もする。
-   ★ふだんの段階を固定したいときは INTRO_DEFAULT を "rich" "standard" "light" "off" のどれかにする */
+/* ===== オープニング（タイトルの見せ場）=====
+   ページの中身はそのまま下にあり、上に幕（#intro）を重ねるだけ。このスクリプトだけで開始も終了もする。
+   ★ふだんの段階を固定したいときは INTRO_DEFAULT を "rich" "standard" "light" "off" のどれかにする
+   ★時間を変えるときは、ここの TIME と、下のCSSの --i-* を一緒に直す（ミリ秒。total で必ず終わる。open=幕が上がり始めるとき） */
 (function () {
   var INTRO_DEFAULT = "auto";
-  var LIMIT = { rich: 2400, standard: 1650, light: 550 };   // この時間で必ず終わる（ミリ秒）
-  var OPAQUE = { rich: 1850, standard: 1150 };              // 幕が溶け始めるまで（--i-out と同じ）
+  var TIME = {
+    full:  { rich: { total: 3400, open: 2720 }, standard: { total: 2600, open: 2050 }, light: { total: 1000, open: 750 } },
+    short: { rich: { total: 1000, open: 480 },  standard: { total: 1000, open: 480 },  light: { total: 500,  open: 250 } }   // 同じタブで2回目以降
+  };
+  var SEEN = "nazoniku-intro-seen";
   var root = document.documentElement, timer = 0, off = null;
 
   function autoLevel() {
@@ -250,6 +243,9 @@ h2.font-hand.text-lantern { text-shadow:0 -1.5px 1px rgba(var(--shade-rgb),.6), 
     // 余裕があると分かる端末だけフル演出。分からない端末（iPhoneなど）は短め
     return navigator.deviceMemory >= 4 && navigator.hardwareConcurrency >= 8 ? "rich" : "standard";
   }
+  // 「見た」印（同じタブの間だけ残る）。使えない場合は、毎回フルで流す
+  function seen() { try { return sessionStorage.getItem(SEEN) === "1"; } catch (e) { return false; } }
+  function markSeen() { try { sessionStorage.setItem(SEEN, "1"); } catch (e) {} }
 
   function end() {
     if (!root.hasAttribute("data-intro")) return;
@@ -258,8 +254,9 @@ h2.font-hand.text-lantern { text-shadow:0 -1.5px 1px rgba(var(--shade-rgb),.6), 
     var skip = document.getElementById("introSkip");
     var hadFocus = skip && document.activeElement === skip;
     root.removeAttribute("data-intro");
-    window.intro.opaqueUntil = 0;
+    root.removeAttribute("data-intro-short");
     root.classList.remove("intro-go");
+    window.intro.opaqueUntil = 0;
     if (window.intro.onEnd) window.intro.onEnd();
     if (hadFocus) {   // 消えるボタンにフォーカスがあったら、見出しへ移す
       var h = document.querySelector("h1");
@@ -280,14 +277,22 @@ h2.font-hand.text-lantern { text-shadow:0 -1.5px 1px rgba(var(--shade-rgb),.6), 
     off = function () { list.forEach(function (x) { document.removeEventListener(x[0], x[1], { capture: true }); }); off = null; };
   }
 
-  function play(level) {
+  function play(level, short) {
     end();
-    if (!LIMIT[level] || matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+    var time = TIME[short ? "short" : "full"][level];
+    if (!time || matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
     root.setAttribute("data-intro", level);
-    window.intro.opaqueUntil = performance.now() + (OPAQUE[level] || 0);
-    timer = setTimeout(end, LIMIT[level]);
+    if (short) root.setAttribute("data-intro-short", "");
+    window.intro.opaqueUntil = Infinity;
+    timer = setTimeout(end, time.total + 1500);       // 準備に手間取っても、ここで必ず終わる
     setTimeout(function () { if (root.hasAttribute("data-intro") && !off) listen(); }, 30);
-    var go = function () { root.classList.add("intro-go"); };
+    var go = function () {                            // ページの用意ができたら、演出と時計を同時に始める
+      if (!root.hasAttribute("data-intro")) return;
+      root.classList.add("intro-go");
+      window.intro.opaqueUntil = performance.now() + time.open;
+      clearTimeout(timer);
+      timer = setTimeout(end, time.total);
+    };
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go, { once: true });
     else requestAnimationFrame(go);
     return true;
@@ -297,53 +302,112 @@ h2.font-hand.text-lantern { text-shadow:0 -1.5px 1px rgba(var(--shade-rgb),.6), 
   var first = ["rich", "standard", "light", "still"].indexOf(want) >= 0 ? want
             : INTRO_DEFAULT === "auto" ? autoLevel() : INTRO_DEFAULT;
   window.intro = { play: play, end: end, played: false, opaqueUntil: 0 };   // played：この閲覧で流したか
-  if (!location.hash) window.intro.played = play(first);
+  if (!location.hash) {
+    window.intro.played = play(first, seen());
+    if (window.intro.played) markSeen();
+  }
 })();
 </script>
 <style>
-/* ===== 段階C：オープニング演出 =====
-   時間を変えるときは、下の --i-* と、head のスクリプトの LIMIT を一緒に直す */
+/* ===== オープニング（タイトルの見せ場）=====
+   炭火がつく → 店名 → 見出しと提灯の光 → 赤い線 → ひと言 → タイトルが奥へ遠ざかり、地図が現れる
+   動かすのは transform と opacity（店名だけ、書くように見せるため clip-path） */
 #intro, #introSkip { display:none; }
-html[data-intro] #intro { display:block; position:fixed; inset:0; z-index:60; overflow:hidden; background:#0c100e; }
+html[data-intro] #intro { display:block; position:fixed; inset:0; z-index:60; overflow:hidden; }
 html[data-intro] #introSkip {
   display:block; position:fixed; z-index:62; right:16px; bottom:calc(16px + env(safe-area-inset-bottom, 0px));
   min-width:104px; min-height:48px; padding:0 20px; border-radius:999px;
-  border:2px solid rgba(242,239,230,.7); background:rgba(12,16,14,.85); color:#F2EFE6; font-size:14px;
+  border:2px solid rgba(242,239,230,.7); background:rgba(12,16,14,.85); color:#F2EFE6; font-size:.875rem;
 }
-html[data-intro="rich"]     { --i-ignite:.35s; --i-rise:.95s; --i-name:.85s; --i-title:1.1s; --i-write:.75s; --i-line:1.6s; --i-out:1.85s; --i-fade:.5s; }
-html[data-intro="standard"] { --i-ignite:.12s; --i-rise:.6s;  --i-name:.4s;  --i-title:.55s; --i-write:.5s;  --i-line:.85s; --i-out:1.15s; --i-fade:.4s; }
-html[data-intro="light"]    { --i-out:0s; --i-fade:.45s; }
+html[data-intro="rich"]     { --i-fire:.2s;  --i-rise:1s;   --i-shop:.65s; --i-title:1.1s; --i-line:1.7s;  --i-lead:1.95s; --i-out:2.72s; --i-fade:.66s; }
+html[data-intro="standard"] { --i-fire:.1s;  --i-rise:.75s; --i-shop:.4s;  --i-title:.75s; --i-line:1.25s; --i-lead:1.45s; --i-out:2.05s; --i-fade:.53s; }
+html[data-intro="light"]    { --i-shop:.02s; --i-title:.18s; --i-line:.18s; --i-lead:.36s; --i-out:.75s; --i-fade:.23s; }
+html[data-intro-short]      { --i-out:.48s; --i-fade:.5s; }
+html[data-intro="light"][data-intro-short] { --i-out:.25s; --i-fade:.23s; }
 
-/* 幕が溶ける */
-html.intro-go[data-intro] #intro { animation:intro-out var(--i-fade) ease-in-out var(--i-out) both; }
-@keyframes intro-out { to { opacity:0; } }
-
+.intro-curtain, .intro-glow, .intro-spark, .intro-title { position:absolute; inset:0; }
+.intro-curtain { background:var(--hero-photo, none) center / cover #0c100e; }
 /* 炭火（色・強さ・ゆらぎは ambient と同じ変数） */
-.intro-glow, .intro-spark { position:absolute; inset:0; opacity:0; }
 .intro-glow {
-  background:radial-gradient(ellipse 130% 85% at 50% 106%,
+  background:radial-gradient(ellipse 130% 85% at var(--light-x) 106%,
     rgba(var(--glow-rgb), calc(var(--glow-strength) * 2)), rgba(224,64,43, var(--glow-strength)) 38%, transparent 74%);
-  transform-origin:50% 100%;
+  transform-origin:var(--light-x) 100%;
 }
 .intro-spark {
-  background:radial-gradient(ellipse 22% 9% at 50% 101%, rgba(255,205,130,.95), rgba(var(--glow-rgb),.7) 40%, transparent 72%);
-  transform-origin:50% 100%;
+  background:radial-gradient(ellipse 22% 9% at var(--light-x) 101%, rgba(255,205,130,.95), rgba(var(--glow-rgb),.7) 40%, transparent 72%);
+  transform-origin:var(--light-x) 100%;
 }
-html.intro-go:is([data-intro="rich"],[data-intro="standard"]) .intro-spark { animation:intro-pop var(--i-rise) ease-out var(--i-ignite) both; }
-html.intro-go:is([data-intro="rich"],[data-intro="standard"]) .intro-glow {
-  animation:intro-rise var(--i-rise) ease-out var(--i-ignite) both, ember-breathe var(--glow-speed) ease-in-out calc(var(--i-ignite) + var(--i-rise)) infinite;
+/* 奥行きの3層：遠くの灯り・煙・舞う火の粉。幕が上がるとき、手前の層ほど大きく広がる */
+.depth, .depth i { position:absolute; inset:0; }
+.depth { transform-origin:50% 46%; }
+.depth-far i { background:
+  radial-gradient(circle 46px at 13% 24%, rgba(var(--light-rgb),.17), transparent 72%), radial-gradient(circle 30px at 30% 12%, rgba(var(--light-rgb),.11), transparent 72%),
+  radial-gradient(circle 54px at 88% 19%, rgba(var(--light-rgb),.15), transparent 72%), radial-gradient(circle 26px at 71% 9%, rgba(var(--light-rgb),.12), transparent 72%); }
+.depth-mid i { background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='374' height='254' viewBox='0 0 374 254'%3E%3Cpath d='M52 240c23.9 -50 47.1 -80 -7.9 -130s-21.9 -60 16.8 -120M64 240c14.6 -50 30.1 -80 7.4 -130s-12.7 -60 21.6 -120M78 240c23.7 -50 47.7 -80 11.5 -130s-0.8 -60 16.3 -120M262 240c-20.8 -50 39.2 -80 4.7 -130s-13.1 -60 3.7 -120M280 240c-11.7 -50 32.9 -80 16.5 -130s19.8 -60 8.5 -120M292 240c2.6 -50 44.4 -80 -0.4 -130s19.9 -60 10.8 -120M312 240c-22.9 -50 30.2 -80 8.7 -130s17.5 -60 5.2 -120' fill='none' stroke='%23F2EFE6' stroke-width='5' stroke-linecap='round' opacity='.022'/%3E%3Cpath d='M52 240c23.9 -50 47.1 -80 -7.9 -130s-21.9 -60 16.8 -120M64 240c14.6 -50 30.1 -80 7.4 -130s-12.7 -60 21.6 -120M78 240c23.7 -50 47.7 -80 11.5 -130s-0.8 -60 16.3 -120M262 240c-20.8 -50 39.2 -80 4.7 -130s-13.1 -60 3.7 -120M280 240c-11.7 -50 32.9 -80 16.5 -130s19.8 -60 8.5 -120M292 240c2.6 -50 44.4 -80 -0.4 -130s19.9 -60 10.8 -120M312 240c-22.9 -50 30.2 -80 8.7 -130s17.5 -60 5.2 -120' fill='none' stroke='%23F2EFE6' stroke-width='1.2' opacity='.05'/%3E%3C/svg%3E") 50% 100% / 118% 74% no-repeat; }
+.depth-near i { background:
+  radial-gradient(circle 3px at 12% 72%, rgba(255,180,90,.75), transparent), radial-gradient(circle 2px at 27% 86%, rgba(255,160,80,.65), transparent), radial-gradient(circle 2.6px at 88% 68%, rgba(255,180,90,.7), transparent),
+  radial-gradient(circle 2px at 74% 82%, rgba(255,160,80,.65), transparent), radial-gradient(circle 1.8px at 60% 93%, rgba(255,190,110,.7), transparent), radial-gradient(circle 2.2px at 40% 77%, rgba(255,170,90,.5), transparent); }
+/* タイトル */
+.intro-title { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0 20px 7vh; text-align:center; transform-origin:50% 46%; }
+.intro-title p { margin:0; }
+.intro-shop { color:#F2C94C; font-size:1.0625rem; line-height:1.5; letter-spacing:.08em; }
+.intro-name { position:relative; margin:.12em 0 0; font-size:min(16vw, 5.4rem); line-height:1.25; letter-spacing:.03em; white-space:nowrap; }
+.intro-name b {
+  display:block; padding:.1em .06em; font-weight:400; color:#F2EFE6; transform:rotate(-1.6deg);
+  -webkit-text-stroke:.8px rgba(242,239,230,.9); -webkit-mask-image:var(--chalk-mask); mask-image:var(--chalk-mask);
+  text-shadow:0 -2px 1px rgba(var(--shade-rgb),.55), 1.5px 1.5px 0 rgba(255,214,160,.34), 0 0 12px rgba(255,170,90,.6), 0 0 34px rgba(224,64,43,.45);
 }
-@keyframes intro-pop { 0% { opacity:0; transform:scale(.15); } 22% { opacity:1; transform:scale(1.25); } 40% { opacity:.6; transform:scale(.85); } 100% { opacity:.9; transform:scale(1.1); } }
-@keyframes intro-rise { from { opacity:0; transform:scaleY(.15); } to { opacity:1; transform:scaleY(1); } }
+.intro-lantern { position:absolute; inset:-70% -18%; background:radial-gradient(ellipse at 50% 54%, rgba(255,150,70,.42), rgba(224,64,43,.2) 38%, transparent 68%); }
+.intro-line { display:block; width:min(62vw, 270px); height:16px; margin-top:-2px; }
+.intro-line path { stroke-dasharray:400; }
+.intro-lead { margin-top:.9rem !important; color:#F2EFE6; font-size:1rem; line-height:1.75; }
 
-/* 本物の見出し・店名を幕の上に出して描く（写しを作らないので、切り替わりでずれない） */
-html:is([data-intro="rich"],[data-intro="standard"]) #hero > :is(p:first-of-type, h1, .chalk-line) { position:relative; z-index:61; }
-html:is([data-intro="rich"],[data-intro="standard"]) #hero > :is(p:first-of-type, h1) { clip-path:inset(-40% 100% -40% -10%); }
-html.intro-go:is([data-intro="rich"],[data-intro="standard"]) #hero > p:first-of-type { animation:intro-write calc(var(--i-write) * .6) steps(12) var(--i-name) both; }
-html.intro-go:is([data-intro="rich"],[data-intro="standard"]) #hero > h1 { animation:intro-write var(--i-write) steps(18) var(--i-title) both; }
-html:is([data-intro="rich"],[data-intro="standard"]) .chalk-line path { animation:none; }
-html.intro-go:is([data-intro="rich"],[data-intro="standard"]) .chalk-line path { animation:draw .4s ease-out var(--i-line) forwards; }
-@keyframes intro-write { from { clip-path:inset(-40% 100% -40% -10%); } to { clip-path:inset(-40% -10% -40% -10%); } }
+/* ---- 動き ---- */
+@keyframes i-in    { from { opacity:0; } }
+@keyframes i-pop   { 0% { opacity:0; transform:scale(.15); } 22% { opacity:1; transform:scale(1.25); } 40% { opacity:.6; transform:scale(.85); } 100% { opacity:.9; transform:scale(1.1); } }
+@keyframes i-rise  { from { opacity:0; transform:scaleY(.15); } }
+@keyframes i-write { from { clip-path:inset(-40% 100% -40% -10%); } to { clip-path:inset(-40% -10% -40% -10%); } }
+@keyframes i-name  { from { opacity:0; transform:scale(.93); } }
+@keyframes i-flare { 0% { opacity:0; transform:scale(.5); } 45% { opacity:1; transform:scale(1.08); } 100% { opacity:.72; transform:scale(1); } }
+@keyframes i-up    { from { opacity:0; transform:translateY(10px); } }
+@keyframes i-drift { from { transform:translateY(0); } to { transform:translateY(var(--drift)); } }
+@keyframes i-open  { to { opacity:0; } }
+@keyframes i-away  { 65% { opacity:0; } to { opacity:0; transform:scale(.74); } }
+@keyframes i-near  { to { transform:scale(var(--near)); } }
+@keyframes i-map   { from { opacity:0; transform:scale(.88); } }
+/* 用意ができるまでは、暗い画面だけ */
+html[data-intro]:not([data-intro-short]):not(.intro-go) #intro :is(.intro-glow,.intro-spark,.intro-title,.depth) { opacity:0; }
+/* フル（豪華・標準） */
+html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .intro-spark { animation:i-pop var(--i-rise) ease-out var(--i-fire) both; }
+html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .intro-glow { animation:i-rise var(--i-rise) ease-out var(--i-fire) both, ember-breathe var(--glow-speed) ease-in-out calc(var(--i-fire) + var(--i-rise)) infinite; }
+html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .depth i { animation:i-in .7s ease-out var(--i-shop) both, i-drift 4s ease-out both; }
+html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .depth-far { --drift:-5px; } html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .depth-mid { --drift:-16px; } html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .depth-near { --drift:-54px; }
+html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .intro-shop { animation:i-write .42s steps(14) var(--i-shop) both; }
+html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .intro-name { animation:i-name .55s cubic-bezier(.22,1,.36,1) var(--i-title) both; }
+html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .intro-lantern { animation:i-flare .9s ease-out var(--i-title) both; }
+html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .intro-line path { stroke-dashoffset:400; animation:draw .32s ease-out var(--i-line) forwards; }
+html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .intro-lead { animation:i-up .4s ease-out var(--i-lead) both; }
+/* フル（軽量）：文字が順に出るだけ */
+html.intro-go[data-intro="light"]:not([data-intro-short]) .intro-shop { animation:i-in .16s linear var(--i-shop) both; }
+html.intro-go[data-intro="light"]:not([data-intro-short]) :is(.intro-name,.intro-line) { animation:i-in .16s linear var(--i-title) both; }
+html.intro-go[data-intro="light"]:not([data-intro-short]) .intro-lead { animation:i-in .16s linear var(--i-lead) both; }
+/* 幕が上がる（フル・短縮で共通）：タイトルは奥へ遠ざかり、手前の層は広がり、その中から地図が現れる */
+html.intro-go[data-intro] .intro-curtain { animation:i-open var(--i-fade) ease-in-out var(--i-out) both; }
+html.intro-go[data-intro="light"] .intro-title { animation:i-open calc(var(--i-fade) * .7) linear var(--i-out) both; }
+html.intro-go:is([data-intro="rich"],[data-intro="standard"]) .intro-title { animation:i-away calc(var(--i-fade) * .8) cubic-bezier(.5,0,.85,.5) var(--i-out) both; }
+html.intro-go:is([data-intro="rich"],[data-intro="standard"]) .depth { animation:i-near var(--i-fade) ease-in var(--i-out) both; }
+html.intro-go:is([data-intro="rich"],[data-intro="standard"]) .depth-far { --near:1.05; } html.intro-go:is([data-intro="rich"],[data-intro="standard"]) .depth-mid { --near:1.2; } html.intro-go:is([data-intro="rich"],[data-intro="standard"]) .depth-near { --near:1.7; }
+html.intro-go:is([data-intro="rich"],[data-intro="standard"]) #mapSection { transform-origin:50% 40vh; animation:i-map var(--i-fade) cubic-bezier(.22,1,.36,1) var(--i-out) both; }
+html.intro-go:is([data-intro="rich"],[data-intro="standard"]) #pageTitle { animation:i-in var(--i-fade) ease-out var(--i-out) both; }
+
+/* 本文の先頭の、枠なしの小さな1行（ページの h1） */
+#pageTitle {
+  margin:0 1rem; padding:calc(14px + env(safe-area-inset-top, 0px)) 0 0; text-align:center;
+  font-family:"Yusei Magic", sans-serif; font-weight:400; font-size:.875rem; line-height:1.5; letter-spacing:.03em; color:#F2EFE6;
+}
+#pageTitle span { display:inline-block; }
+#mapSection { margin-top:.5rem; }
+#pageTitle:focus { outline-offset:0; }
 </style>
 <style>
 /* ===== 段階D：おみくじの3D札 =====
@@ -517,21 +581,8 @@ html.intro-go:is([data-intro="rich"],[data-intro="standard"]) .chalk-line path {
 </style>
 <style>
 /* ===== 段階G：軽量化（豪華・標準の見た目は変えない） ===== */
-/* 見出しの灯り：影そのものを動かすと毎コマ描き直しになるので、
-   弱い影は固定し、明るい影を重ねて「濃さ」だけを動かす */
-.lantern-pulse { display:none; }
-:is([data-fx="rich"],[data-fx="standard"]) .lantern-glow {
-  text-shadow:0 -2px 1px rgba(var(--shade-rgb),.55), 1.5px 1.5px 0 rgba(255,214,160,.34), 0 0 8px rgba(255,150,70,.45), 0 0 18px rgba(224,64,43,.25);
-}
-:is([data-fx="rich"],[data-fx="standard"]) .lantern-pulse {
-  display:block; position:absolute; inset:0; padding:inherit; z-index:-1; pointer-events:none; -webkit-user-select:none; user-select:none;
-  color:transparent; -webkit-text-stroke:0; text-shadow:0 0 12px rgba(255,170,90,.56), 0 0 30px rgba(224,64,43,.3);
-  animation:lantern-pulse 4.2s ease-in-out infinite;
-}
-@keyframes lantern-pulse { 0%,100% { opacity:0; } 50% { opacity:1; } }
 /* 見えていない間は止める：画面の外、詳細シートの裏、オープニングの幕の裏 */
-.is-away .lantern-pulse,
-.sheet-open :is(.lantern-pulse,.ambient-glow),
+.sheet-open .ambient-glow,
 html[data-intro] .ambient-glow, html[data-intro] .ambient-glow::after { animation-play-state:paused; }
 .sheet-open .ambient-glow::after { animation-play-state:paused; }
 /* 火の粉：止めるときは、すっと消す */
@@ -562,7 +613,6 @@ html[data-intro] .ambient-glow, html[data-intro] .ambient-glow::after { animatio
 /* 文字を大きくする設定に合わせて、小さい文字も大きくなるようにする（ふつうの設定では同じ大きさ） */
 .text-\[11px\]:not(.map-dot) { font-size:.6875rem; }
 .media-label, .media-pause { font-size:.75rem; }
-html[data-intro] #introSkip { font-size:.875rem; }
 #cowMap .map-part { width:44px; height:44px; }
 #cowMap .map-dot { width:32px; height:32px; }
 /* 文字がとても大きいとき（画面の幅が17文字分より狭いとき）だけの並べ方 */
@@ -575,7 +625,6 @@ html[data-intro] #introSkip { font-size:.875rem; }
   .omk-panel { padding:.6rem; }
   #mapWindow { overflow-x:auto; }
   #cowMap { width:auto; min-width:326px; }
-  .chalk-line { max-width:100%; }
 }
 
 /* 古いiPhone（iOS 14以前）は縦横比の指定が効かず、写真と地図の高さが0になるため、余白で高さを作る */
@@ -586,19 +635,6 @@ html[data-intro] #introSkip { font-size:.875rem; }
 </style>
 <style>
 /* ===== 段階K：奥行きと、動きの調子 ===== */
-/* 見出しの板の中を、奥（遠くの灯り）・中（煙と粉）・手前（下から昇る光と火の粉）の3層に分ける */
-#hero > :is(p, h1, svg) { position:relative; }
-.depth-box { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
-.depth { position:absolute; inset:-14px; }
-.depth-far { background:
-  radial-gradient(circle 26px at 13% 30%, rgba(var(--light-rgb),.17), transparent 72%), radial-gradient(circle 17px at 27% 15%, rgba(var(--light-rgb),.11), transparent 72%),
-  radial-gradient(circle 30px at 88% 24%, rgba(var(--light-rgb),.15), transparent 72%), radial-gradient(circle 15px at 73% 13%, rgba(var(--light-rgb),.12), transparent 72%); }
-.depth-mid { background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='374' height='254' viewBox='0 0 374 254'%3E%3Cpath d='M52 240c23.9 -50 47.1 -80 -7.9 -130s-21.9 -60 16.8 -120M64 240c14.6 -50 30.1 -80 7.4 -130s-12.7 -60 21.6 -120M78 240c23.7 -50 47.7 -80 11.5 -130s-0.8 -60 16.3 -120M262 240c-20.8 -50 39.2 -80 4.7 -130s-13.1 -60 3.7 -120M280 240c-11.7 -50 32.9 -80 16.5 -130s19.8 -60 8.5 -120M292 240c2.6 -50 44.4 -80 -0.4 -130s19.9 -60 10.8 -120M312 240c-22.9 -50 30.2 -80 8.7 -130s17.5 -60 5.2 -120' fill='none' stroke='%23F2EFE6' stroke-width='5' stroke-linecap='round' opacity='.022'/%3E%3Cpath d='M52 240c23.9 -50 47.1 -80 -7.9 -130s-21.9 -60 16.8 -120M64 240c14.6 -50 30.1 -80 7.4 -130s-12.7 -60 21.6 -120M78 240c23.7 -50 47.7 -80 11.5 -130s-0.8 -60 16.3 -120M262 240c-20.8 -50 39.2 -80 4.7 -130s-13.1 -60 3.7 -120M280 240c-11.7 -50 32.9 -80 16.5 -130s19.8 -60 8.5 -120M292 240c2.6 -50 44.4 -80 -0.4 -130s19.9 -60 10.8 -120M312 240c-22.9 -50 30.2 -80 8.7 -130s17.5 -60 5.2 -120' fill='none' stroke='%23F2EFE6' stroke-width='1.2' opacity='.05'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
-.depth-near { position:absolute; left:-6px; right:-6px; bottom:-64px; height:120px; pointer-events:none; background:
-  radial-gradient(circle 2px at 9% 34%, rgba(255,180,90,.6), transparent), radial-gradient(circle 1.5px at 22% 70%, rgba(255,160,80,.5), transparent), radial-gradient(circle 1.8px at 91% 26%, rgba(255,180,90,.55), transparent),
-  radial-gradient(circle 1.4px at 78% 78%, rgba(255,160,80,.5), transparent), radial-gradient(ellipse 52% 46% at var(--light-x) 58%, rgba(var(--light-rgb), calc(.1 * var(--light-strength))), transparent); }
-.depth-on { will-change:transform; }      /* 動いている間だけ付く */
-
 /* 区画：画面に入ったら、同じ時間・同じ曲線でせり上がる。見出しは、そのあとチョークで書かれる（どちらも1回だけ） */
 :is([data-fx="rich"],[data-fx="standard"]) .rise-wait:not(:focus-within) { opacity:0; }
 :is([data-fx="rich"],[data-fx="standard"]) .rise-in,
@@ -618,8 +654,20 @@ button:not(.map-part):not(:disabled):active { box-shadow:0 0 0 2px rgba(var(--li
 </style>
 </head>
 <body class="font-body text-chalk">
-<!-- オープニング演出の幕（見た目だけ。読み上げの対象外） -->
-<div id="intro" aria-hidden="true"><div class="intro-glow"></div><div class="intro-spark"></div></div>
+<!-- オープニング演出の幕（タイトルの見せ場。見た目だけで、読み上げの対象外） -->
+<div id="intro" aria-hidden="true">
+  <div class="intro-curtain">
+    <div class="intro-glow"></div><div class="intro-spark"></div>
+    <div class="depth depth-far"><i></i></div><div class="depth depth-mid"><i></i></div><div class="depth depth-near"><i></i></div>
+  </div>
+  <!-- ★差し替え：店名・見出し・ひと言（店名と見出しは、下の h1 も同じに直す） -->
+  <div class="intro-title">
+    <p class="intro-shop font-hand">焼肉ホルモン酒場 こてつ本店</p>
+    <div class="intro-name font-hand"><span class="intro-lantern"></span><b>本日の謎肉</b></div>
+    <svg class="intro-line" viewBox="0 0 220 14" preserveAspectRatio="none"><path d="M4 9 C60 2, 120 14, 216 5" stroke="#E0402B" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+    <p class="intro-lead">よく見るけど、正体不明。<br>今夜はちょっと、冒険してみる？</p>
+  </div>
+</div>
 <button type="button" id="introSkip" aria-label="オープニング演出をスキップ">スキップ ≫</button>
 <!-- 炭火の灯り（光・粒・フィルム粒子。見た目だけで操作には関わらない） -->
 <div class="ambient ambient-glow" aria-hidden="true"></div>
@@ -627,21 +675,9 @@ button:not(.map-part):not(:disabled):active { box-shadow:0 0 0 2px rgba(var(--li
 <canvas id="embers" aria-hidden="true"></canvas>
 <div role="main" class="max-w-md mx-auto min-h-screen board pb-28">
 
-  <!-- 1. 黒板ヘッダー（写真は SITE_IMAGES.hero） -->
-  <header id="hero" role="presentation" class="relative wood-frame m-3 px-5 pt-8 pb-6 text-center board">
-    <!-- 奥行きの層（飾り。画像なし） -->
-    <div class="depth-box" aria-hidden="true"><div class="depth depth-far"></div><div class="depth depth-mid"></div></div>
-    <div class="depth-near" aria-hidden="true"></div>
-    <span class="tape -top-2 left-4 -rotate-6" aria-hidden="true"></span>
-    <span class="tape -top-2 right-4 rotate-6" aria-hidden="true"></span>
-    <!-- ★差し替え：店名・見出し・ひと言 -->
-    <p class="font-hand text-ychalk text-sm tracking-widest">焼肉ホルモン酒場 こてつ本店</p>
-    <h1 class="font-hand text-5xl mt-2 chalk-text lantern-glow">本日の謎肉</h1>
-    <svg class="chalk-line mx-auto mt-1" width="220" height="14" viewBox="0 0 220 14" aria-hidden="true">
-      <path d="M4 9 C60 2, 120 14, 216 5" stroke="#E0402B" stroke-width="3" fill="none" stroke-linecap="round"/>
-    </svg>
-    <p class="mt-3 text-base leading-relaxed">よく見るけど、正体不明。<br>今夜はちょっと、冒険してみる？</p>
-  </header>
+  <!-- 1. ページの見出し（枠なしの1行） -->
+  <!-- ★差し替え：店名・見出し（上のオープニングの文字も同じに直す） -->
+  <h1 id="pageTitle"><span>焼肉ホルモン酒場 こてつ本店</span> ・ <span>本日の謎肉</span></h1>
 
   <!-- 2. 牛の部位マップ（3D。使えない端末は2D） -->
   <section id="mapSection" aria-labelledby="mapTitle" class="mx-4 mt-6">
@@ -754,10 +790,10 @@ const FX_PANEL_ON = SHOW_FX_PANEL || new URLSearchParams(location.search).get("d
 const ASSET_VERSION = "20";
 
 /* ---------- 3D牛の先読み ----------
-   3D本体（約1.3MB）を、動きの段階が決まったらすぐ、部品の準備と並行して読むか。
+   3D本体（約1.3MB）を、オープニングの間に、裏で受け取っておくか。
    false にすると、部品の準備が終わり、地図が見えてから読む（3Dが出るまでの待ちは少し延びる） */
 const PRELOAD_3D = true;
-// 先読みを始める条件。(a)オープニングが終わり、動きの段階が決まっていること、
+// 先読みは、オープニングの間に始める（通信だけ。解析と描画の準備は、オープニングの後）。始める条件は、
 // (b)3Dを使える端末であること（canUse3D）は、いつでも必要
 const PRELOAD_3D_WHEN = {
   networks: ["4g"],       // (c) 読んでよい通信の速さ（effectiveType）
@@ -786,7 +822,7 @@ const PHOTOS = {
 
 // 飾りの写真。"" の間は今の絵柄のまま。使うときだけファイル名を書く（例："hero-sumibi.webp"）
 const SITE_IMAGES = {
-  hero:     "",   // ヘッダーの背景（4:3）。文字が読めるよう自動で暗くする
+  hero:     "",   // オープニングの背景（4:3）。文字が読めるよう自動で暗くする
   board:    "",   // 黒板の質感（1:1）
   wood:     "",   // 木枠（4:1）
   fudaBack: ""    // おみくじの伏せ札の絵柄（5:7）
@@ -1174,9 +1210,7 @@ function applySiteImages() {
   if (SITE_IMAGES.board) root.style.setProperty("--board-photo", url(SITE_IMAGES.board));
   if (SITE_IMAGES.wood) { root.style.setProperty("--wood-photo", url(SITE_IMAGES.wood)); root.classList.add("has-wood"); }
   if (SITE_IMAGES.hero) {
-    const h = document.getElementById("hero");
-    h.style.backgroundImage = `linear-gradient(rgba(20,28,24,.55), rgba(20,28,24,.8)), ${url(SITE_IMAGES.hero)}`;
-    h.style.backgroundSize = "cover"; h.style.backgroundPosition = "center";
+    root.style.setProperty("--hero-photo", `linear-gradient(rgba(12,16,14,.6), rgba(12,16,14,.82)), ${url(SITE_IMAGES.hero)}`);
   }
 }
 
@@ -1311,13 +1345,17 @@ function hasWebGL2() {
 }
 // 3Dを出せる見込みがあるか（段階の測定前でも分かる条件）。あれば、窓を最初から3Dの高さにしておく
 const expects3D = () => !map3d.failed && isMovingLevel() && !navigator.connection?.saveData && !(navigator.deviceMemory <= 2) && hasWebGL2();
-// 3Dを読み始めてよいか（オープニングと、段階の測定が終わるまで待つ）
-const canUse3D = () => (FX.decided || FX.fixed) && !document.documentElement.hasAttribute("data-intro") && expects3D();
+// 3Dの用意（解析・描画の準備）を始めてよいか：オープニングと段階の測定が終わり、先読みの通信も片付いてから
+const canUse3D = () => (FX.decided || FX.fixed) && !preloadPending() && !document.documentElement.hasAttribute("data-intro") && expects3D();
 
-/* ---- 先読み：通信だけ済ませておき、実行はしない。始めるのは1回だけで、失敗しても繰り返さない ---- */
-const preload3d = { state: "未", note: "", tried: false, plan: 0 };
+/* ---- 先読み：オープニングの間に、通信だけ済ませておく（受け取って、ブラウザの保管場所に置くだけ。解析も実行もしない）----
+   始めるのは1回だけで、失敗しても繰り返さない */
+const preload3d = { state: "未", note: "", tried: false, plan: 0, until: Infinity };
 
 function setPreload3D(state, note = "") { preload3d.state = state; preload3d.note = note; renderFxPanel(); }
+
+// 先読みの通信がまだ続いているか（同じファイルを二重に読まないよう、終わるのを待つ。待つのはオープニングの後6秒まで）
+const preloadPending = () => preload3d.state === "読み込み中" && performance.now() < preload3d.until;
 
 // 先読みを見送る理由（なければ空）
 function whyNotPreload3D() {
@@ -1332,13 +1370,12 @@ function whyNotPreload3D() {
 // おみくじの演出中と、詳細シートを開いている間は待つ
 const isBusyForPreload = () => omikuji.phase === "drawing" || isSheetOpen();
 
-// 条件を確かめ、そろっていればすぐ始める（オープニングが終わったとき、段階が決まったとき・変わったときに呼ばれる）
+// 条件を確かめ、そろっていればすぐ始める（ページを開いたとき、段階が決まったとき・変わったときに呼ばれる）
 function planPreload3D() {
   if (preload3d.tried) return;
   const plan = ++preload3d.plan;                       // 前の予定は無効にする
   const no = whyNotPreload3D();
   if (no) { setPreload3D("見送り", no); return; }
-  if (!canUse3D()) { setPreload3D("未", "測定待ち"); return; }
   if (document.hidden) { setPreload3D("未", "タブが裏にある"); return; }   // 戻ってきたら、もう一度呼ばれる
   if (isBusyForPreload()) {
     setPreload3D("未", "ほかの演出を待っている");
@@ -1351,18 +1388,11 @@ function planPreload3D() {
 function startPreload3D() {
   preload3d.tried = true;
   setPreload3D("読み込み中");
-  const done = () => setPreload3D("完了"), fail = () => setPreload3D("見送り", "読み込みに失敗");
-  const link = document.createElement("link");
-  if (link.relList?.supports?.("modulepreload")) {
-    link.rel = "modulepreload";
-    link.fetchPriority = "low";                        // 写真などを先に
-    link.onload = done; link.onerror = fail;
-    link.href = MAP3D_BODY_URL;
-    document.head.appendChild(link);
-  } else {
-    // 対応していないブラウザ：ファイルを受け取って、ブラウザの保管場所に置くだけ
-    fetch(MAP3D_BODY_URL, { priority: "low" }).then(res => res.ok ? res.arrayBuffer() : Promise.reject()).then(done, fail);
-  }
+  if (!document.documentElement.hasAttribute("data-intro")) preload3d.until = performance.now() + 6000;
+  const get = url => fetch(url, { priority: "low" }).then(res => res.ok ? res.arrayBuffer() : Promise.reject());
+  // 部品が使う小さなファイルも一緒に（こちらは、失敗しても気にしない）
+  [MAP3D_URL, "./horumon-map/data.json", "./horumon-map/theme.json"].forEach(url => get(url).catch(() => {}));
+  get(MAP3D_BODY_URL).then(() => setPreload3D("完了"), () => setPreload3D("見送り", "読み込みに失敗")).then(updateMap3D);
 }
 
 // いまの状況に合わせて、読み込む・2Dへ戻す・何もしない、を決める
@@ -1395,7 +1425,7 @@ function loadMap3D() {
       .observe(el, { attributes: true, attributeFilter: ["mode"] });
   }).catch(() => { if (run === map3d.run) failMap3D(); });
 
-  let waited = 0, away = 0;
+  let waited = preload3d.state === "読み込み中" ? 6000 : 0, away = 0;   // 先読みを待った分も、10秒に含める
   const check = () => {
     if (run !== map3d.run || map3d.state !== "loading") { stopMap3DCheck(); return; }
     const live = map3d.el?.shadowRoot?.querySelector(".root.live");
@@ -1972,7 +2002,6 @@ function setFx(level) {
   document.documentElement.dataset.fx = FX.level;
   FX.times = []; FX.span = 0; FX.slow = 0;
   if (embers) embers.sync();
-  if (depth) depth.sync();
   if (FX.level === "still") finishOmikujiDraw();   // 演出の途中で「静止」になったら、すぐ結果を出す
   renderFxPanel();
   planPreload3D();
@@ -1983,7 +2012,8 @@ function setFx(level) {
 // 自動判定を（最初から）始める
 function startAutoFx() {
   FX.fixed = false; FX.decided = false; FX.fps = 0;
-  FX.from = document.documentElement.dataset.intro ? Infinity : performance.now() + FX_WARMUP_MS;   // オープニング中は測らない（終わったら onEnd で始める）
+  // オープニングが流れていれば、その動きの滑らかさを測る（終わるころには段階が決まり、すぐ3Dの用意に入れる）
+  FX.from = performance.now() + (document.documentElement.dataset.intro ? 700 : FX_WARMUP_MS);
   // 通信節約がオン、またはメモリがとても少ない端末は、測らずに「軽量」（分からない端末は測って決める）
   const weak = navigator.connection?.saveData || navigator.deviceMemory <= 2;
   if (weak) FX.decided = true;
@@ -2046,7 +2076,8 @@ function renderFxPanel() {
 
 function initFx() {
   window.intro.onEnd = () => {
-    if (!FX.decided && !FX.fixed) FX.from = performance.now() + 200;
+    preload3d.until = performance.now() + 6000;
+    setTimeout(updateMap3D, 6100);
     planPreload3D();
     updateMap3D();
   };
@@ -2171,60 +2202,10 @@ function initRise() {
   document.querySelectorAll("#mapSection, #omikujiSlot, #shindan, [aria-labelledby='noticeTitle']").forEach(el => {
     const h = el.querySelector("h2");
     h.innerHTML = `<span class="ink"><span>${h.innerHTML}</span></span>`;
+    if (el.id === "mapSection" && document.documentElement.hasAttribute("data-intro")) return;   // 地図は、オープニングの幕の中から現れる
     el.classList.add("rise-wait");
     io.observe(el);
   });
-}
-
-// 最初の画面の奥行き：なぞる・スクロールで、層をわずかにずらす（豪華・標準だけ。傾きセンサーは使わない）
-// 動かす必要があるときだけ計算し、落ち着いたら止まる
-function createDepth() {
-  const hero = document.getElementById("hero");
-  const layers = [ [".depth-far", 6, 16], [".depth-mid", 3, 8], [".depth-near", -5, -10] ]   // [層, なぞったとき, スクロールしたとき]（px）
-    .map(([sel, move, scroll]) => ({ el: hero.querySelector(sel), move, scroll }));
-  const now = { x: 0, y: 0, s: 0 }, to = { x: 0, y: 0, s: 0 };
-  let raf = 0;
-  const active = () => isMovingLevel() && !document.documentElement.hasAttribute("data-intro") && !isSheetOpen() && !hero.classList.contains("is-away");
-  function tick() {
-    raf = 0;
-    if (!active()) { rest(); return; }
-    let far = 0;
-    for (const k in now) { const d = to[k] - now[k]; now[k] += d * .16; far = Math.max(far, Math.abs(d)); }
-    layers.forEach(l => { l.el.style.transform = `translate3d(${(now.x * l.move).toFixed(2)}px,${(now.y * l.move * .6 + now.s * l.scroll).toFixed(2)}px,0)`; });
-    if (far > .004) raf = requestAnimationFrame(tick); else rest();
-  }
-  function rest() { cancelAnimationFrame(raf); raf = 0; layers.forEach(l => l.el.classList.remove("depth-on")); }
-  function wake() {
-    if (raf || !active()) return;
-    layers.forEach(l => l.el.classList.add("depth-on"));
-    raf = requestAnimationFrame(tick);
-  }
-  window.addEventListener("pointermove", e => {
-    if (!active() || (map3d.el && e.target === map3d.el)) return;                           // 3D牛を回している間は動かさない
-    to.x = e.clientX / window.innerWidth * 2 - 1; to.y = e.clientY / window.innerHeight * 2 - 1;
-    wake();
-  }, { passive: true });
-  const back = e => { if (e.pointerType !== "mouse") { to.x = to.y = 0; wake(); } };        // 指を離したら元の位置へ
-  window.addEventListener("pointerup", back, { passive: true });
-  window.addEventListener("pointercancel", back, { passive: true });
-  window.addEventListener("scroll", () => {
-    if (!active()) return;                                                                  // 見出しが見えていない間は何もしない
-    to.s = Math.min(window.scrollY / 320, 1);
-    wake();
-  }, { passive: true });
-  // 軽量・静止になったら、止めて元の位置に戻す
-  return { sync() { if (!isMovingLevel()) { rest(); now.x = now.y = now.s = to.x = to.y = to.s = 0; layers.forEach(l => { l.el.style.transform = ""; }); } } };
-}
-let depth = null;
-
-// 見出しの明るい影（濃さだけを動かす飾り）を重ね、画面の外では飾りの動きを止める
-function initIdleMotion() {
-  const h1 = document.querySelector("h1.lantern-glow"), glow = document.createElement("span");
-  glow.className = "lantern-pulse"; glow.setAttribute("aria-hidden", "true"); glow.textContent = h1.textContent;
-  h1.appendChild(glow);
-  if (!window.IntersectionObserver) return;
-  const io = new IntersectionObserver(list => list.forEach(e => e.target.classList.toggle("is-away", !e.isIntersecting)));
-  io.observe(document.getElementById("hero"));
 }
 
 // --- 起動 ---
@@ -2237,9 +2218,7 @@ document.addEventListener("DOMContentLoaded", () => {
   renderBar();
   renderShindan();
   initMap3D();
-  initIdleMotion();
   initRise();
-  depth = createDepth();
   initFx();
   // iPhoneで、地図の点を押している間の灯り（:active）を出すための空の受け口
   document.addEventListener("touchstart", () => {}, { passive: true });
