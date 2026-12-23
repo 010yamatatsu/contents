@@ -22,7 +22,7 @@
   if (NOINDEX) document.head.insertAdjacentHTML("beforeend", '<meta name="robots" content="noindex">');
 </script>
 <meta name="claude:search" content="焼肉ホルモン酒場のスマホ向け「謎肉」図鑑。黒板風のデザインで、3Dの牛の部位マップからツラミやミノなど8種類の部位を選び、正体や焼き方のカードを読める。おみくじと4問診断で今夜の一品も決められる。">
-<!-- 謎肉Stylebook v23（段階O：タイトルをオープニングに統合）。外部サイトからは何も読み込まない。
+<!-- 謎肉Stylebook v24（段階P：オープニングを、タイトル → 説明カード → はじめる に）。外部サイトからは何も読み込まない。
      同じ場所の images/ と horumon-map/ だけを、必要になったときに相対パスで読む -->
 <script>
   // 動きの段階を最初に決める（くわしくは下の「動きの段階」を参照）
@@ -225,107 +225,254 @@ h2.font-hand.text-lantern { text-shadow:0 -1.5px 1px rgba(var(--shade-rgb),.6), 
 }
 </style>
 <script>
-/* ===== オープニング（タイトルの見せ場）=====
-   ページの中身はそのまま下にあり、上に幕（#intro）を重ねるだけ。このスクリプトだけで開始も終了もする。
-   ★ふだんの段階を固定したいときは INTRO_DEFAULT を "rich" "standard" "light" "off" のどれかにする
-   ★時間を変えるときは、ここの TIME と、下のCSSの --i-* を一緒に直す（ミリ秒。total で必ず終わる。open=幕が上がり始めるとき） */
+/* ======================================================================
+   設定：オープニング ―― 説明カードの文言と、速さは、ここだけで直せる
+   ・時間の単位はミリ秒（1000 = 1秒）
+   ・文言を変えたら、手書き書体（見出し・番号・ボタン）に無い字は、端末の書体で出る
+   ・店名と「本日の謎肉」は、下の本文にある（★差し替え の印。#pageTitle と .intro-title の2か所）
+   ====================================================================== */
+var INTRO_CONFIG = {
+  text: {
+    catch: ["よく見るけど、正体不明。", "今夜はちょっと、冒険してみる？"],   // カードの見出し（キャッチコピー）。1つが1行
+    lead:  "気になる部位を見て、今夜の1皿を決めよう。",
+    steps: ["牛の部位マップで、気になる場所をタップ", "カードで、どんなお肉か見てみる", "診断か運試しで、今夜の1皿を決める"],   // 番号は自動
+    note:  "注文は、お店のモバイルオーダーから。",   // 文字だけ。リンクやボタンは付けない
+    start: "はじめる",
+    hint:  "タップで、はじめられます"               // カードの動きの途中だけ、画面の下に出す。"" で出さない
+  },
+  // タイトル：fire=炭火がつく / shop=店名を書き始める / name=「本日の謎肉」が出る / line=赤い線を引き始める（どれも開始からの時刻）
+  //          ～Dur=それぞれにかける時間 / hold=線を引き終えてから、カードが出るまで止める時間
+  title: {
+    rich:     { fire: 300, fireDur: 1500, shop: 1000, shopDur: 630, name: 1950, nameDur: 830, line: 2850, lineDur: 480, hold: 600 },
+    standard: { fire: 150, fireDur: 1100, shop: 600,  shopDur: 630, name: 1450, nameDur: 830, line: 2250, lineDur: 480, hold: 600 },
+    light:    { fire: 0,   fireDur: 0,    shop: 50,   shopDur: 250, name: 400,  nameDur: 250, line: 750,  lineDur: 250, hold: 200 }
+  },
+  // カード：up=下から現れる / first=最初のかたまりまで / fade=1かたまりが現れる / gap=かたまりの間 / step=手順どうしの間
+  card: {
+    normal: { up: 700, first: 450, fade: 650, gap: 400, step: 200 },   // 豪華・標準
+    light:  { up: 300, first: 200, fade: 300, gap: 150, step: 100 }    // 軽量
+  },
+  // 地図へ切り替わる（幕が上がる）時間
+  leave: { normal: 900, light: 400 },
+  // 同じタブで2回目以降の短縮版（カードなし）：open=幕が上がり始める / fade=幕が上がる時間
+  again: { normal: { open: 480, fade: 500 }, light: { open: 250, fade: 230 } }
+};
+
+/* ===== オープニング =====
+   流れ：タイトル（title）→ 説明カード（card）→ 全部出た（done）→「はじめる」で幕が上がる（leave）→ 終わり
+   ・カードから先へは、「はじめる」か、スキップ（ボタン・Escキー）でだけ進む。自動では進まない
+   ・カードの動きの途中でタップすると、残りがすぐ全部出る（そのタップでは進まない）
+   ・流れている間は、下のページを操作できないようにする（inert とスクロール止め）
+   ★ふだんの段階を固定したいときは INTRO_DEFAULT を "rich" "standard" "light" "off" のどれかにする */
 (function () {
   var INTRO_DEFAULT = "auto";
-  var TIME = {
-    full:  { rich: { total: 3400, open: 2720 }, standard: { total: 2600, open: 2050 }, light: { total: 1000, open: 750 } },
-    short: { rich: { total: 1000, open: 480 },  standard: { total: 1000, open: 480 },  light: { total: 500,  open: 250 } }   // 同じタブで2回目以降
-  };
-  var SEEN = "nazoniku-intro-seen";
-  var root = document.documentElement, timer = 0, off = null;
+  var C = INTRO_CONFIG, SEEN = "nazoniku-intro-seen";
+  var root = document.documentElement, $ = function (id) { return document.getElementById(id); };
+  var phase = "", level = "", short = false, timers = [], locked = [], eat = 0;
 
   function autoLevel() {
     if ((navigator.connection && navigator.connection.saveData) || navigator.deviceMemory <= 2) return "light";
     // 余裕があると分かる端末だけフル演出。分からない端末（iPhoneなど）は短め
     return navigator.deviceMemory >= 4 && navigator.hardwareConcurrency >= 8 ? "rich" : "standard";
   }
-  // 「見た」印（同じタブの間だけ残る）。使えない場合は、毎回フルで流す
+  // 「見た」印（同じタブの間だけ残る。「はじめる」かスキップで進んだときに付ける）。使えない場合は、毎回、初回の流れ
   function seen() { try { return sessionStorage.getItem(SEEN) === "1"; } catch (e) { return false; } }
   function markSeen() { try { sessionStorage.setItem(SEEN, "1"); } catch (e) {} }
 
+  function at(ms, fn) { timers.push(setTimeout(fn, ms)); }
+  function stopTimers() { timers.forEach(clearTimeout); timers = []; }
+  function pick(o) { return level === "light" ? o.light : o.normal; }
+  function vars(o) { for (var k in o) root.style.setProperty("--" + k, o[k] + "ms"); }
+  function chunks() { return [].slice.call(document.querySelectorAll("#introDialog .chunk")); }
+
+  // 設定の文言を入れる（全文を最初から入れておき、見た目だけを順に出す）
+  function fill() {
+    var t = C.text;
+    var lines = function (el) {
+      el.textContent = "";
+      t.catch.forEach(function (x) { var s = document.createElement("span"); s.textContent = x; el.appendChild(s); });
+    };
+    lines($("introCatch")); lines(document.querySelector(".intro-lead"));
+    $("introLead").textContent = t.lead;
+    $("introNote").textContent = t.note;
+    $("introStart").textContent = t.start;
+    $("introHint").textContent = t.hint;
+    var ol = $("introSteps"); ol.textContent = "";
+    t.steps.forEach(function (x, i) {
+      var li = document.createElement("li"), n = document.createElement("span"), p = document.createElement("span");
+      li.className = "chunk"; n.className = "num"; n.textContent = i + 1; p.textContent = x;
+      li.appendChild(n); li.appendChild(p); ol.appendChild(li);
+    });
+  }
+
+  // 下のページを操作できないようにする／元に戻す
+  function lock(on) {
+    if (on) {
+      [].forEach.call(document.body.children, function (el) {
+        if (/^(intro|introDialog)$/.test(el.id) || /^(SCRIPT|STYLE)$/.test(el.tagName) || el.hasAttribute("inert")) return;
+        el.setAttribute("inert", ""); locked.push(el);
+      });
+    } else { locked.forEach(function (el) { el.removeAttribute("inert"); }); locked = []; }
+  }
+
+  // タイトルを、カードの上（横向きでは横）の空いた場所の中央へ寄せる
+  function place() {
+    if (phase !== "card" && phase !== "done") return;
+    var card = $("introCard"), skip = $("introSkip"), lift = document.querySelector(".intro-lift");
+    var shop = document.querySelector(".intro-shop"), name = document.querySelector(".intro-name");
+    var W = $("introDialog").clientWidth, H = $("introDialog").clientHeight;
+    card.classList.toggle("is-scroll", card.scrollHeight > card.clientHeight + 1);
+    var top = shop.offsetTop, h = name.offsetTop + name.offsetHeight + 16 - top, w = Math.max(name.offsetWidth, shop.offsetWidth);
+    var y0 = skip.offsetTop + skip.offsetHeight, y1 = card.offsetTop - 10, x0 = 0;
+    if (card.offsetLeft + card.offsetWidth < W * .62) { x0 = card.offsetLeft + card.offsetWidth; y1 = H - 40; }   // 横向き
+    var k = Math.min(.84, (y1 - y0) / h, (W - x0 - 24) / w);
+    lift.style.transformOrigin = "50% " + (top + h / 2) + "px";
+    lift.style.transform = "translate(" + x0 / 2 + "px," + Math.round((y0 + y1) / 2 - top - h / 2) + "px) scale(" + Math.max(.22, k).toFixed(3) + ")";
+  }
+
+  // 説明カードを出す。上から順に、かたまりごとに
+  function toCard() {
+    if (phase !== "title" || short) return;
+    stopTimers();
+    phase = "card";
+    root.classList.add("intro-read");
+    place();
+    var T = pick(C.card), t = T.first, steps = 0;
+    chunks().forEach(function (el) {
+      var isStep = el.tagName === "LI";
+      if (isStep && steps++) t += T.step - T.gap;         // 手順どうしの間は短く
+      if (el.id === "introGo") at(t, done);
+      else at(t, function () { el.classList.add("on"); });
+      t += T.fade + T.gap;
+    });
+  }
+  // 全部出そろった（残りがあれば、すぐ出す）。「はじめる」を押せるようにして、フォーカスを移す
+  function done() {
+    if (phase === "title") toCard();
+    if (phase !== "card") return;
+    stopTimers();
+    phase = "done";
+    root.classList.add("intro-done");
+    chunks().forEach(function (el) { el.classList.add("on"); });
+    $("introStart").focus({ preventScroll: true });
+  }
+  function reveal() {
+    chunks().forEach(function (el) { if (el.getAnimations) el.getAnimations().forEach(function (a) { a.finish(); }); });   // 現れかけのものも、すぐ出す
+    $("introCard").classList.add("fast");
+    done();
+  }
+
+  // 幕が上がって、地図が現れる
+  function leave() {
+    if (phase === "leave") return;
+    stopTimers();
+    phase = "leave";
+    var ms = short ? pick(C.again).fade : pick(C.leave);
+    vars({ "i-fade": ms });
+    if (!short) toTop();
+    root.classList.add("intro-out");
+    window.intro.opaqueUntil = performance.now();
+    at(ms, end);
+  }
+  function toTop() { if (window.scrollY) window.scrollTo({ top: 0, behavior: "instant" }); }
+
   function end() {
-    if (!root.hasAttribute("data-intro")) return;
-    clearTimeout(timer);
-    if (off) off();
-    var skip = document.getElementById("introSkip");
+    if (!phase) return;
+    var full = !short, ready = root.classList.contains("intro-go"), skip = $("introSkip");
     var hadFocus = skip && document.activeElement === skip;
-    root.removeAttribute("data-intro");
-    root.removeAttribute("data-intro-short");
-    root.classList.remove("intro-go");
+    stopTimers();
+    phase = ""; short = false;
+    if (full && ready) { markSeen(); toTop(); }
+    root.removeAttribute("data-intro"); root.removeAttribute("data-intro-short");
+    root.classList.remove("intro-go", "intro-read", "intro-done", "intro-out");
+    ["i-fire", "i-fired", "i-shop", "i-shopd", "i-name", "i-named", "i-line", "i-lined", "i-fade", "c-up", "c-fade"]
+      .forEach(function (k) { root.style.removeProperty("--" + k); });
+    lock(false);
+    chunks().forEach(function (el) { el.classList.remove("on"); });
+    if ($("introCard")) { $("introCard").classList.remove("fast", "is-scroll"); $("introCard").scrollTop = 0; }
+    var lift = document.querySelector(".intro-lift"); if (lift) lift.style.transform = "";
     window.intro.opaqueUntil = 0;
     if (window.intro.onEnd) window.intro.onEnd();
-    if (hadFocus) {   // 消えるボタンにフォーカスがあったら、見出しへ移す
-      var h = document.querySelector("h1");
-      if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
-    }
+    var h = $("mapTitle");
+    if (h && ready && (full || hadFocus)) { h.tabIndex = -1; h.focus({ preventScroll: true }); }   // 地図の見出しへ
   }
 
-  function listen() {
-    var isSkip = function (e) { return e.target && e.target.id === "introSkip"; };
-    var y0 = window.scrollY;   // 遅れて届くスクロール通知では終わらせない（実際に動いたときだけ）
-    var list = [
-      ["click", end],            // どこをタップしても終了（下のボタンは反応しない）
-      ["keydown", end],          // キー操作が始まったら、幕を下ろしたままにしない
-      ["focusin", function (e) { if (!isSkip(e)) end(); }],
-      ["wheel", end], ["touchmove", end], ["scroll", function () { if (Math.abs(window.scrollY - y0) > 4) end(); }]
-    ];
-    list.forEach(function (x) { document.addEventListener(x[0], x[1], { capture: true, passive: true }); });
-    off = function () { list.forEach(function (x) { document.removeEventListener(x[0], x[1], { capture: true }); }); off = null; };
-  }
-
-  function play(level, short) {
-    end();
-    var time = TIME[short ? "short" : "full"][level];
-    if (!time || matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
-    root.setAttribute("data-intro", level);
+  function play(lv, again) {
+    if (phase) end();
+    if (!C.title[lv] || matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+    level = lv; short = !!again; phase = "title";
+    root.setAttribute("data-intro", lv);
     if (short) root.setAttribute("data-intro-short", "");
     window.intro.opaqueUntil = Infinity;
-    timer = setTimeout(end, time.total + 1500);       // 準備に手間取っても、ここで必ず終わる
-    setTimeout(function () { if (root.hasAttribute("data-intro") && !off) listen(); }, 30);
+    var T = C.title[lv], K = pick(C.card);
+    vars({ "i-fire": T.fire, "i-fired": T.fireDur, "i-shop": T.shop, "i-shopd": T.shopDur, "i-name": T.name, "i-named": T.nameDur,
+      "i-line": T.line, "i-lined": T.lineDur, "c-up": K.up, "c-fade": K.fade });
+    at(8000, end);                                    // ページの用意が終わらないときは、暗い画面のままにしない
     var go = function () {                            // ページの用意ができたら、演出と時計を同時に始める
-      if (!root.hasAttribute("data-intro")) return;
+      if (phase !== "title") return;
+      stopTimers();
+      fill(); lock(true);
       root.classList.add("intro-go");
-      window.intro.opaqueUntil = performance.now() + time.open;
-      clearTimeout(timer);
-      timer = setTimeout(end, time.total);
+      if (short) at(pick(C.again).open, leave);
+      else at(T.line + T.lineDur + T.hold, toCard);
     };
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go, { once: true });
     else requestAnimationFrame(go);
     return true;
   }
 
+  /* ---- 操作（流れている間だけ働く） ---- */
+  var on = function (type, fn) { document.addEventListener(type, function (e) { if (phase) fn(e); }, { capture: true, passive: false }); };
+  var stop = function (e) { e.preventDefault(); e.stopPropagation(); };
+  var inside = function (e, id) { return e.target && e.target.closest && e.target.closest("#" + id); };
+  on("pointerdown", function (e) {
+    eat = 0;
+    if (inside(e, "introSkip") || phase === "done") return;
+    eat = performance.now();                          // このタップでは、ボタンは反応しない
+    if (phase === "card") reveal();
+  });
+  on("mousedown", function (e) { if (eat) e.preventDefault(); });      // フォーカスも動かさない
+  on("click", function (e) {
+    var eaten = eat && performance.now() - eat < 1000; eat = 0;
+    if (inside(e, "introSkip")) { stop(e); end(); return; }
+    if (eaten) { stop(e); return; }
+    if (inside(e, "introStart")) { stop(e); if (phase === "done") leave(); else reveal(); }
+  });
+  on("keydown", function (e) {
+    eat = 0;
+    if (e.key === "Escape") { stop(e); end(); return; }
+    if ((e.key === "Enter" || e.key === " ") && phase === "card" && !inside(e, "introSkip")) { stop(e); reveal(); }
+  });
+  on("focusin", function (e) {
+    if (inside(e, "introStart") && (phase === "title" || phase === "card") && !short) reveal();   // 見えていないボタンに、止まらないように
+    else if (!inside(e, "introDialog") && $("introSkip")) $("introSkip").focus();                 // 下のページへは移さない
+  });
+  on("touchmove", function (e) { if (!inside(e, "introCard") || !$("introCard").classList.contains("is-scroll")) e.preventDefault(); });
+  on("wheel", function (e) { if (!inside(e, "introCard")) e.preventDefault(); });
+  window.addEventListener("resize", place);
+
   var want = new URLSearchParams(location.search).get("fx");
   var first = ["rich", "standard", "light", "still"].indexOf(want) >= 0 ? want
             : INTRO_DEFAULT === "auto" ? autoLevel() : INTRO_DEFAULT;
   window.intro = { play: play, end: end, played: false, opaqueUntil: 0 };   // played：この閲覧で流したか
-  if (!location.hash) {
-    window.intro.played = play(first, seen());
-    if (window.intro.played) markSeen();
-  }
+  if (!location.hash) window.intro.played = play(first, seen());
 })();
 </script>
 <style>
-/* ===== オープニング（タイトルの見せ場）=====
-   炭火がつく → 店名 → 見出しと提灯の光 → 赤い線 → ひと言 → タイトルが奥へ遠ざかり、地図が現れる
-   動かすのは transform と opacity（店名だけ、書くように見せるため clip-path） */
-#intro, #introSkip { display:none; }
+/* ===== オープニング =====
+   炭火がつく → 店名 → 見出しと提灯の光 → 赤い線 → タイトルが上へ寄り、説明カード →「はじめる」で奥へ遠ざかり、地図が現れる
+   時間（--i-* と --c-*）は、上の INTRO_CONFIG から入る。動かすのは transform と opacity（店名だけ clip-path） */
+#intro, #introDialog { display:none; }
+html[data-intro]:not(.intro-out) { overflow:hidden; }
 html[data-intro] #intro { display:block; position:fixed; inset:0; z-index:60; overflow:hidden; }
-html[data-intro] #introSkip {
-  display:block; position:fixed; z-index:62; right:16px; bottom:calc(16px + env(safe-area-inset-bottom, 0px));
+html[data-intro]:not(.intro-out) .ambient-glow, html[data-intro]:not(.intro-out) .ambient-glow::after { animation-play-state:paused; }   /* 幕の裏では休む */
+#introSkip {
+  position:absolute; z-index:2; right:12px; top:calc(12px + env(safe-area-inset-top, 0px));
   min-width:104px; min-height:48px; padding:0 20px; border-radius:999px;
   border:2px solid rgba(242,239,230,.7); background:rgba(12,16,14,.85); color:#F2EFE6; font-size:.875rem;
 }
-html[data-intro="rich"]     { --i-fire:.2s;  --i-rise:1s;   --i-shop:.65s; --i-title:1.1s; --i-line:1.7s;  --i-lead:1.95s; --i-out:2.72s; --i-fade:.66s; }
-html[data-intro="standard"] { --i-fire:.1s;  --i-rise:.75s; --i-shop:.4s;  --i-title:.75s; --i-line:1.25s; --i-lead:1.45s; --i-out:2.05s; --i-fade:.53s; }
-html[data-intro="light"]    { --i-shop:.02s; --i-title:.18s; --i-line:.18s; --i-lead:.36s; --i-out:.75s; --i-fade:.23s; }
-html[data-intro-short]      { --i-out:.48s; --i-fade:.5s; }
-html[data-intro="light"][data-intro-short] { --i-out:.25s; --i-fade:.23s; }
 
-.intro-curtain, .intro-glow, .intro-spark, .intro-title { position:absolute; inset:0; }
+.intro-curtain, .intro-glow, .intro-spark, .intro-lift, .intro-title { position:absolute; inset:0; }
 .intro-curtain { background:var(--hero-photo, none) center / cover #0c100e; }
 /* 炭火（色・強さ・ゆらぎは ambient と同じ変数） */
 .intro-glow {
@@ -360,7 +507,81 @@ html[data-intro="light"][data-intro-short] { --i-out:.25s; --i-fade:.23s; }
 .intro-lantern { position:absolute; inset:-70% -18%; background:radial-gradient(ellipse at 50% 54%, rgba(255,150,70,.42), rgba(224,64,43,.2) 38%, transparent 68%); }
 .intro-line { display:block; width:min(62vw, 270px); height:16px; margin-top:-2px; }
 .intro-line path { stroke-dasharray:400; }
-.intro-lead { margin-top:.9rem !important; color:#F2EFE6; font-size:1rem; line-height:1.75; }
+.intro-lift { transition:transform var(--c-up) cubic-bezier(.22,1,.36,1); }
+/* ひと言は、短縮版のタイトルにだけ出す（初回は、説明カードの見出しに出る） */
+.intro-lead { display:none; margin-top:.9rem !important; color:#F2EFE6; font-size:1rem; line-height:1.75; }
+html[data-intro-short] .intro-lead { display:block; }
+.intro-lead span, #introCatch span { display:block; }
+
+/* ---- 説明カード（全画面の #introDialog の中に、スキップ・カード・ヒント） ---- */
+html[data-intro] #introDialog {
+  display:flex; flex-direction:column; align-items:center; position:fixed; inset:0; z-index:62; box-sizing:border-box; overflow:hidden;
+  padding:calc(60px + clamp(62px, 13vh, 112px) + env(safe-area-inset-top, 0px)) 12px calc(42px + env(safe-area-inset-bottom, 0px));
+}
+#introCard {
+  position:relative; box-sizing:border-box; width:100%; max-width:22.5rem; max-height:100%; margin:auto 0; padding:16px 14px 14px; overflow:hidden;
+  color:#F2EFE6; text-align:center; border:2px solid rgba(242,239,230,.62); border-radius:7px 4px 8px 5px / 5px 8px 4px 7px;
+  background:
+    radial-gradient(ellipse 90% 60% at var(--light-x) 108%, rgba(var(--light-rgb), .16), transparent 72%),
+    linear-gradient(rgba(var(--shade-rgb), .3), transparent 46%), var(--tex-board) -60px -30px / 420px 560px, #23302A;
+  box-shadow:0 -10px 28px rgba(var(--shade-rgb), .55), 0 1px 0 var(--rim), 0 10px 34px -8px rgba(var(--glow-rgb), .5);
+  opacity:0; transform:translateY(36px);
+}
+#introCard.is-scroll { overflow-y:auto; overscroll-behavior:contain; }
+#introDialog p, #introDialog h2, #introDialog ol { margin:0; padding:0; }
+#introDialog :is(#introCatch, #introLead, #introSteps, #introNote) { word-break:keep-all; overflow-wrap:anywhere; line-break:strict; }   /* 読点で折り返す */
+#introCatch, #introSteps .num, #introStart { font-family:"Yusei Magic", sans-serif; font-weight:400; }
+#introCatch { font-size:max(1.0625rem, min(1.3rem, 5.3vw)); line-height:1.55; color:#F2EFE6; text-shadow:0 0 10px rgba(255,170,90,.4); }
+.intro-rule { display:block; width:9rem; max-width:60%; height:8px; margin:6px auto 0; overflow:visible; }
+.intro-rule path { fill:none; stroke:#F2C94C; stroke-width:1.6; stroke-linecap:round; vector-effect:non-scaling-stroke; }
+#introLead { margin-top:8px !important; font-size:.9375rem; line-height:1.55; }
+#introSteps { list-style:none; margin-top:12px !important; display:flex; flex-direction:column; gap:8px; text-align:left; }
+#introSteps li { display:flex; align-items:flex-start; gap:10px; font-size:.9375rem; line-height:1.5; }
+#introSteps li > span:last-child { flex:1; min-width:0; padding-top:.1rem; }
+#introSteps .num { flex:none; box-sizing:border-box; width:1.75rem; height:1.75rem; border:1.6px solid #F2C94C; border-radius:52% 48% 50% 50% / 48% 52% 48% 52%; color:#F2C94C; text-align:center; font-size:.9375rem; line-height:calc(1.75rem - 3px); }
+#introNote { margin-top:12px !important; font-size:.8125rem; line-height:1.5; }
+#introGo { margin-top:12px; }
+#introCard.is-scroll #introGo { position:sticky; bottom:-14px; margin:12px -14px -14px; padding:8px 14px 14px; background:linear-gradient(transparent, #23302A 12px); }
+#introStart {
+  display:block; width:100%; max-width:15rem; min-height:50px; margin:0 auto; padding:4px 20px; border-radius:999px;
+  border:2px solid #F2C94C; background:rgba(12,16,14,.4); color:#F2C94C; font-size:1.25rem; letter-spacing:.08em;
+}
+#introStart:active { background:#F2C94C; color:#23302A; }
+#introHint {
+  position:absolute; left:50%; bottom:calc(8px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%); white-space:nowrap;
+  padding:1px 14px !important; border-radius:999px; background:rgba(12,16,14,.86); color:#F2EFE6; font-size:.8125rem; line-height:1.7; opacity:0; pointer-events:none;
+}
+#introHint:empty { display:none; }
+html.intro-read:not(.intro-done) #introHint { opacity:1; transition:opacity .3s; }
+/* 現れ方：カードは下から。中は、かたまりごとに .on が付いて、ふわっと */
+html.intro-read #introCard { opacity:1; transform:none; transition:opacity var(--c-up) ease-out, transform var(--c-up) cubic-bezier(.22,1,.36,1); }
+.chunk { opacity:0; transform:translateY(8px); }
+.chunk.on { opacity:1; transform:none; transition:opacity var(--c-fade) ease-out, transform var(--c-fade) ease-out; }
+.chunk .intro-rule { transform:scaleX(0); }
+.chunk.on .intro-rule { transform:none; transition:transform .7s ease-out calc(var(--c-fade) * .8); }
+#introCard.fast .chunk.on, #introCard.fast .intro-rule { transition-duration:.18s; transition-delay:0s; }
+html[data-intro="light"] :is(.chunk, #introCard) { transform:none; }
+html[data-intro-short] :is(#introCard, #introHint) { display:none; }
+/* 背の低い画面：余白と文字を少し詰める */
+@media (max-height:620px) and (orientation:portrait) {
+  html[data-intro] #introDialog { padding-top:calc(60px + 56px + env(safe-area-inset-top, 0px)); padding-bottom:calc(32px + env(safe-area-inset-bottom, 0px)); }
+  #introHint { bottom:calc(4px + env(safe-area-inset-bottom, 0px)); }
+  #introCard { padding:10px 14px; }
+  #introLead, #introSteps li { font-size:.875rem; line-height:1.45; }
+  #introLead { margin-top:5px !important; }
+  #introSteps { margin-top:8px !important; gap:5px; }
+  #introNote { margin-top:7px !important; }
+  #introGo { margin-top:7px; }
+  #introCatch { line-height:1.45; } .intro-rule { margin-top:2px; }
+}
+/* 文字を大きくしている人：読点以外でも折り返す（はみ出し・読点の孤立を防ぐ） */
+@media (max-width:17em) { #introDialog :is(#introCatch, #introLead, #introSteps, #introNote) { word-break:normal; } }
+/* 横に長い画面：カードを左、タイトルを右に */
+@media (orientation:landscape) and (max-height:520px) {
+  html[data-intro] #introDialog { align-items:flex-start; padding:8px calc(44vw + env(safe-area-inset-right, 0px)) 8px calc(12px + env(safe-area-inset-left, 0px)); }
+  #introCard { max-width:none; padding-top:12px; }
+  #introHint { left:auto; right:16px; transform:none; }
+}
 
 /* ---- 動き ---- */
 @keyframes i-in    { from { opacity:0; } }
@@ -369,7 +590,6 @@ html[data-intro="light"][data-intro-short] { --i-out:.25s; --i-fade:.23s; }
 @keyframes i-write { from { clip-path:inset(-40% 100% -40% -10%); } to { clip-path:inset(-40% -10% -40% -10%); } }
 @keyframes i-name  { from { opacity:0; transform:scale(.93); } }
 @keyframes i-flare { 0% { opacity:0; transform:scale(.5); } 45% { opacity:1; transform:scale(1.08); } 100% { opacity:.72; transform:scale(1); } }
-@keyframes i-up    { from { opacity:0; transform:translateY(10px); } }
 @keyframes i-drift { from { transform:translateY(0); } to { transform:translateY(var(--drift)); } }
 @keyframes i-open  { to { opacity:0; } }
 @keyframes i-away  { 65% { opacity:0; } to { opacity:0; transform:scale(.74); } }
@@ -377,28 +597,28 @@ html[data-intro="light"][data-intro-short] { --i-out:.25s; --i-fade:.23s; }
 @keyframes i-map   { from { opacity:0; transform:scale(.88); } }
 /* 用意ができるまでは、暗い画面だけ */
 html[data-intro]:not([data-intro-short]):not(.intro-go) #intro :is(.intro-glow,.intro-spark,.intro-title,.depth) { opacity:0; }
-/* フル（豪華・標準） */
-html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .intro-spark { animation:i-pop var(--i-rise) ease-out var(--i-fire) both; }
-html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .intro-glow { animation:i-rise var(--i-rise) ease-out var(--i-fire) both, ember-breathe var(--glow-speed) ease-in-out calc(var(--i-fire) + var(--i-rise)) infinite; }
-html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .depth i { animation:i-in .7s ease-out var(--i-shop) both, i-drift 4s ease-out both; }
-html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .depth-far { --drift:-5px; } html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .depth-mid { --drift:-16px; } html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .depth-near { --drift:-54px; }
-html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .intro-shop { animation:i-write .42s steps(14) var(--i-shop) both; }
-html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .intro-name { animation:i-name .55s cubic-bezier(.22,1,.36,1) var(--i-title) both; }
-html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .intro-lantern { animation:i-flare .9s ease-out var(--i-title) both; }
-html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .intro-line path { stroke-dashoffset:400; animation:draw .32s ease-out var(--i-line) forwards; }
-html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .intro-lead { animation:i-up .4s ease-out var(--i-lead) both; }
-/* フル（軽量）：文字が順に出るだけ */
-html.intro-go[data-intro="light"]:not([data-intro-short]) .intro-shop { animation:i-in .16s linear var(--i-shop) both; }
-html.intro-go[data-intro="light"]:not([data-intro-short]) :is(.intro-name,.intro-line) { animation:i-in .16s linear var(--i-title) both; }
-html.intro-go[data-intro="light"]:not([data-intro-short]) .intro-lead { animation:i-in .16s linear var(--i-lead) both; }
-/* 幕が上がる（フル・短縮で共通）：タイトルは奥へ遠ざかり、手前の層は広がり、その中から地図が現れる */
-html.intro-go[data-intro] .intro-curtain { animation:i-open var(--i-fade) ease-in-out var(--i-out) both; }
-html.intro-go[data-intro="light"] .intro-title { animation:i-open calc(var(--i-fade) * .7) linear var(--i-out) both; }
-html.intro-go:is([data-intro="rich"],[data-intro="standard"]) .intro-title { animation:i-away calc(var(--i-fade) * .8) cubic-bezier(.5,0,.85,.5) var(--i-out) both; }
-html.intro-go:is([data-intro="rich"],[data-intro="standard"]) .depth { animation:i-near var(--i-fade) ease-in var(--i-out) both; }
-html.intro-go:is([data-intro="rich"],[data-intro="standard"]) .depth-far { --near:1.05; } html.intro-go:is([data-intro="rich"],[data-intro="standard"]) .depth-mid { --near:1.2; } html.intro-go:is([data-intro="rich"],[data-intro="standard"]) .depth-near { --near:1.7; }
-html.intro-go:is([data-intro="rich"],[data-intro="standard"]) #mapSection { transform-origin:50% 40vh; animation:i-map var(--i-fade) cubic-bezier(.22,1,.36,1) var(--i-out) both; }
-html.intro-go:is([data-intro="rich"],[data-intro="standard"]) #pageTitle { animation:i-in var(--i-fade) ease-out var(--i-out) both; }
+/* タイトル（豪華・標準） */
+html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .intro-spark { animation:i-pop var(--i-fired) ease-out var(--i-fire) both; }
+html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .intro-glow { animation:i-rise var(--i-fired) ease-out var(--i-fire) both, ember-breathe var(--glow-speed) ease-in-out calc(var(--i-fire) + var(--i-fired)) infinite; }
+html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .depth i { animation:i-in 1s ease-out var(--i-shop) both, i-drift 7s ease-out both; }
+html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .depth-far { --drift:-5px; } html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .depth-mid { --drift:-16px; } html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .depth-near { --drift:-34px; }
+html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .intro-shop { animation:i-write var(--i-shopd) steps(14) var(--i-shop) both; }
+html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .intro-name { animation:i-name var(--i-named) cubic-bezier(.22,1,.36,1) var(--i-name) both; }
+html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .intro-lantern { animation:i-flare calc(var(--i-named) * 1.6) ease-out var(--i-name) both; }
+html.intro-go:is([data-intro="rich"],[data-intro="standard"]):not([data-intro-short]) .intro-line path { stroke-dashoffset:400; animation:draw var(--i-lined) ease-out var(--i-line) forwards; }
+/* タイトル（軽量）：文字が順に出るだけ */
+html.intro-go[data-intro="light"]:not([data-intro-short]) .intro-shop { animation:i-in var(--i-shopd) linear var(--i-shop) both; }
+html.intro-go[data-intro="light"]:not([data-intro-short]) .intro-name { animation:i-in var(--i-named) linear var(--i-name) both; }
+html.intro-go[data-intro="light"]:not([data-intro-short]) .intro-line { animation:i-in var(--i-lined) linear var(--i-line) both; }
+/* 幕が上がる（初回・短縮で共通）：タイトルとカードは奥へ遠ざかり、手前の層は広がり、その中から地図が現れる */
+html.intro-out .intro-curtain { animation:i-open var(--i-fade) ease-in-out both; }
+html.intro-out #introSkip { animation:i-open calc(var(--i-fade) * .4) linear both; }
+html.intro-out[data-intro="light"] :is(.intro-title, #introCard) { animation:i-open calc(var(--i-fade) * .7) linear both; }
+html.intro-out:is([data-intro="rich"],[data-intro="standard"]) :is(.intro-title, #introCard) { animation:i-away calc(var(--i-fade) * .8) cubic-bezier(.5,0,.85,.5) both; }
+html.intro-out:is([data-intro="rich"],[data-intro="standard"]) .depth { animation:i-near var(--i-fade) ease-in both; }
+html.intro-out:is([data-intro="rich"],[data-intro="standard"]) .depth-far { --near:1.05; } html.intro-out:is([data-intro="rich"],[data-intro="standard"]) .depth-mid { --near:1.2; } html.intro-out:is([data-intro="rich"],[data-intro="standard"]) .depth-near { --near:1.7; }
+html.intro-out:is([data-intro="rich"],[data-intro="standard"]) #mapSection { transform-origin:50% 40vh; animation:i-map var(--i-fade) cubic-bezier(.22,1,.36,1) both; }
+html.intro-out:is([data-intro="rich"],[data-intro="standard"]) #pageTitle { animation:i-in var(--i-fade) ease-out both; }
 
 /* 本文の先頭の、枠なしの小さな1行（ページの h1） */
 #pageTitle {
@@ -407,7 +627,7 @@ html.intro-go:is([data-intro="rich"],[data-intro="standard"]) #pageTitle { anima
 }
 #pageTitle span { display:inline-block; }
 #mapSection { margin-top:.5rem; }
-#pageTitle:focus { outline-offset:0; }
+#mapTitle:focus { outline:none; }   /* オープニングのあとの読み上げ位置。押す部品ではないので、枠は出さない */
 </style>
 <style>
 /* ===== 段階D：おみくじの3D札 =====
@@ -654,21 +874,35 @@ button:not(.map-part):not(:disabled):active { box-shadow:0 0 0 2px rgba(var(--li
 </style>
 </head>
 <body class="font-body text-chalk">
-<!-- オープニング演出の幕（タイトルの見せ場。見た目だけで、読み上げの対象外） -->
+<!-- オープニングの幕とタイトル（見た目だけで、読み上げの対象外） -->
 <div id="intro" aria-hidden="true">
   <div class="intro-curtain">
     <div class="intro-glow"></div><div class="intro-spark"></div>
     <div class="depth depth-far"><i></i></div><div class="depth depth-mid"><i></i></div><div class="depth depth-near"><i></i></div>
   </div>
-  <!-- ★差し替え：店名・見出し・ひと言（店名と見出しは、下の h1 も同じに直す） -->
-  <div class="intro-title">
+  <!-- ★差し替え：店名・見出し（下の h1 も同じに直す）。ひと言とカードの文言は、head の INTRO_CONFIG -->
+  <div class="intro-lift"><div class="intro-title">
     <p class="intro-shop font-hand">焼肉ホルモン酒場 こてつ本店</p>
     <div class="intro-name font-hand"><span class="intro-lantern"></span><b>本日の謎肉</b></div>
     <svg class="intro-line" viewBox="0 0 220 14" preserveAspectRatio="none"><path d="M4 9 C60 2, 120 14, 216 5" stroke="#E0402B" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
-    <p class="intro-lead">よく見るけど、正体不明。<br>今夜はちょっと、冒険してみる？</p>
-  </div>
+    <p class="intro-lead"></p>
+  </div></div>
 </div>
-<button type="button" id="introSkip" aria-label="オープニング演出をスキップ">スキップ ≫</button>
+<!-- 説明カード（文言は head の INTRO_CONFIG から入る） -->
+<div id="introDialog" role="dialog" aria-modal="true" aria-labelledby="introCatch">
+  <button type="button" id="introSkip" aria-label="オープニング演出をスキップ">スキップ ≫</button>
+  <div id="introCard">
+    <div class="chunk">
+      <h2 id="introCatch"></h2>
+      <svg class="intro-rule" viewBox="0 0 144 8" preserveAspectRatio="none" aria-hidden="true"><path d="M2 5 C40 2, 92 7, 142 3"/></svg>
+    </div>
+    <p id="introLead" class="chunk"></p>
+    <ol id="introSteps" role="list"></ol>
+    <p id="introNote" class="chunk"></p>
+    <div id="introGo" class="chunk"><button type="button" id="introStart"></button></div>
+  </div>
+  <p id="introHint" aria-hidden="true"></p>
+</div>
 <!-- 炭火の灯り（光・粒・フィルム粒子。見た目だけで操作には関わらない） -->
 <div class="ambient ambient-glow" aria-hidden="true"></div>
 <div class="ambient ambient-vignette" aria-hidden="true"></div>
