@@ -22,7 +22,7 @@
   if (NOINDEX) document.head.insertAdjacentHTML("beforeend", '<meta name="robots" content="noindex">');
 </script>
 <meta name="claude:search" content="焼肉ホルモン酒場のスマホ向け「謎肉」図鑑。黒板風のデザインで、3Dの牛の部位マップからツラミやミノなど8種類の部位を選び、正体や焼き方のカードを読める。おみくじと4問診断で今夜の一品も決められる。">
-<!-- 謎肉Stylebook v31（段階S3：部位マップの窓と木枠を小さく）。外部サイトからは何も読み込まない。
+<!-- 謎肉Stylebook v32（段階T：筒・ふる動き・おみくじ紙の作り込み）。外部サイトからは何も読み込まない。
      同じ場所の images/ と horumon-map/ だけを、必要になったときに相対パスで読む -->
 <script>
   // 動きの段階を最初に決める（くわしくは下の「動きの段階」を参照）
@@ -265,22 +265,34 @@ var UNDAMESHI = {
     sayReversal: "逆転しました。運勢は、{運勢}",
     sayFlip: "{前置き}、{部位}。{注文名}"
   },
-  // 演出の時間：shake=筒をふる / fly=札が飛び出して、運勢の札に広がる / sink=前の札が沈む / stand=筒がまた立つ / flip=めくる / wait=逆転の前の間 / crack=ひび / charge=ため / burst=砕けて新しい札が決まる
-  time: { shake: 850, fly: 800, sink: 420, stand: 700, flip: 1200, wait: 500, crack: 300, charge: 900, burst: 900 },
-  timeLight: { shake: 300, fly: 450, flip: 400, swap: 500 },     // 軽量（3Dなし）
-  rate: { standard: .75, again: .6, rare: 1.5 },      // 時間にかける倍率：標準 / もう一度（沈む・筒が立つ・めくる・逆転） / レアの札が飛んでくる時間
-  shakes: { rich: 4, standard: 3 },                   // 筒をふる回数
+  // 演出の時間
+  //   ふる：crouch=構え / （ふりは下の swing） / hold=ため / finish=最後のひと振り
+  //   紙　：fly=筒から飛び出して正面へ / untie=紐がほどける / spread=紙が広がる / write=運勢が書かれる / seal=朱印
+  //   めくる：flip　　逆転：wait=前の間 / crack=ひび / charge=ため / burst=砕けて新しい札が決まる
+  //   もう一度：back=表に返る / roll=巻かれる / sink=沈む / stand=筒がまた立つ
+  time: { crouch: 150, hold: 250, finish: 150, fly: 900, untie: 400, spread: 1000, write: 700, seal: 220,
+          flip: 1200, wait: 500, crack: 300, charge: 900, burst: 900, back: 300, roll: 420, sink: 300, stand: 700 },
+  timeLight: { shake: 300, fly: 450, write: 300, flip: 400, swap: 500 },     // 軽量（3Dなし）
+  // ふり：deg=1回ごとの振れ角（左右交互） / ms=1回ごとの時間（だんだん速く） / last=最後のひと振りの角度
+  swing: {
+    rich:     { deg: [6, 10, 14, 16], ms: [480, 430, 380, 360], last: 24 },
+    standard: { deg: [5, 9, 12],      ms: [480, 420, 380],      last: 18 }
+  },
+  sway: { move: 2, turn: .35 },                       // ふるときの画面の揺れ：いちばん強いときの、ずれ（px）と回転（度）
+  // なぞってふる：need=なぞった横の合計がこれに届くと仕上げへ（px） / follow=1pxあたりの傾き / max=傾きの上限（度）
+  rub: { need: 720, follow: .16, max: 17 },
+  rate: { standard: .75, again: .6, rare: 1.5 },      // 時間にかける倍率：標準 / もう一度（巻かれて沈む・筒が立つ・めくる・逆転） / レアの札が飛んでくる時間
   parts: { first: 60, gap: 170, fade: 380 },          // 2面目の中身：最初までの間 / かたまりの間 / 1つが現れる時間
   // カメラ：yaw=めくるときの回り込み / pull=逆転で引く距離。標準では half 倍
   //          tube=筒を見上げているときの、角度・距離・低さ
   camera: { tube: { tilt: 11, back: -70, down: 20 }, yaw: 7, pull: -170, half: .5 },
   follow: 8,                                          // めくれた札が、指についてくる最大の角度（豪華だけ）
   shards: { rich: 10, standard: 6 },                  // 砕ける破片の数（上限10）
-  sparks: { rich: 16, standard: 8 },                  // 火の粉を1回に散らす数
+  sparks: { rich: 16, standard: 8 },                  // 火の粉を1回に散らす数（画面全体で48個まで）
   grains: { rich: 36, standard: 20 },                 // レアのときの黄チョークの粒（上限48）
   // 逆転：運勢の表の、最後の行（いちばん低い運勢）が出たときだけ、この確率で、先頭の行（いちばん良い運勢）に変わる
   reversalRate: .25,
-  haptic: { on: true, shake: 15, flip: 20, shatter: 30 }         // 触覚（使えない端末では何もしない）
+  haptic: { on: true, shake: 15, finish: 30, seal: 20, flip: 20, shatter: 30 }         // 触覚（使えない端末では何もしない）
 };
 
 /* ======================================================================
@@ -932,7 +944,9 @@ button:not(.map-part):not(:disabled):active { box-shadow:0 0 0 2px rgba(var(--li
 /* ===== 段階M1：運試しの舞台 =====
    面の重なり（奥から）：①炭の壁 ②赤く熱された網 ③足元の灯り ④ぼけた札の列（豪華だけ） ⑤札（または、おみくじ筒）。その手前に、平らな暗がりと一閃
    カメラは .omk-cam の transform。動かすのは transform と opacity だけ。時間・角度は head の UNDAMESHI */
-:root { --font-reveal:"Yusei Magic", sans-serif; }   /* 運勢・部位名・前置きの書体（ここだけで差し替え） */
+/* 運勢・部位名・前置きの筆文字（使う53字だけのファイル）。無い間は、見出しの書体で出る */
+@font-face { font-family:"YujiBokuReveal"; font-weight:400; font-display:swap; src:url("./fonts/yuji-boku-reveal.woff2") format("woff2"); }
+:root { --font-head:"Yusei Magic", sans-serif; --font-reveal:"YujiBokuReveal", "Yusei Magic", serif; }   /* --font-reveal は、53字に入っている文字だけに使う */
 #playBody.is-stage { overflow:visible; position:relative; z-index:1; }
 .play-head, .play-foot { position:relative; z-index:2; }
 #playBody.is-stage #playOmikuji { position:absolute; inset:0; max-width:none; padding:0; }
@@ -944,7 +958,7 @@ button:not(.map-part):not(:disabled):active { box-shadow:0 0 0 2px rgba(var(--li
 .omk-stage:not(.is-flat) { perspective:1000px; perspective-origin:50% 46%; }
 .omk-cam, .omk-card, .omk-sway, .omk-tilt, .omk-turn { position:absolute; inset:0; }
 .omk-stage:not(.is-flat) :is(.omk-cam, .omk-card, .omk-sway, .omk-tilt, .omk-turn) { -webkit-transform-style:preserve-3d; transform-style:preserve-3d; }
-.omk-stage.is-moving :is(.omk-cam, .omk-card, .omk-turn, .omk-tube) { will-change:transform; }
+.omk-stage.is-moving :is(.omk-cam, .omk-card, .omk-turn, .omk-can, .omk-shade, .omk-sheet, .omk-sheet-in, .omk-roll) { will-change:transform; }
 .omk-wall, .omk-net, .omk-floor, .omk-row { position:absolute; pointer-events:none; }
 /* ① 炭の壁：赤いひび割れ（止まった絵） */
 .omk-wall { inset:-34% -12% -12%; background:radial-gradient(ellipse 40% 30% at 50% 56%, #5a2314, #1d1613 58%, #0e100f 100%); transform:translateZ(-900px) scale(2.15); }   /* 小さく描いて、広げて使う（絵のメモリを1/4にする） */
@@ -974,21 +988,48 @@ button:not(.map-part):not(:disabled):active { box-shadow:0 0 0 2px rgba(var(--li
 .omk-back { transform:rotateY(180deg); }
 .is-flat .omk-back { transform:none; visibility:hidden; }
 .omk-turn.is-back .omk-front { display:none; }
+.omk-turn:is(.is-back, .is-half) .omk-rim { left:-3px; width:calc(100% + 6px); border-radius:12px; }
+/* 裏面：縁だけを、紙の札とそろえる（朱の二重線。大吉は金） */
+.omk-back .reveal::after { border:5px double var(--line); }
 .omk-turn.is-back .omk-back { transform:none; visibility:visible; }
-.omk-rim { position:absolute; inset:-3px; border-radius:12px; border:2px solid rgb(var(--edge)); box-shadow:0 0 20px 3px rgba(var(--edge), .75); opacity:.55; pointer-events:none; }
+.omk-rim { position:absolute; top:-3px; bottom:-3px; left:calc(50% - var(--pw, 100%) / 2 - 3px); right:auto; width:calc(var(--pw, 100%) + 6px); box-sizing:border-box; border-radius:4px; border:2px solid rgb(var(--edge)); box-shadow:0 0 20px 3px rgba(var(--edge), .75); opacity:.55; pointer-events:none; }
 .omk-stage:not(.is-flat) .omk-rim { transform:translateZ(-1px); }
 .omk-stage.is-gold .omk-rim { opacity:.95; }
-.omk-front {
-  display:flex; flex-direction:column; align-items:center; padding:18px 14px 14px; box-sizing:border-box; color:#23302A; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none;
-  background:radial-gradient(ellipse at 50% 108%, rgba(255,150,60,.36), transparent 62%), var(--tex-paper) #F2EFE6;
-}
-.omk-front::before { content:""; position:absolute; inset:8px; border:2px solid rgba(224,64,43,.6); border-radius:5px; pointer-events:none; }
-.omk-front:focus-visible { outline:3px solid #F2C94C; outline-offset:-3px; }
-.omk-cap { font-family:var(--font-reveal); font-size:min(1.25rem, 6vw); letter-spacing:.3em; text-indent:.3em; }
-.omk-fortune { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; font:400 min(8.5rem, 36vw, calc((100vh - 290px) / 2.4))/1.04 var(--font-reveal); -webkit-writing-mode:vertical-rl; writing-mode:vertical-rl; color:#D2331E; }
-.omk-hint { font-size:min(.9375rem, 4.4vw); font-weight:700; line-height:1.5; opacity:0; }
+/* 表：おみくじの紙。--pw/--ph は紙の幅と高さ、--fs は運勢の文字の大きさ（omkFit が入れる） */
+.omk-turn { --line:#C23420; --washi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' fill='none' stroke-linecap='round'%3E%3Cpath d='M71 33Q69 28 65 24' stroke='%23fffaf0' stroke-width='1' opacity='0.27'/%3E%3Cpath d='M112 8Q110 17 102 13' stroke='%23fffaf0' stroke-width='0.5' opacity='0.54'/%3E%3Cpath d='M27 49Q17 36 4 26' stroke='%23fffaf0' stroke-width='0.5' opacity='0.59'/%3E%3Cpath d='M10 189Q15 197 7 201' stroke='%23fffaf0' stroke-width='1' opacity='0.54'/%3E%3Cpath d='M40 128Q35 120 28 114' stroke='%23a8906a' stroke-width='1' opacity='0.27'/%3E%3Cpath d='M45 150Q37 152 30 157' stroke='%23fffaf0' stroke-width='0.7' opacity='0.35'/%3E%3Cpath d='M175 154Q175 165 176 177' stroke='%23fffaf0' stroke-width='1' opacity='0.41'/%3E%3Cpath d='M134 16Q127 18 121 15' stroke='%23fffaf0' stroke-width='0.7' opacity='0.26'/%3E%3Cpath d='M147 168Q132 164 119 155' stroke='%23c4ad84' stroke-width='0.7' opacity='0.46'/%3E%3Cpath d='M128 100Q136 86 145 73' stroke='%23c4ad84' stroke-width='0.5' opacity='0.27'/%3E%3Cpath d='M154 142Q169 138 184 141' stroke='%23fffaf0' stroke-width='1' opacity='0.37'/%3E%3Cpath d='M207 78Q195 75 191 65' stroke='%23fffaf0' stroke-width='0.5' opacity='0.51'/%3E%3Cpath d='M88 202Q81 204 74 202' stroke='%23fffaf0' stroke-width='0.5' opacity='0.54'/%3E%3Cpath d='M190 61Q179 60 175 70' stroke='%23a8906a' stroke-width='0.5' opacity='0.28'/%3E%3Cpath d='M33 145Q49 140 63 147' stroke='%23fffaf0' stroke-width='0.5' opacity='0.30'/%3E%3Cpath d='M118 134Q109 137 113 145' stroke='%23c4ad84' stroke-width='1' opacity='0.49'/%3E%3Cpath d='M12 198Q20 184 18 168' stroke='%23fffaf0' stroke-width='0.7' opacity='0.39'/%3E%3Cpath d='M23 140Q30 137 33 144' stroke='%23a8906a' stroke-width='0.5' opacity='0.37'/%3E%3Cpath d='M12 0Q17 3 18 9' stroke='%23a8906a' stroke-width='0.5' opacity='0.56'/%3E%3Cpath d='M135 33Q137 42 135 50' stroke='%23a8906a' stroke-width='0.5' opacity='0.55'/%3E%3Cpath d='M218 103Q214 110 207 104' stroke='%23fffaf0' stroke-width='1' opacity='0.34'/%3E%3Cpath d='M182 36Q198 38 215 40' stroke='%23a8906a' stroke-width='1' opacity='0.44'/%3E%3Cpath d='M6 116Q22 118 36 112' stroke='%23fffaf0' stroke-width='1' opacity='0.38'/%3E%3Cpath d='M37 170Q22 170 9 164' stroke='%23a8906a' stroke-width='1' opacity='0.53'/%3E%3Cpath d='M217 188Q226 175 227 160' stroke='%23a8906a' stroke-width='0.5' opacity='0.43'/%3E%3Cpath d='M78 6Q87 4 94 9' stroke='%23c4ad84' stroke-width='1' opacity='0.58'/%3E%3Cpath d='M98 206Q115 202 131 204' stroke='%23a8906a' stroke-width='0.5' opacity='0.33'/%3E%3Cpath d='M43 45Q36 30 21 23' stroke='%23fffaf0' stroke-width='1' opacity='0.37'/%3E%3Cpath d='M141 184Q146 193 155 196' stroke='%23a8906a' stroke-width='0.7' opacity='0.56'/%3E%3Cpath d='M95 140Q107 152 123 157' stroke='%23fffaf0' stroke-width='0.7' opacity='0.51'/%3E%3Cpath d='M19 35Q24 36 28 34' stroke='%23fffaf0' stroke-width='1' opacity='0.30'/%3E%3Cpath d='M182 216Q178 208 172 201' stroke='%23a8906a' stroke-width='0.5' opacity='0.25'/%3E%3Cpath d='M214 143Q197 141 182 138' stroke='%23a8906a' stroke-width='0.5' opacity='0.26'/%3E%3Cpath d='M47 110Q48 102 48 93' stroke='%23a8906a' stroke-width='0.5' opacity='0.57'/%3E%3Cpath d='M78 101Q63 94 50 85' stroke='%23c4ad84' stroke-width='0.5' opacity='0.44'/%3E%3Cpath d='M115 4Q112 15 103 9' stroke='%23a8906a' stroke-width='0.5' opacity='0.30'/%3E%3Cpath d='M136 26Q148 32 160 36' stroke='%23fffaf0' stroke-width='0.5' opacity='0.56'/%3E%3Cpath d='M13 42Q18 43 24 45' stroke='%23a8906a' stroke-width='0.5' opacity='0.41'/%3E%3Cpath d='M135 111Q122 111 109 109' stroke='%23c4ad84' stroke-width='0.7' opacity='0.43'/%3E%3Cpath d='M54 115Q71 109 77 92' stroke='%23a8906a' stroke-width='0.7' opacity='0.30'/%3E%3Cpath d='M27 97Q37 94 40 104' stroke='%23c4ad84' stroke-width='0.7' opacity='0.52'/%3E%3Cpath d='M197 34Q188 23 192 9' stroke='%23a8906a' stroke-width='0.7' opacity='0.33'/%3E%3Cpath d='M210 88Q192 83 176 90' stroke='%23a8906a' stroke-width='1' opacity='0.40'/%3E%3Cpath d='M113 75Q113 84 119 91' stroke='%23a8906a' stroke-width='0.7' opacity='0.44'/%3E%3Cpath d='M97 4Q91 15 85 25' stroke='%23a8906a' stroke-width='0.5' opacity='0.59'/%3E%3Cpath d='M173 214Q185 212 186 223' stroke='%23a8906a' stroke-width='0.7' opacity='0.51'/%3E%3Ccircle cx='180' cy='187' r='0.8' fill='%238d6f45' opacity='.35'/%3E%3Ccircle cx='208' cy='89' r='0.7' fill='%238d6f45' opacity='.35'/%3E%3Ccircle cx='113' cy='109' r='0.6' fill='%238d6f45' opacity='.35'/%3E%3Ccircle cx='61' cy='176' r='0.5' fill='%238d6f45' opacity='.35'/%3E%3Ccircle cx='197' cy='59' r='0.4' fill='%238d6f45' opacity='.35'/%3E%3Ccircle cx='19' cy='57' r='0.8' fill='%238d6f45' opacity='.35'/%3E%3Ccircle cx='49' cy='58' r='0.5' fill='%238d6f45' opacity='.35'/%3E%3Ccircle cx='3' cy='219' r='0.7' fill='%238d6f45' opacity='.35'/%3E%3Ccircle cx='201' cy='137' r='0.4' fill='%238d6f45' opacity='.35'/%3E%3Ccircle cx='156' cy='206' r='1.0' fill='%238d6f45' opacity='.35'/%3E%3Ccircle cx='58' cy='40' r='1.0' fill='%238d6f45' opacity='.35'/%3E%3Ccircle cx='138' cy='117' r='0.5' fill='%238d6f45' opacity='.35'/%3E%3Ccircle cx='98' cy='148' r='0.6' fill='%238d6f45' opacity='.35'/%3E%3Ccircle cx='177' cy='219' r='0.4' fill='%238d6f45' opacity='.35'/%3E%3Ccircle cx='4' cy='111' r='1.0' fill='%238d6f45' opacity='.35'/%3E%3Ccircle cx='113' cy='54' r='0.7' fill='%238d6f45' opacity='.35'/%3E%3C/svg%3E"); --wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14' viewBox='0 0 28 14' fill='none' stroke='%23000' stroke-width='1.3'%3E%3Cpath d='M1 14a13 13 0 0 1 26 0M5.500 14a8.500 8.500 0 0 1 17 0M10 14a4 4 0 0 1 8 0M-13 7a13 13 0 0 1 14 7M29 7'/%3E%3Cpath d='M-13 7a13 13 0 0 1 26 0M-8.500 7a8.500 8.500 0 0 1 17 0M-4 7a4 4 0 0 1 8 0M15 7a13 13 0 0 1 26 0M19.500 7a8.500 8.500 0 0 1 17 0M24 7a4 4 0 0 1 8 0' opacity='.6'/%3E%3C/svg%3E"); }
+.is-best .omk-turn { --line:#F2C94C; }
+.omk-front { left:calc(50% - var(--pw, 100%) / 2 - 10px); right:auto; top:-12px; bottom:-12px; width:calc(var(--pw, 100%) + 20px); overflow:visible; border-radius:0; color:#1b1410; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; }
+.omk-front:focus-visible { outline:3px solid #F2C94C; outline-offset:-1px; }
+.omk-sheet { position:absolute; inset:12px 10px; overflow:hidden; } .omk-sheet-in { position:absolute; inset:0; overflow:hidden; }
+/* 和紙：生成り＋繊維の模様＋右から当たる提灯の光。どれも止まった絵 */
+.omk-sheet-in { background:linear-gradient(90deg, rgba(70,46,20,.20), transparent 26%, transparent 62%, rgba(255,186,104,.30)), radial-gradient(ellipse 80% 50% at 100% 42%, rgba(255,214,150,.38), transparent 70%), var(--washi), #EDE2C8; }
+/* 上下の帯：朱の二重線と青海波 */
+.omk-band { position:absolute; left:0; right:0; height:26px; border:solid var(--line); border-width:1.5px 0 4px; box-sizing:border-box; }
+.omk-band::before { content:""; position:absolute; inset:2px 0; background:var(--line); opacity:.85; -webkit-mask:var(--wave) 50% 0 / 28px 14px; mask:var(--wave) 50% 0 / 28px 14px; }
+.omk-band.is-top { top:12px; } .omk-band.is-bottom { bottom:12px; border-width:4px 0 1.5px; }
+.omk-cap { position:absolute; right:14px; top:50px; font:400 min(1.375rem, 6vw)/1.1 var(--font-reveal); -webkit-writing-mode:vertical-rl; writing-mode:vertical-rl; letter-spacing:.12em; }
+/* 運勢：上から下へ、斜めの縁でぬぐうように現れる（外枠を下げながら、中身を同じだけ上げる） */
+.omk-ink { position:absolute; inset:46px 0 74px; overflow:hidden; }
+.omk-ink-in { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
+.omk-fortune { font:400 var(--fs, 7rem)/1.02 var(--font-reveal); -webkit-writing-mode:vertical-rl; writing-mode:vertical-rl; text-shadow:0 0 1px rgba(27,20,16,.7), 1.5px 2px 0 rgba(27,20,16,.13), -2px 1px 4px rgba(27,20,16,.16); }
+.is-best .omk-fortune { text-shadow:0 0 1px rgba(27,20,16,.7), 0 0 22px rgba(242,201,76,.75), 0 0 46px rgba(242,190,60,.4); }
+.omk-seal { position:absolute; left:14px; bottom:50px; width:2.5em; height:2.5em; box-sizing:border-box; display:flex; align-items:center; justify-content:center; border-radius:4px 6px 3px 5px; background:#C0321D; box-shadow:inset 0 0 0 1.5px #C0321D, inset 0 0 0 3px rgba(244,232,208,.85); color:#F6EBD2; font:400 min(1.0625rem, 4.8vw)/1.05 var(--font-reveal); -webkit-writing-mode:vertical-rl; writing-mode:vertical-rl; transform:rotate(-4deg); }
+.omk-hint { position:absolute; left:0; right:0; width:max-content; margin:0 auto; bottom:46px; font-size:min(.9375rem, 4.4vw); font-weight:700; line-height:1.5; opacity:0; }
 .is-front .omk-hint { opacity:1; transition:opacity .3s; }
-.omk-tag { position:absolute; z-index:1; left:50%; top:-10px; padding:2px 16px; border-radius:999px; background:#F2C94C; color:#23302A; font:400 min(1.25rem, 6vw)/1.4 var(--font-reveal); white-space:nowrap; transform:translateX(-50%) rotate(-3deg); pointer-events:none; }
+/* ロール（紙の両端の、巻いた部分）：円柱の陰影は止まった絵 */
+.omk-roll { position:absolute; left:3px; right:3px; height:18px; border-radius:5px / 9px; background:linear-gradient(90deg, rgba(60,36,14,.6), transparent 9px, transparent calc(100% - 9px), rgba(60,36,14,.6)), linear-gradient(#8f7a56, #F8EFD9 34%, #E3D3AF 58%, #7a6340 96%); box-shadow:0 3px 7px rgba(0,0,0,.35); }
+.omk-roll.is-top { top:3px; } .omk-roll.is-bottom { bottom:3px; }
+.omk-cord { position:absolute; left:50%; top:-22px; width:84px; height:84px; margin-left:-42px; display:none; overflow:visible; }
+.is-tied .omk-cord { display:block; }
+/* 巻いた状態：紙は隠れ、2本のロールが重なる */
+.is-rolled .omk-sheet { transform:translateY(-101%); } .is-rolled .omk-sheet-in { transform:translateY(101%); }
+.is-rolled .omk-roll.is-top { transform:scaleY(1.9); } .is-rolled .omk-roll.is-bottom { transform:translateY(calc(var(--ph) * -1)) scaleY(1.9); }
+.is-rolled .omk-card, .is-paper .omk-card { transform-origin:50% 0; }
+.omk-stage.is-rolled .omk-rim { opacity:0; }
+.is-blank .omk-ink { transform:rotate(-7deg) translateY(-125%); } .is-blank .omk-ink-in { transform:translateY(125%) rotate(7deg); }
+.is-blank :is(.omk-seal) { opacity:0; }
+.omk-tail { position:absolute; left:50%; top:0; width:22px; height:190px; margin-left:-11px; border-radius:11px; background:linear-gradient(rgba(255,226,160,.85), rgba(255,140,60,.35) 45%, transparent); transform-origin:50% 0; opacity:0; pointer-events:none; }
+.omk-tag { position:absolute; z-index:1; left:50%; top:-15px; padding:2px 16px; border-radius:999px; background:#F2C94C; color:#23302A; font:400 min(1.25rem, 6vw)/1.4 var(--font-reveal); white-space:nowrap; transform:translateX(-50%) rotate(-3deg); pointer-events:none; }
 .omk-stage:not(.is-flat) .omk-tag { transform:translateX(-50%) translateZ(3px) rotate(-3deg); }
 .omk-turn.is-back .omk-tag { display:none; }
 /* 止まっている間の、ゆらゆら */
@@ -998,11 +1039,11 @@ button:not(.map-part):not(:disabled):active { box-shadow:0 0 0 2px rgba(var(--li
 .omk-tilt.is-loose { transition:transform .6s cubic-bezier(.2,.8,.3,1); }
 /* 逆転：ひび、暗がり、破片 */
 .omk-crack { position:absolute; inset:0; width:100%; height:100%; fill:none; stroke-linejoin:round; pointer-events:none; }
-.omk-shard { position:absolute; inset:0; pointer-events:none; -webkit-backface-visibility:visible; backface-visibility:visible; }
+.omk-shard { pointer-events:none; -webkit-backface-visibility:visible; backface-visibility:visible; }
 .omk-dark, .omk-flash { position:absolute; inset:-80px 0 -120px; pointer-events:none; opacity:0; }
 .omk-dark { background:radial-gradient(ellipse 76% 62% at 50% 46%, transparent 45%, rgba(6,8,7,.9)); }
 .omk-flash { background:radial-gradient(circle at 50% 46%, rgba(255,244,220,.95), rgba(255,190,110,.6) 45%, rgba(255,150,70,.18) 80%); }
-.omk-huh { position:absolute; left:0; right:0; bottom:8px; text-align:center; font:400 1.25rem/1.4 var(--font-reveal); color:#F2EFE6; text-shadow:0 1px 6px #0c100e, 0 0 3px #0c100e; opacity:0; pointer-events:none; }
+.omk-huh { position:absolute; left:0; right:0; bottom:8px; text-align:center; font:400 1.25rem/1.4 var(--font-head); color:#F2EFE6; text-shadow:0 1px 6px #0c100e, 0 0 3px #0c100e; opacity:0; pointer-events:none; }
 
 /* ===== 結果の幕（独立した部品。revealResult が使う。運試しのほか、診断からも呼べる） ===== */
 .reveal { position:absolute; inset:0; color:#F2EFE6; background:radial-gradient(ellipse 100% 50% at 50% 104%, rgba(255,140,60,.26), transparent 70%), var(--tex-board) -40px -20px / 420px 560px, #23302A; }
@@ -1023,7 +1064,7 @@ button:not(.map-part):not(:disabled):active { box-shadow:0 0 0 2px rgba(var(--li
 .reveal-order { margin-top:9px; padding:7px 8px; border-radius:6px; background:var(--tex-paper) #F2EFE6; color:#23302A; outline:2px dashed #D2331E; outline-offset:-5px; }
 .reveal-order b { display:block; font:400 min(2.25rem, 9.4vw)/1.25 var(--font-reveal); }
 .reveal-order b .soku-meat { white-space:nowrap; }
-.reveal-order b .soku-tail { font-size:max(.62em, 1.0625rem); }
+.reveal-order b .soku-tail { font-family:var(--font-head); font-size:max(.62em, 1.0625rem); }
 .reveal-part { opacity:0; transform:translateY(9px); }
 .reveal-part.on { opacity:1; transform:none; transition:opacity var(--rv-fade) ease-out, transform var(--rv-fade) ease-out; }
 .reveal.is-done .reveal-part { transition:none; }
@@ -1046,13 +1087,18 @@ button:not(.map-part):not(:disabled):active { box-shadow:0 0 0 2px rgba(var(--li
 
 .omk-stage { background:#0e100f; box-shadow:0 -80px 0 #0e100f, 0 120px 0 #0e100f; }   /* 横向きで、壁の絵が届かない所の下地（止まった面） */
 /* ===== 段階S2：おみくじ筒（1枚の絵）。押す場所は、揺れない平らなボタンを上に重ねる ===== */
-.omk-tube { position:absolute; left:0; right:0; top:18%; height:min(56%, 370px); transform-origin:50% 78%; }
-.omk-tube svg { display:block; width:100%; height:100%; overflow:visible; transform-origin:50% 92%; }
-.omk-stage:not(.is-flat).is-idle .omk-tube svg { animation:omk-tube 5s ease-in-out infinite; }
-@keyframes omk-tube { 0%,100% { transform:rotate(-1.6deg); } 50% { transform:translateY(-3px) rotate(1.8deg); } }
-#tubeTap { position:absolute; left:8%; right:8%; top:9%; height:calc(9% + min(56%, 370px) + 62px); border-radius:24px; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+.omk-tube { position:absolute; left:0; right:0; top:14%; height:min(65%, 380px, 90vw); }
+.omk-can { position:absolute; inset:0; transform-origin:50% 91%; }
+.omk-can svg { display:block; width:100%; height:100%; overflow:visible; }
+.omk-can.is-loose { transition:transform .45s cubic-bezier(.2,1.5,.4,1); }
+.omk-can :is(.sticks) { transform-origin:100px 100px; }
+.omk-can .pop { opacity:0; }
+.omk-shade { position:absolute; left:50%; bottom:2%; width:min(46%, 190px); height:26px; margin-left:calc(min(46%, 190px) / -2); border-radius:50%; background:radial-gradient(ellipse at 50% 50%, rgba(0,0,0,.85), rgba(0,0,0,.45) 45%, transparent 72%); }
+.omk-stage:not(.is-flat).is-idle .omk-can:not(.is-held) { animation:omk-tube 5s ease-in-out infinite; }
+@keyframes omk-tube { 0%,100% { transform:rotate(-1.3deg); } 50% { transform:translateY(-2px) rotate(1.5deg); } }
+#tubeTap { position:absolute; left:8%; right:8%; top:8%; height:calc(6% + min(65%, 380px, 90vw) + 46px); border-radius:24px; -webkit-tap-highlight-color:transparent; touch-action:pan-y; }
 #tubeTap:active { box-shadow:none; transform:none; }
-#tubeTap span { position:absolute; left:0; right:0; bottom:8px; text-align:center; font:400 min(1.25rem, 6vw)/1.5 var(--font-reveal); color:#F2EFE6; text-shadow:0 1px 5px #0c100e; }
+#tubeTap span { position:absolute; left:0; right:0; bottom:8px; text-align:center; font:400 min(1.25rem, 6vw)/1.5 var(--font-head); color:#F2EFE6; text-shadow:0 1px 5px #0c100e; }
 .is-idle #tubeTap span { animation:omk-blink 2.4s ease-in-out infinite; }
 @keyframes omk-blink { 50% { opacity:.55; } }
 </style>
@@ -2151,21 +2197,22 @@ function revealResult(box, item, { fortune = "", after = "", level = FX.level } 
 
 /* ---------------------------------------------------------
    運試しの舞台（せり上がり・めくり・カメラ・逆転）
-   段階（omk.step）：tube=筒が立って、ふるのを待つ → rise=ふって、札が飛んでくる → front=札が止まって、さわるのを待つ → flip=めくっている → done=結果
+   段階（omk.step）：tube=筒が立って、ふるのを待つ（なぞっている間も） → rise=ふる・紙が飛ぶ・広がる・運勢が書かれる → front=札が止まって、さわるのを待つ → flip=めくっている → done=結果
                      swap=「もう一度」で、札が沈んで筒が立つところ
-   結果（部位・運勢・逆転）は、筒をふったとき（startOmikuji）に、はじめて決める
+   結果（部位・運勢・逆転）は、筒をふったとき（なぞるときは、仕上げに入るとき）に、startOmikuji ではじめて決める
    動きは Web Animations で作り、いつでも、まとめて止める・飛ばせる
    --------------------------------------------------------- */
-const omk = { step: "", level: "", el: null, reveal: null, anims: [], timers: [], eat: 0 };
+const omk = { step: "", level: "", el: null, reveal: null, anims: [], timers: [], eat: 0, rub: null, said: false };
 const OMK_CRACK = "M50 46 L41 33 L44 21 L33 8 M41 33 L22 27 L8 31 M50 46 L63 35 L61 18 L70 5 M63 35 L82 31 L94 22 M50 46 L35 55 L17 52 L5 60 M35 55 L31 74 L20 92 M50 46 L55 63 L48 79 L53 96 M55 63 L74 69 L80 88 M50 46 L71 50 L95 54";
 const omkQ = q => omk.el.querySelector(q);
 const omkFill = (t, o) => t.replace(/\{(.+?)\}/g, (_, k) => o[k] ?? "");
 const omkSay = msg => setStatus("omikujiStatus", msg);
 // 段階：Web Animations が無い古い端末では、動きなし
 const omkLevel = () => Element.prototype.animate ? FX.level : "still";
-function omkMs(name) {
-  const base = omk.level === "light" ? UNDAMESHI.timeLight[name] ?? 0 : UNDAMESHI.time[name] * (omk.level === "standard" ? UNDAMESHI.rate.standard : 1);
-  return base * (omk.again && name !== "shake" && name !== "fly" ? UNDAMESHI.rate.again : 1);   // ふる手応えは、2回目も同じ長さ
+const OMK_FULL = ["crouch", "hold", "finish", "swing", "shake", "fly", "untie", "spread", "write", "seal"];   // 「もう一度」のあとも、短くしない
+function omkMs(name, own) {
+  const base = omk.level === "light" ? UNDAMESHI.timeLight[name] ?? 0 : (own ?? UNDAMESHI.time[name]) * (omk.level === "standard" ? UNDAMESHI.rate.standard : 1);
+  return base * (omk.again && !OMK_FULL.includes(name) ? UNDAMESHI.rate.again : 1);
 }
 function omkMove(el, frames, duration, easing = "ease-out", opt = {}) {
   if (!el) return;
@@ -2181,7 +2228,8 @@ function omkStop() {
   omk.reveal?.stop();
   if (!omk.el) return;
   omk.el.querySelectorAll(".omk-shard, .omk-crack").forEach(x => x.remove());
-  omk.el.classList.remove("is-moving", "is-idle", "is-front");
+  omk.el.classList.remove("is-moving", "is-idle", "is-front", "is-paper", "is-rolled", "is-tied", "is-blank");
+  omk.el.querySelectorAll(".omk-tail").forEach(x => x.remove());
 }
 function buzz(ms) {
   if (!UNDAMESHI.haptic.on || prefersReduce()) return;
@@ -2194,27 +2242,33 @@ function omkSparks(times = 1, from = ".omk-card") {
   embers?.burst(Math.round(n * times), { x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width / 2, h: b.height / 2 });
 }
 
-// おみくじ筒（八角形の木の筒。1枚のSVG）。口の高さは、絵の上から 78/300
-const OMK_TUBE = `<svg viewBox="0 0 160 300" aria-hidden="true">
-  <g stroke="#4a2f1a" stroke-width="1.2" fill="#E9DDC0"><path d="M62 84 L52 30 L58 29 L69 84 Z"/><path d="M71 84 L67 16 L73.500 15.600 L78 84 Z"/><path d="M80 84 L83 26 L89.500 26.400 L87 84 Z"/><path d="M89 84 L99 20 L105 21 L96 84 Z"/><path d="M95 84 L112 42 L117.500 44.500 L101 84 Z"/></g>
-  <g fill="#D2331E"><path d="M52 30 L58 29 L59.600 38 L53.600 39 Z"/><path d="M67 16 L73.500 15.600 L74 25 L67.600 25.400 Z"/><path d="M83 26 L89.500 26.400 L89 35 L82.500 34.600 Z"/><path d="M99 20 L105 21 L103.600 30 L97.600 29 Z"/><path d="M112 42 L117.500 44.500 L114 53 L108.500 50.500 Z"/></g>
-  <path d="M20 78 L50 69 L62 69 C60 74, 60 80, 64 84 L98 84 C101 80, 101 74, 98 69 L110 69 L140 78 L110 88 L50 88 Z" fill="#a87547"/>
-  <path d="M20 78 L50 88 L50 288 L22 276 Z" fill="#6a4427"/><path d="M50 88 H110 V288 H50 Z" fill="#8f6038"/><path d="M110 88 L140 78 L138 276 L110 288 Z" fill="#55351e"/>
-  <g fill="none" stroke="#3a2413" stroke-width="1.300" opacity=".55"><path d="M58 92 C56 140, 61 190, 57 284 M68 92 C70 130, 66 150, 68 172 M74 214 C77 236, 73 262, 76 285 M96 92 C93 120, 97 132, 95 150 M103 92 C106 150, 100 220, 104 285 M88 224 C86 246, 90 262, 88 285 M30 86 C28 150, 33 210, 30 276 M41 90 C43 160, 38 220, 41 281 M121 88 C119 150, 124 220, 120 282 M131 85 C133 140, 128 210, 131 276"/></g>
-  <g fill="#BF301C"><path d="M20.600 98 L50 108 H110 L139.600 98 V110 L110 120 H50 L20.800 110 Z"/><path d="M21.800 246 L50 257 H110 L138.200 246 V257 L110 268 H50 L22 257 Z"/></g>
-  <g fill="none" stroke="#F2EFE6" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M20 78 L50 69 L62 69 M98 69 L110 69 L140 78 L110 88 L50 88 L20 78 L22 276 L50 288 L110 288 L138 276 L140 78"/><path d="M50 88 C51 150, 49 220, 50 288 M110 88 C109 150, 111 220, 110 288" stroke-width="1.700" opacity=".85"/></g>
-  <text x="80" y="206" text-anchor="middle" font-size="56" fill="#F2C94C" style="font-family:var(--font-reveal)">運</text></svg>`;
-const omkTubeHtml = () => `<div class="omk-tube" aria-hidden="true">${OMK_TUBE}</div>`;
+// おみくじ筒（八角形の木の筒。1つのSVG。奥から：口の中 → 奥の棒 → 飛び出す紙 .pop → 手前の棒 → 口の手前の縁と胴）
+const OMK_TUBE = `<svg viewBox="0 0 200 320" aria-hidden="true"><defs><linearGradient id="omkL" x1="0" x2="1"><stop offset="0" stop-color="#43260f"/><stop offset="1" stop-color="#74451f"/></linearGradient><linearGradient id="omkC" x1="0" x2="1" y1="0" y2=".5"><stop offset="0" stop-color="#9a6031"/><stop offset=".45" stop-color="#7c4a25"/><stop offset="1" stop-color="#583218"/></linearGradient><linearGradient id="omkR" x1="0" x2="1"><stop offset="0" stop-color="#3f2411"/><stop offset="1" stop-color="#1d0f07"/></linearGradient><linearGradient id="omkMetal" x1="0" x2="1"><stop offset="0" stop-color="#6d552b"/><stop offset=".25" stop-color="#b8944f"/><stop offset=".42" stop-color="#E9CF8E"/><stop offset=".62" stop-color="#94733a"/><stop offset="1" stop-color="#3a2a12"/></linearGradient><radialGradient id="omkHole" cy=".9" r=".9"><stop offset="0" stop-color="#050302"/><stop offset=".6" stop-color="#150c06"/><stop offset="1" stop-color="#4a2e18"/></radialGradient><radialGradient id="omkWarm" cx=".12" cy=".1" r=".75"><stop offset="0" stop-color="#FFD08A" stop-opacity=".4"/><stop offset="1" stop-color="#FFDFA0" stop-opacity="0"/></radialGradient><linearGradient id="omkFire" x1="0" x2="0" y1="0" y2="1"><stop offset=".62" stop-color="#FF6A2A" stop-opacity="0"/><stop offset="1" stop-color="#FF6A2A" stop-opacity=".62"/></linearGradient><linearGradient id="omkPaper" x1="0" x2="1"><stop offset="0" stop-color="#8f7a56"/><stop offset=".35" stop-color="#F8EFD9"/><stop offset=".65" stop-color="#E3D3AF"/><stop offset="1" stop-color="#7a6340"/></linearGradient></defs><polygon points="20,84 58,67 142,67 180,84 142,101 58,101" fill="#8f5c30"/><polyline points="20,84 58,67 142,67 180,84" fill="none" stroke="#F0C68D" stroke-width="1.4" opacity=".8"/><ellipse cx="100" cy="84" rx="62" ry="13.5" fill="url(#omkHole)"/><g class="sticks is-far"><path d="M63.4 92 L52.4 34 L57.6 34.6 L68.6 92 Z" fill="#a88d5c"/><path d="M52.4 34 L57.6 34.6 L58.9 43 L53.7 42.4 Z" fill="#B9301C"/><path d="M75.4 92 L70.4 20 L75.6 20.6 L80.6 92 Z" fill="#b89c69"/><path d="M70.4 20 L75.6 20.6 L76.2 29 L71.0 28.4 Z" fill="#B9301C"/><path d="M87.4 92 L85.4 28 L90.6 28.6 L92.6 92 Z" fill="#a88d5c"/><path d="M85.4 28 L90.6 28.6 L90.8 37 L85.6 36.4 Z" fill="#B9301C"/><path d="M100.4 92 L103.4 16 L108.6 16.6 L105.6 92 Z" fill="#b89c69"/><path d="M103.4 16 L108.6 16.6 L108.2 25 L103.0 24.4 Z" fill="#B9301C"/><path d="M113.4 92 L119.4 26 L124.6 26.6 L118.6 92 Z" fill="#a88d5c"/><path d="M119.4 26 L124.6 26.6 L123.9 35 L118.7 34.4 Z" fill="#B9301C"/><path d="M126.4 92 L138.4 36 L143.6 36.6 L131.6 92 Z" fill="#b0945f"/><path d="M138.4 36 L143.6 36.6 L142.2 45 L137.0 44.4 Z" fill="#B9301C"/></g><g class="pop"><rect x="93" y="96" width="14" height="66" rx="3" fill="url(#omkPaper)"/><rect x="92" y="122" width="16" height="6" rx="2" fill="#C23420"/><path d="M100 125 q-12 -8 -13 1 q3 6 13 -1 q12 -8 13 1 q-3 6 -13 -1" fill="none" stroke="#D2331E" stroke-width="2.6"/></g><g class="sticks is-near"><path d="M69.4 100 L60.4 42 L65.6 42.6 L74.6 100 Z" fill="#dcc592"/><path d="M60.4 42 L65.6 42.6 L66.7 51 L61.5 50.4 Z" fill="#B9301C"/><path d="M82.4 101 L79.4 30 L84.6 30.6 L87.6 101 Z" fill="#e8d3a2"/><path d="M79.4 30 L84.6 30.6 L85.0 39 L79.8 38.4 Z" fill="#B9301C"/><path d="M110.4 101 L115.4 33 L120.6 33.6 L115.6 101 Z" fill="#dcc592"/><path d="M115.4 33 L120.6 33.6 L120.0 42 L114.8 41.4 Z" fill="#B9301C"/><path d="M123.4 100 L132.4 46 L137.6 46.6 L128.6 100 Z" fill="#e8d3a2"/><path d="M132.4 46 L137.6 46.6 L136.5 55 L131.3 54.4 Z" fill="#B9301C"/></g><path d="M20 84 L58 101 H142 L180 84 H162 A62 13.5 0 0 1 38 84 Z" fill="#7f4f28"/><path d="M38 84 A62 13.5 0 0 0 162 84" fill="none" stroke="#5b3719" stroke-width="1.4"/><polygon points="20,84 58,101 59,304 24,287" fill="url(#omkL)"/><polygon points="58,101 142,101 141,304 59,304" fill="url(#omkC)"/><polygon points="142,101 180,84 176,287 141,304" fill="url(#omkR)"/><g fill="none" stroke="#2a1507" stroke-width="1" opacity=".55"><path d="M62.0 102.0C62.0 111.6 62.5 121.2 62.5 130.9C62.5 140.5 62.5 150.1 62.5 159.7C62.5 169.3 62.5 179.0 62.5 188.6C62.5 198.2 62.2 207.8 62.2 217.4C62.2 227.0 61.4 236.7 61.4 246.3C61.4 255.9 63.6 265.5 63.6 275.1C63.6 284.8 62.0 294.4 62.0 304.0M70.6 102.0C70.6 111.6 69.9 121.2 69.9 130.9C69.9 140.5 69.6 150.1 69.6 159.7C69.6 169.3 69.6 179.0 69.6 188.6C69.6 198.2 69.5 207.8 69.5 217.4C69.5 227.0 67.7 236.7 67.7 246.3C67.7 255.9 71.2 265.5 71.2 275.1C71.2 284.8 70.4 294.4 70.4 304.0M79.2 102.0C79.2 111.6 77.9 121.2 77.9 130.9C77.9 140.5 80.7 150.1 80.7 159.7C80.7 169.3 80.7 179.0 80.7 188.6C80.7 198.2 80.1 207.8 80.1 217.4C80.1 227.0 71.8 236.7 71.8 246.3C71.8 255.9 79.3 265.5 79.3 275.1C79.3 284.8 78.8 294.4 78.8 304.0M87.8 102.0C87.8 111.6 89.0 121.2 89.0 130.9C89.0 140.5 87.4 150.1 87.4 159.7C87.4 169.3 86.0 179.0 86.0 188.6C86.0 198.2 88.0 207.8 88.0 217.4C88.0 227.0 90.3 236.7 90.3 246.3C90.3 255.9 87.3 265.5 87.3 275.1C87.3 284.8 87.2 294.4 87.2 304.0M96.4 102.0C96.4 111.6 97.9 121.2 97.9 130.9C97.9 140.5 96.5 150.1 96.5 159.7C96.5 169.3 96.7 179.0 96.7 188.6C96.7 198.2 94.4 207.8 94.4 217.4C94.4 227.0 96.1 236.7 96.1 246.3C96.1 255.9 94.9 265.5 94.9 275.1C94.9 284.8 95.6 294.4 95.6 304.0M105.0 102.0C105.0 111.6 103.2 121.2 103.2 130.9C103.2 140.5 104.3 150.1 104.3 159.7C104.3 169.3 104.0 179.0 104.0 188.6C104.0 198.2 106.1 207.8 106.1 217.4C106.1 227.0 103.7 236.7 103.7 246.3C103.7 255.9 102.6 265.5 102.6 275.1C102.6 284.8 104.0 294.4 104.0 304.0M113.6 102.0C113.6 111.6 114.7 121.2 114.7 130.9C114.7 140.5 111.6 150.1 111.6 159.7C111.6 169.3 112.0 179.0 112.0 188.6C112.0 198.2 112.4 207.8 112.4 217.4C112.4 227.0 111.3 236.7 111.3 246.3C111.3 255.9 111.8 265.5 111.8 275.1C111.8 284.8 112.4 294.4 112.4 304.0M122.2 102.0C122.2 111.6 122.5 121.2 122.5 130.9C122.5 140.5 119.3 150.1 119.3 159.7C119.3 169.3 122.5 179.0 122.5 188.6C122.5 198.2 120.0 207.8 120.0 217.4C120.0 227.0 122.3 236.7 122.3 246.3C122.3 255.9 119.8 265.5 119.8 275.1C119.8 284.8 120.8 294.4 120.8 304.0M130.8 102.0C130.8 111.6 130.9 121.2 130.9 130.9C130.9 140.5 132.2 150.1 132.2 159.7C132.2 169.3 129.4 179.0 129.4 188.6C129.4 198.2 130.3 207.8 130.3 217.4C130.3 227.0 128.2 236.7 128.2 246.3C128.2 255.9 131.0 265.5 131.0 275.1C131.0 284.8 129.2 294.4 129.2 304.0M139.4 102.0C139.4 111.6 140.3 121.2 140.3 130.9C140.3 140.5 139.1 150.1 139.1 159.7C139.1 169.3 140.0 179.0 140.0 188.6C140.0 198.2 139.3 207.8 139.3 217.4C139.3 227.0 138.4 236.7 138.4 246.3C138.4 255.9 138.8 265.5 138.8 275.1C138.8 284.8 137.6 294.4 137.6 304.0"/><path d="M24.0 86.0C24.0 99.4 25.0 112.8 25.0 126.2C25.0 139.6 25.2 153.0 25.2 166.4C25.2 179.8 25.5 193.2 25.5 206.6C25.5 220.0 26.6 233.4 26.6 246.8C26.6 260.2 27.0 273.6 27.0 287.0M28.6 88.3C28.6 101.7 28.6 115.1 28.6 128.5C28.6 141.9 30.2 155.3 30.2 168.7C30.2 182.1 30.6 195.5 30.6 208.9C30.6 222.3 30.9 235.7 30.9 249.1C30.9 262.5 31.4 275.9 31.4 289.3M33.2 90.6C33.2 104.0 33.6 117.4 33.6 130.8C33.6 144.2 34.6 157.6 34.6 171.0C34.6 184.4 34.8 197.8 34.8 211.2C34.8 224.6 35.9 238.0 35.9 251.4C35.9 264.8 35.8 278.2 35.8 291.6M37.8 92.9C37.8 106.3 38.7 119.7 38.7 133.1C38.7 146.5 38.9 159.9 38.9 173.3C38.9 186.7 39.7 200.1 39.7 213.5C39.7 226.9 38.9 240.3 38.9 253.7C38.9 267.1 40.2 280.5 40.2 293.9M42.4 95.2C42.4 108.6 43.1 122.0 43.1 135.4C43.1 148.8 43.8 162.2 43.8 175.6C43.8 189.0 44.1 202.4 44.1 215.8C44.1 229.2 44.9 242.6 44.9 256.0C44.9 269.4 44.6 282.8 44.6 296.2M47.0 97.5C47.0 110.9 47.6 124.3 47.6 137.7C47.6 151.1 47.1 164.5 47.1 177.9C47.1 191.3 47.5 204.7 47.5 218.1C47.5 231.5 48.8 244.9 48.8 258.3C48.8 271.7 49.0 285.1 49.0 298.5M51.6 99.8C51.6 113.2 52.7 126.6 52.7 140.0C52.7 153.4 52.1 166.8 52.1 180.2C52.1 193.6 52.6 207.0 52.6 220.4C52.6 233.8 52.3 247.2 52.3 260.6C52.3 274.0 53.4 287.4 53.4 300.8M56.2 102.1C56.2 115.5 55.8 128.9 55.8 142.3C55.8 155.7 56.9 169.1 56.9 182.5C56.9 195.9 56.8 209.3 56.8 222.7C56.8 236.1 57.1 249.5 57.1 262.9C57.1 276.3 57.8 289.7 57.8 303.1" opacity=".8"/><path d="M146.0 100.0C146.0 113.5 145.5 127.1 145.5 140.6C145.5 154.1 144.5 167.7 144.5 181.2C144.5 194.7 145.5 208.3 145.5 221.8C145.5 235.3 145.0 248.9 145.0 262.4C145.0 275.9 144.0 289.5 144.0 303.0M150.6 97.7C150.6 111.2 149.5 124.8 149.5 138.3C149.5 151.8 149.8 165.4 149.8 178.9C149.8 192.4 149.7 206.0 149.7 219.5C149.7 233.0 148.8 246.6 148.8 260.1C148.8 273.6 148.4 287.2 148.4 300.7M155.2 95.4C155.2 108.9 155.2 122.5 155.2 136.0C155.2 149.5 154.8 163.1 154.8 176.6C154.8 190.1 153.3 203.7 153.3 217.2C153.3 230.7 153.7 244.3 153.7 257.8C153.7 271.3 152.8 284.9 152.8 298.4M159.8 93.1C159.8 106.6 158.8 120.2 158.8 133.7C158.8 147.2 159.0 160.8 159.0 174.3C159.0 187.8 158.2 201.4 158.2 214.9C158.2 228.4 158.3 242.0 158.3 255.5C158.3 269.0 157.2 282.6 157.2 296.1M164.4 90.8C164.4 104.3 163.2 117.9 163.2 131.4C163.2 144.9 163.9 158.5 163.9 172.0C163.9 185.5 162.4 199.1 162.4 212.6C162.4 226.1 161.4 239.7 161.4 253.2C161.4 266.7 161.6 280.3 161.6 293.8M169.0 88.5C169.0 102.0 168.6 115.6 168.6 129.1C168.6 142.6 167.3 156.2 167.3 169.7C167.3 183.2 167.4 196.8 167.4 210.3C167.4 223.8 166.3 237.4 166.3 250.9C166.3 264.4 166.0 278.0 166.0 291.5M173.6 86.2C173.6 99.7 173.2 113.3 173.2 126.8C173.2 140.3 172.6 153.9 172.6 167.4C172.6 180.9 171.9 194.5 171.9 208.0C171.9 221.5 170.5 235.1 170.5 248.6C170.5 262.1 170.4 275.7 170.4 289.2M178.2 83.9C178.2 97.4 177.5 111.0 177.5 124.5C177.5 138.0 176.8 151.6 176.8 165.1C176.8 178.6 176.9 192.2 176.9 205.7C176.9 219.2 174.8 232.8 174.8 246.3C174.8 259.8 174.8 273.4 174.8 286.9" stroke="#160b04"/></g><g fill="none" stroke="#E8AC6A" stroke-width=".5" opacity=".2"><path d="M62.0 102.0C62.0 111.6 62.5 121.2 62.5 130.9C62.5 140.5 62.5 150.1 62.5 159.7C62.5 169.3 62.5 179.0 62.5 188.6C62.5 198.2 62.2 207.8 62.2 217.4C62.2 227.0 61.4 236.7 61.4 246.3C61.4 255.9 63.6 265.5 63.6 275.1C63.6 284.8 62.0 294.4 62.0 304.0M70.6 102.0C70.6 111.6 69.9 121.2 69.9 130.9C69.9 140.5 69.6 150.1 69.6 159.7C69.6 169.3 69.6 179.0 69.6 188.6C69.6 198.2 69.5 207.8 69.5 217.4C69.5 227.0 67.7 236.7 67.7 246.3C67.7 255.9 71.2 265.5 71.2 275.1C71.2 284.8 70.4 294.4 70.4 304.0M79.2 102.0C79.2 111.6 77.9 121.2 77.9 130.9C77.9 140.5 80.7 150.1 80.7 159.7C80.7 169.3 80.7 179.0 80.7 188.6C80.7 198.2 80.1 207.8 80.1 217.4C80.1 227.0 71.8 236.7 71.8 246.3C71.8 255.9 79.3 265.5 79.3 275.1C79.3 284.8 78.8 294.4 78.8 304.0M87.8 102.0C87.8 111.6 89.0 121.2 89.0 130.9C89.0 140.5 87.4 150.1 87.4 159.7C87.4 169.3 86.0 179.0 86.0 188.6C86.0 198.2 88.0 207.8 88.0 217.4C88.0 227.0 90.3 236.7 90.3 246.3C90.3 255.9 87.3 265.5 87.3 275.1C87.3 284.8 87.2 294.4 87.2 304.0M96.4 102.0C96.4 111.6 97.9 121.2 97.9 130.9C97.9 140.5 96.5 150.1 96.5 159.7C96.5 169.3 96.7 179.0 96.7 188.6C96.7 198.2 94.4 207.8 94.4 217.4C94.4 227.0 96.1 236.7 96.1 246.3C96.1 255.9 94.9 265.5 94.9 275.1C94.9 284.8 95.6 294.4 95.6 304.0M105.0 102.0C105.0 111.6 103.2 121.2 103.2 130.9C103.2 140.5 104.3 150.1 104.3 159.7C104.3 169.3 104.0 179.0 104.0 188.6C104.0 198.2 106.1 207.8 106.1 217.4C106.1 227.0 103.7 236.7 103.7 246.3C103.7 255.9 102.6 265.5 102.6 275.1C102.6 284.8 104.0 294.4 104.0 304.0M113.6 102.0C113.6 111.6 114.7 121.2 114.7 130.9C114.7 140.5 111.6 150.1 111.6 159.7C111.6 169.3 112.0 179.0 112.0 188.6C112.0 198.2 112.4 207.8 112.4 217.4C112.4 227.0 111.3 236.7 111.3 246.3C111.3 255.9 111.8 265.5 111.8 275.1C111.8 284.8 112.4 294.4 112.4 304.0M122.2 102.0C122.2 111.6 122.5 121.2 122.5 130.9C122.5 140.5 119.3 150.1 119.3 159.7C119.3 169.3 122.5 179.0 122.5 188.6C122.5 198.2 120.0 207.8 120.0 217.4C120.0 227.0 122.3 236.7 122.3 246.3C122.3 255.9 119.8 265.5 119.8 275.1C119.8 284.8 120.8 294.4 120.8 304.0M130.8 102.0C130.8 111.6 130.9 121.2 130.9 130.9C130.9 140.5 132.2 150.1 132.2 159.7C132.2 169.3 129.4 179.0 129.4 188.6C129.4 198.2 130.3 207.8 130.3 217.4C130.3 227.0 128.2 236.7 128.2 246.3C128.2 255.9 131.0 265.5 131.0 275.1C131.0 284.8 129.2 294.4 129.2 304.0M139.4 102.0C139.4 111.6 140.3 121.2 140.3 130.9C140.3 140.5 139.1 150.1 139.1 159.7C139.1 169.3 140.0 179.0 140.0 188.6C140.0 198.2 139.3 207.8 139.3 217.4C139.3 227.0 138.4 236.7 138.4 246.3C138.4 255.9 138.8 265.5 138.8 275.1C138.8 284.8 137.6 294.4 137.6 304.0" transform="translate(1.3 0)"/><path d="M24.0 86.0C24.0 99.4 25.0 112.8 25.0 126.2C25.0 139.6 25.2 153.0 25.2 166.4C25.2 179.8 25.5 193.2 25.5 206.6C25.5 220.0 26.6 233.4 26.6 246.8C26.6 260.2 27.0 273.6 27.0 287.0M28.6 88.3C28.6 101.7 28.6 115.1 28.6 128.5C28.6 141.9 30.2 155.3 30.2 168.7C30.2 182.1 30.6 195.5 30.6 208.9C30.6 222.3 30.9 235.7 30.9 249.1C30.9 262.5 31.4 275.9 31.4 289.3M33.2 90.6C33.2 104.0 33.6 117.4 33.6 130.8C33.6 144.2 34.6 157.6 34.6 171.0C34.6 184.4 34.8 197.8 34.8 211.2C34.8 224.6 35.9 238.0 35.9 251.4C35.9 264.8 35.8 278.2 35.8 291.6M37.8 92.9C37.8 106.3 38.7 119.7 38.7 133.1C38.7 146.5 38.9 159.9 38.9 173.3C38.9 186.7 39.7 200.1 39.7 213.5C39.7 226.9 38.9 240.3 38.9 253.7C38.9 267.1 40.2 280.5 40.2 293.9M42.4 95.2C42.4 108.6 43.1 122.0 43.1 135.4C43.1 148.8 43.8 162.2 43.8 175.6C43.8 189.0 44.1 202.4 44.1 215.8C44.1 229.2 44.9 242.6 44.9 256.0C44.9 269.4 44.6 282.8 44.6 296.2M47.0 97.5C47.0 110.9 47.6 124.3 47.6 137.7C47.6 151.1 47.1 164.5 47.1 177.9C47.1 191.3 47.5 204.7 47.5 218.1C47.5 231.5 48.8 244.9 48.8 258.3C48.8 271.7 49.0 285.1 49.0 298.5M51.6 99.8C51.6 113.2 52.7 126.6 52.7 140.0C52.7 153.4 52.1 166.8 52.1 180.2C52.1 193.6 52.6 207.0 52.6 220.4C52.6 233.8 52.3 247.2 52.3 260.6C52.3 274.0 53.4 287.4 53.4 300.8M56.2 102.1C56.2 115.5 55.8 128.9 55.8 142.3C55.8 155.7 56.9 169.1 56.9 182.5C56.9 195.9 56.8 209.3 56.8 222.7C56.8 236.1 57.1 249.5 57.1 262.9C57.1 276.3 57.8 289.7 57.8 303.1" transform="translate(1.2 0)"/></g><g fill="#3a200d"><ellipse cx="78" cy="238" rx="4.2" ry="6.6" opacity=".85"/><ellipse cx="128" cy="150" rx="2.8" ry="4.6" opacity=".8"/></g><g fill="none" stroke="#3a200d" opacity=".6"><ellipse cx="78" cy="238" rx="7" ry="11"/><ellipse cx="128" cy="150" rx="5" ry="8"/></g><path d="M58 101 L59 304" stroke="#E9B679" stroke-width="1.5" opacity=".75"/><path d="M142 101 L141 304" stroke="#221206" stroke-width="1.6" opacity=".7"/><polygon points="20.6,96.0 58.0,113.0 142.0,113.0 179.4,96.0 179.2,113.0 142.0,130.0 58.0,130.0 20.8,113.0" fill="url(#omkMetal)"/><polyline points="20.7,96.6 58.0,113.6 142.0,113.6 179.3,96.6" fill="none" stroke="#FBE9BC" stroke-width="1.2" opacity="0.9"/><polyline points="20.7,99.4 58.0,116.4 142.0,116.4 179.3,99.4" fill="none" stroke="#2c2110" stroke-width="0.9" opacity="0.7"/><polyline points="20.8,109.4 58.0,126.4 142.0,126.4 179.2,109.4" fill="none" stroke="#FBE9BC" stroke-width="0.8" opacity="0.55"/><polyline points="20.8,112.4 58.0,129.4 142.0,129.4 179.2,112.4" fill="none" stroke="#1f160a" stroke-width="1.3" opacity="0.8"/><circle cx="30" cy="109.0" r="2.3" fill="#3b2f1c"/><circle cx="29.3" cy="108.2" r="1.2" fill="#F3E2B4"/><circle cx="49" cy="117.5" r="2.3" fill="#3b2f1c"/><circle cx="48.3" cy="116.7" r="1.2" fill="#F3E2B4"/><circle cx="66" cy="121.5" r="2.3" fill="#3b2f1c"/><circle cx="65.3" cy="120.7" r="1.2" fill="#F3E2B4"/><circle cx="100" cy="121.5" r="2.3" fill="#3b2f1c"/><circle cx="99.3" cy="120.7" r="1.2" fill="#F3E2B4"/><circle cx="134" cy="121.5" r="2.3" fill="#3b2f1c"/><circle cx="133.3" cy="120.7" r="1.2" fill="#F3E2B4"/><circle cx="151" cy="117.5" r="2.3" fill="#3b2f1c"/><circle cx="150.3" cy="116.7" r="1.2" fill="#F3E2B4"/><circle cx="170" cy="109.0" r="2.3" fill="#3b2f1c"/><circle cx="169.3" cy="108.2" r="1.2" fill="#F3E2B4"/><polygon points="22.6,262.0 58.2,279.0 141.8,279.0 177.4,262.0 177.2,279.0 141.8,296.0 58.2,296.0 22.8,279.0" fill="url(#omkMetal)"/><polyline points="22.6,262.6 58.2,279.6 141.8,279.6 177.4,262.6" fill="none" stroke="#FBE9BC" stroke-width="1.2" opacity="0.9"/><polyline points="22.7,265.4 58.2,282.4 141.8,282.4 177.3,265.4" fill="none" stroke="#2c2110" stroke-width="0.9" opacity="0.7"/><polyline points="22.8,275.4 58.2,292.4 141.8,292.4 177.2,275.4" fill="none" stroke="#FBE9BC" stroke-width="0.8" opacity="0.55"/><polyline points="22.8,278.4 58.2,295.4 141.8,295.4 177.2,278.4" fill="none" stroke="#1f160a" stroke-width="1.3" opacity="0.8"/><circle cx="30" cy="275.0" r="2.3" fill="#3b2f1c"/><circle cx="29.3" cy="274.2" r="1.2" fill="#F3E2B4"/><circle cx="49" cy="283.5" r="2.3" fill="#3b2f1c"/><circle cx="48.3" cy="282.7" r="1.2" fill="#F3E2B4"/><circle cx="66" cy="287.5" r="2.3" fill="#3b2f1c"/><circle cx="65.3" cy="286.7" r="1.2" fill="#F3E2B4"/><circle cx="100" cy="287.5" r="2.3" fill="#3b2f1c"/><circle cx="99.3" cy="286.7" r="1.2" fill="#F3E2B4"/><circle cx="134" cy="287.5" r="2.3" fill="#3b2f1c"/><circle cx="133.3" cy="286.7" r="1.2" fill="#F3E2B4"/><circle cx="151" cy="283.5" r="2.3" fill="#3b2f1c"/><circle cx="150.3" cy="282.7" r="1.2" fill="#F3E2B4"/><circle cx="170" cy="275.0" r="2.3" fill="#3b2f1c"/><circle cx="169.3" cy="274.2" r="1.2" fill="#F3E2B4"/><g transform="rotate(-3 100 194)"><rect x="71" y="165" width="58" height="58" rx="3" fill="#B92D1A"/><path d="M71 172 l2 -5 l6 -1.5 M129 214 l-1.5 6 l-6 2 M71 206 l1.5 8 M118 165 l8 1" stroke="#7a1a0e" stroke-width="1.6" fill="none" opacity=".6"/><rect x="75.5" y="169.5" width="49" height="49" rx="1.5" fill="none" stroke="#F8ECD2" stroke-width="2" opacity=".92"/><text x="100" y="209.5" text-anchor="middle" font-size="41" fill="#F8ECD2" style="font-family:var(--font-reveal)">運</text></g><polygon points="20,84 58,101 142,101 180,84 176,287 141,304 59,304 24,287" fill="url(#omkWarm)"/><polygon points="20,84 58,101 142,101 180,84 176,287 141,304 59,304 24,287" fill="url(#omkFire)"/><path d="M20 84 L24 287 L59 304" fill="none" stroke="#FFD9A0" stroke-width="1.3" opacity=".5"/><path d="M24 287 L59 304 H141 L176 287" fill="none" stroke="#FF8A48" stroke-width="2" opacity=".75"/></svg>`;
+const omkTubeHtml = () => `<div class="omk-tube" aria-hidden="true"><div class="omk-shade"></div><div class="omk-can">${OMK_TUBE}</div></div>`;
 const omkTapHtml = () => `<button type="button" id="tubeTap" aria-label="${esc(UNDAMESHI.text.tubeLabel)}"><span>${esc(UNDAMESHI.text.shake)}</span></button>`;
 function omkCardHtml() {
   const t = UNDAMESHI.text, photo = SITE_IMAGES.fudaBack;
   return `<div class="omk-card"><div class="omk-sway"><div class="omk-tilt"><div class="omk-turn">
           <div class="omk-rim"></div>
-          <div class="omk-face omk-front" id="fudaTap" role="button" tabindex="0" aria-label="${esc(omkFill(t.tapLabel, { 運勢: omikuji.fortune }))}"${photo ? ` style="background:#F2EFE6 center/cover url('${esc(IMAGE_DIR + photo)}')"` : ""}>
-            <span class="omk-cap">${esc(t.cap)}</span><span class="omk-fortune">${esc(omikuji.from || omikuji.fortune)}</span><span class="omk-hint">${esc(t.hint)}</span>
+          <div class="omk-face omk-front" id="fudaTap" role="button" tabindex="0" aria-label="${esc(omkFill(t.tapLabel, { 運勢: omikuji.fortune }))}">
+            <div class="omk-sheet"><div class="omk-sheet-in"${photo ? ` style="background:#EDE2C8 center/cover url('${esc(IMAGE_DIR + photo)}')"` : ""}>
+              <i class="omk-band is-top"></i><i class="omk-band is-bottom"></i><span class="omk-cap">${esc(t.cap)}</span>
+              <div class="omk-ink"><div class="omk-ink-in"><span class="omk-fortune">${esc(omikuji.from || omikuji.fortune)}</span></div></div>
+              <span class="omk-seal">謎肉</span><span class="omk-hint">${esc(t.hint)}</span>
+            </div></div>
+            <i class="omk-roll is-top"></i><i class="omk-roll is-bottom"></i>
+            <svg class="omk-cord" viewBox="0 0 84 84" aria-hidden="true"><path d="M36 25 q6 -3 12 0 v18 q-6 3 -12 0 Z" fill="#B92D1A"/><g fill="none" stroke="#D2331E" stroke-width="4.5" stroke-linecap="round"><path d="M42 36 C26 14, 8 22, 12 34 C16 44, 32 40, 42 36 C58 14, 76 22, 72 34 C68 44, 52 40, 42 36"/><path d="M42 38 C38 52, 26 56, 24 72 M42 38 C46 52, 58 56, 58 74"/></g><circle cx="42" cy="36" r="6" fill="#8f1d10"/></svg>
           </div>
           <div class="omk-face omk-back"></div>
         </div></div></div></div>`;
+}
+// 紙の大きさ（幅:高さ＝3:5ほど。画面が低いときは幅も細く）と、運勢の文字の大きさを決める
+function omkFit() {
+  const card = omk.el?.querySelector(".omk-card"); if (!card) return;
+  const h = card.clientHeight, w = Math.round(Math.min(card.clientWidth, Math.max(h * .6, 250)));
+  const best = omkQ(".omk-fortune").textContent === FORTUNE_TABLE[0].name;
+  for (const [k, v] of [["--pw", w], ["--ph", h], ["--fs", Math.min(w * .46, (h - 132) / 2.1, 168)]]) card.style.setProperty(k, Math.max(24, Math.round(v)) + "px");
+  omk.el.classList.toggle("is-best", best);
 }
 // 舞台を組む。kind："tube"=筒 / "card"=札（結果が決まっているとき）
 function buildOmk(kind) {
@@ -2235,6 +2289,7 @@ function buildOmk(kind) {
       ${card ? "" : omkTapHtml()}
     </div>`;
   omk.el = document.querySelector("#omikujiArea .omk-stage");
+  omkFit();
 }
 const omkCam = (k, z, y, rx, ry = 0) => `translate3d(0,${y * k}px,${z * k}px) rotateX(${rx * k}deg) rotateY(${ry * k}deg)`;
 const omkHalf = () => omk.level === "rich" ? 1 : UNDAMESHI.camera.half;
@@ -2245,7 +2300,8 @@ function omkWait() {
   omkStop();
   omk.step = "tube";
   omk.el.classList.add("is-idle");
-  document.getElementById("tubeTap").onclick = startOmikuji;
+  document.getElementById("tubeTap").onclick = () => startOmikuji();
+  omk.rub = null;
   updatePlay();
 }
 // もう一度：札が沈んで、筒がまた立つ（ここでは引かない。前の結果は、ふるまで残る）
@@ -2254,7 +2310,7 @@ function omkAgain() {
   omkStop();
   omk.step = "swap"; omk.again = true; omk.reveal = null;
   updatePlay();
-  const flat = omk.el.classList.contains("is-flat") || ["light", "still"].includes(omkLevel()), sink = flat ? 0 : omkMs("sink");
+  const flat = omk.el.classList.contains("is-flat") || ["light", "still"].includes(omkLevel()), sink = flat ? 0 : omkMs("back") + omkMs("roll") + omkMs("sink");
   const stand = () => {
     omkStop();
     omk.level = omkLevel();
@@ -2263,17 +2319,26 @@ function omkAgain() {
     const ms = omkMs("stand");
     omk.el.classList.add("is-moving");
     omkMove(omkQ(".omk-cam"), [{ transform: `translate(0px,0px) ${omkCam(1, 0, 0, 0)}` }, { transform: omkTubeCam() }], ms);
-    omkMove(omkQ(".omk-tube"), [{ transform: "translate3d(0,90%,-200px) rotateZ(-9deg)", opacity: 0 }, { opacity: 1, offset: .3 }, { transform: "translate3d(0,-4%,0) rotateZ(3deg)", offset: .75 }, { transform: "translate3d(0,0,0) rotateZ(0deg)", opacity: 1 }], ms);
+    omkMove(omkQ(".omk-tube"), [{ transform: "translate3d(0,90%,-200px) rotateZ(-9deg)", opacity: 0 }, { opacity: 1, offset: .3 }, { transform: "translate3d(0,-3%,0) rotateZ(3deg)", offset: .75 }, { transform: "translate3d(0,0,0) rotateZ(0deg)", opacity: 1 }], ms);
     omkMove(document.getElementById("tubeTap"), [{ opacity: 0 }, { opacity: 0, offset: .7 }, { opacity: 1 }], ms, "linear");
     omkLater(ms, omkWait);
   };
   if (!sink) { stand(); return; }
-  omkMove(omkQ(".omk-card"), [{ transform: "none" }, { transform: "translate3d(0,112%,-260px) rotateY(10deg) rotateX(-10deg)", opacity: 0 }], sink, "cubic-bezier(.5,0,.9,.5)");
+  // 表に返る → くるくると巻かれる → 下へ沈む
+  const back = omkMs("back"), roll = omkMs("roll"), down = omkMs("sink"), H = omkQ(".omk-card").clientHeight;
+  omk.el.classList.add("is-moving", "is-paper");
+  omkQ(".omk-turn").classList.remove("is-back");
+  omkQ(".omk-tag")?.remove();
+  omkMove(omkQ(".omk-turn"), [{ transform: "rotateY(180deg)" }, { transform: "rotateY(360deg)" }], back, "ease-in-out");
+  omkMove(omkQ(".omk-rim"), [{ opacity: .55 }, { opacity: 0 }], back, "linear");
+  omkLater(back, () => omkPaper(roll, "cubic-bezier(.5,0,.8,.6)", true));
+  omkMove(omkQ(".omk-card"), [{ transform: "translate3d(0,0,0) rotateZ(0deg)", opacity: 1 }, { transform: "translate3d(0,0,0) rotateZ(0deg)", opacity: 1, offset: back / sink },
+    { transform: `translate3d(0,${H * .5}px,0) rotateZ(0deg)`, opacity: 1, offset: (back + roll) / sink }, { transform: `translate3d(0,${H * 1.15}px,-240px) rotateZ(-22deg)`, opacity: 0 }], sink, "linear");
   omkLater(sink, stand);
 }
 
 // 引く（筒をふったとき。1回目・引き直し共通）
-function startOmikuji() {
+function startOmikuji(rubbed = false) {
   if (omikuji.phase === "drawing") return;
   if (omikuji.drawCount > MAX_REDRAW) return;         // 上限
 
@@ -2298,11 +2363,11 @@ function startOmikuji() {
   omikuji.drawCount++;
   omikuji.phase = "drawing";
   omk.again = isRedraw;
-  omk.step = "rise";
+  omk.step = "rise"; omk.said = false;
   updatePlay();
   omkSay(UNDAMESHI.text.sayDrawn);
 
-  omkShake();
+  omkShake(rubbed);
 }
 // 確認用：?debug=1 のときだけ効く（&draw=部位のid で、その部位 / &reversal=1 で、毎回逆転）
 const OMK_TEST = (() => {
@@ -2310,71 +2375,192 @@ const OMK_TEST = (() => {
   return { draw: on ? nazoNikuData.findIndex(d => d.id === q.get("draw")) : -1, reversal: on && q.get("reversal") === "1" };
 })();
 
-// 1. 筒をふる → 口から札が1本飛び出し、回りながら飛んできて、運勢の札に広がる
-function omkShake() {
+// 紙を広げる（rolling=true なら、巻く）。紙の枠を下げながら中身を同じだけ上げるので、中の絵は動かず、上から順に見えてくる
+function omkPaper(ms, easing, rolling = false) {
+  const H = omkQ(".omk-card").clientHeight, rich = omk.level === "rich" && !rolling;
+  const go = (el, a, b, over) => {
+    const f = [{ transform: a }, { transform: b }];
+    if (over) f.splice(1, 0, { transform: over, offset: .86 });
+    omkMove(el, rolling ? f.reverse() : f, ms, easing);
+  };
+  go(omkQ(".omk-sheet"), "translateY(-101%)", "translateY(0%)");
+  go(omkQ(".omk-sheet-in"), "translateY(101%)", "translateY(0%)");
+  go(omkQ(".omk-roll.is-bottom"), `translateY(${-H}px) scaleY(1.9)`, "translateY(0px) scaleY(1)");
+  go(omkQ(".omk-roll.is-top"), "scaleY(1.9)", "scaleY(1)");
+  if (rich) omkMove(omkQ(".omk-tilt"), [{ transform: "rotateX(0deg)" }, { transform: "rotateX(7deg)", offset: .3 }, { transform: "rotateX(-5deg)", offset: .62 }, { transform: "rotateX(3deg)", offset: .86 }, { transform: "rotateX(0deg)" }], ms * 1.25, "ease-in-out");   // 縁が、わずかに反る
+}
+
+// 1. 筒をふる → 紙が飛び出す → 紐がほどける → 広がる → 運勢が書かれる → 朱印
+//    rubbed=true（なぞってふったとき）は、ためと最後のひと振りから
+function omkShake(rubbed) {
+  const lean = omk.rub?.deg || 0;
   omkStop();
   const lv = omkLevel();
   if (omk.level !== lv || !omk.el || !omkQ(".omk-tube")) { omk.level = lv; buildOmk("tube"); }
   document.getElementById("tubeTap").remove();
   if (play.state === "open") document.getElementById("playTitle").focus({ preventScroll: true });   // 押したボタンが消えるため
   omkQ(".omk-tube").insertAdjacentHTML("beforebegin", omkCardHtml());
-  const item = nazoNikuData[omikuji.itemIdx], tube = omkQ(".omk-tube"), card = omkQ(".omk-card"), next = omikuji.from ? omkReversal : omkFront;
+  omkFit();
   if (omk.level === "still") { omkFront(); return; }
-  const shake = omkMs("shake"), fly = omkMs("fly") * (item.rarity ? UNDAMESHI.rate.rare : 1);
-  omk.el.classList.add("is-moving");
-  if (omk.level === "light") {                                   // 軽量：ふるえて、札がふわっと入る
-    omkMove(card, [{ opacity: 0 }, { opacity: 0 }], shake, "linear");
-    omkMove(tube, [{ transform: "none" }, { transform: "translateX(-4px) rotate(-2deg)" }, { transform: "translateX(4px) rotate(2deg)" }, { transform: "none" }], shake / 3, "linear", { iterations: 3 });
-    buzz(UNDAMESHI.haptic.shake);
-    omkLater(shake, () => {
-      if (item.rarity) omk.el.classList.add("is-gold");
-      omkMove(tube, [{ opacity: 1 }, { opacity: 0 }], fly * .6);
-      omkMove(card, [{ opacity: 0, transform: "translateY(26px)" }, { opacity: 1, transform: "none" }], fly);
-    });
-    omkLater(shake + fly, () => { tube.remove(); next(); });
-    return;
-  }
-  // ふる：左右・上下に。1回ごとに、火の粉・画面の揺れ・触覚
-  const n = Math.max(1, UNDAMESHI.shakes[omk.level]), k = omk.level === "rich" ? 1 : .7;
-  const pose = (x, y, z, a) => `translate3d(${x}px,${y}px,${z}px) rotateZ(${a}deg)`;
-  const swing = [{ transform: pose(0, 0, 0, 0) }], cam = [{ transform: omkTubeCam() }];
-  for (let i = 0; i < n; i++) {
-    const d = i % 2 ? 1 : -1, at = (i + .6) / (n + .7);
-    swing.push({ transform: pose(d * 34 * k, i % 2 ? 16 : -26, 40, d * 19 * k), offset: at });
-    cam.push({ transform: omkTubeCam(-d * 4 * k, i % 2 ? -3 : 3), offset: at });
-    omkLater(shake * at, () => { omkSparks(.4, ".omk-tube svg"); buzz(UNDAMESHI.haptic.shake); });
-  }
-  swing.push({ transform: pose(0, 22, 0, 0), offset: .95 }, { transform: pose(0, -10, 0, 0) });      // 下へためて、突き上げる
-  cam.push({ transform: omkTubeCam() });
-  omkMove(tube, swing, shake, "linear");
-  omkMove(omkQ(".omk-cam"), cam, shake, "linear");
-  omkMove(card, [{ opacity: 0 }, { opacity: 0 }], shake, "linear");
-  // 飛び出す：細い札（運勢の札を細く縮めたもの）が、回りながら手前へ来て、光の中で広がる
-  omkLater(shake, () => {
-    omk.anims.forEach(a => a.cancel()); omk.anims = [];
-    if (item.rarity) omk.el.classList.add("is-gold");
-    const m = tube.offsetTop + tube.offsetHeight * .26 - card.offsetTop - card.offsetHeight / 2;     // 筒の口（札の中心から見た高さ）
-    const f = (x, y, z, a, b, sx, sy) => `translate3d(${x}px,${y}px,${z}px) rotateZ(${a}deg) rotateY(${b}deg) scale(${sx},${sy})`;
-    omkMove(card, [
-      { transform: f(0, m + 30, -12, 0, 0, .035, .15), opacity: 1, easing: "cubic-bezier(.1,.7,.4,1)" },
-      { transform: f(6, m - 74, -4, 14, 0, .035, .15), offset: .2, easing: "cubic-bezier(.4,0,.8,.7)" },
-      { transform: f(26, m * .55, 170, 470, 0, .06, .2), offset: .56, easing: "cubic-bezier(.3,.3,.5,1)" },
-      { transform: f(0, 0, 150, 720, 0, .62, .7), offset: .76, easing: "ease-out" },
-      { transform: f(0, 0, 34, 720, 0, 1.02, 1.02), offset: .9, easing: "ease-in-out" },
-      { transform: f(0, 0, 0, 720, 0, 1, 1), opacity: 1 }], fly, "linear");
-    omkMove(omkQ(".omk-rim"), [{ opacity: 1 }, { opacity: 1, offset: .8 }, { opacity: item.rarity ? .95 : .55 }], fly, "linear");
-    omkMove(tube, [{ transform: pose(0, -10, 0, 0), opacity: 1 }, { transform: pose(0, 8, 0, 0), opacity: 1, offset: .16 }, { transform: pose(0, 40, -60, 0), opacity: 1, offset: .5 }, { transform: pose(0, 190, -220, 0), opacity: 0, offset: .8 }, { transform: pose(0, 190, -220, 0), opacity: 0 }], fly, "linear");
-    omkMove(omkQ(".omk-cam"), [{ transform: omkTubeCam() }, { transform: `translate(0px,0px) ${omkCam(1, 0, 0, 0)}` }], fly, "cubic-bezier(.3,.2,.3,1)");
-    omkMove(omkQ(".omk-flash"), [{ opacity: 0 }, { opacity: 0, offset: .52 }, { opacity: .8, offset: .7 }, { opacity: 0, offset: .92 }, { opacity: 0 }], fly, "linear");
-    omkSparks(.5, ".omk-tube svg");
-    omkLater(fly * .74, () => omkSparks(1.1));
-    omkLater(fly, () => { omkSettleStage(); next(); });
+  if (omk.level === "light") { omkShakeLight(); return; }
+
+  const S = UNDAMESHI, set = S.swing[omk.level], k = omk.level === "rich" ? 1 : .7, big = Math.max(...set.deg);
+  const can = omkQ(".omk-can"), near = omkQ(".sticks.is-near"), far = omkQ(".sticks.is-far");
+  can.classList.remove("is-held", "is-loose"); can.style.transform = "";
+  near.style.transform = far.style.transform = "";
+  omk.el.classList.add("is-moving", "is-rolled", "is-tied", "is-blank");
+  omkMove(omkQ(".omk-card"), [{ opacity: 0 }, { opacity: 0 }], 60000, "linear");       // 紙は、飛び出すまで隠しておく
+
+  // ふる動きを、1本の時間の線にまとめる（底を支点に傾く。端で「ガツン」と止まる）
+  const pose = (y, a) => `translateY(${y.toFixed(1)}px) rotate(${a.toFixed(2)}deg)`;
+  const crouch = rubbed ? 0 : omkMs("crouch"), hold = omkMs("hold"), last = omkMs("finish");
+  const swings = rubbed ? [] : set.deg.map((deg, i) => ({ deg: deg * (i % 2 ? 1 : -1), ms: omkMs("swing", set.ms[i]) }));
+  const total = crouch + swings.reduce((a, x) => a + x.ms, 0) + hold + last;
+  const body = [], stick = [], shade = [], cam = [];
+  const key = (t, y, a, ease = "linear") => {
+    const offset = Math.min(1, t / total), f = a / big;
+    body.push({ transform: pose(y, a), offset, easing: ease });
+    stick.push({ transform: `rotate(${(-a * .55).toFixed(2)}deg)`, offset, easing: ease });
+    shade.push({ transform: `translateX(${(a * 1.1).toFixed(1)}px) scaleX(${(1 + Math.abs(a) / 48).toFixed(3)})`, offset, easing: ease });
+    cam.push({ transform: `${omkTubeCam(f * -S.sway.move * k, Math.abs(f) * S.sway.move * k)} rotateZ(${(f * S.sway.turn * k).toFixed(3)}deg)`, offset, easing: ease });
+  };
+  const hit = (t, n, ms) => omkLater(t, () => { omkFountain(n); buzz(ms); });
+  let t = 0;
+  key(0, 0, lean);
+  if (crouch) { t += crouch; key(t, 7, 0, "cubic-bezier(.3,0,.4,1)"); }
+  swings.forEach((x, i) => {
+    key(t + x.ms * .58, -5 - i * 2.5, x.deg, "ease-out");                              // 端まで一気に
+    key(t + x.ms * .68, 2, x.deg * .86, "ease-out");                                   // ガツンと当たって、少し戻る
+    key(t + x.ms * .8, 0, x.deg * .93, "linear");                                      // 短い間
+    hit(t + x.ms * .58, .35 + i * .15, S.haptic.shake);
+    t += x.ms;
+    key(t, 0, x.deg * .8, "cubic-bezier(.3,0,.2,1)");
   });
+  key(t + hold * .25, 5, 0, "ease-out");                                               // ため：ぴたっと止まる
+  key(t + hold, 7, 0, "cubic-bezier(.5,0,.9,.4)");
+  const h0 = t + hold * .25, d = swings.length % 2 ? 1 : -1;
+  key(total, -14, set.last * d, "linear");                                             // 最後のひと振り
+  hit(total - last * .15, 1, S.haptic.finish);
+  omkMove(can, body, total, "linear");
+  omkMove(omkQ(".omk-shade"), shade, total, "linear");
+  omkMove(omkQ(".omk-cam"), cam, total, "linear");
+  omkMove(far, stick, total, "linear", { delay: 70 });                                 // 棒の束は、少し遅れて揺れる
+  const nearMove = omkMove(near, stick, total, "linear", { delay: 95 });
+  omkLater(h0, () => {                                                                 // ためている間、手前の棒だけがカタカタ
+    nearMove.cancel();
+    omkMove(near, [{ transform: "translate(0,0)" }, { transform: "translate(-1.6px,-2px) rotate(-1.5deg)" }, { transform: "translate(1.6px,1px) rotate(1.5deg)" }, { transform: "translate(0,0)" }], 54, "linear", { iterations: Math.max(1, Math.round(hold * .75 / 54)) });
+  });
+  omkLater(total, () => omkFly(set.last * d));
 }
+// 軽量：筒がふるえて、紙がふわっと現れる
+function omkShakeLight() {
+  const item = nazoNikuData[omikuji.itemIdx], tube = omkQ(".omk-tube"), card = omkQ(".omk-card"), shake = omkMs("shake"), fly = omkMs("fly"), write = omkMs("write");
+  omk.el.classList.add("is-moving");
+  omkMove(card, [{ opacity: 0 }, { opacity: 0 }], shake, "linear");
+  omkMove(omkQ(".omk-ink"), [{ opacity: 0 }, { opacity: 0 }], shake + fly, "linear");
+  omkMove(omkQ(".omk-can"), [{ transform: "none" }, { transform: "rotate(-2.5deg)" }, { transform: "rotate(2.5deg)" }, { transform: "none" }], shake / 3, "linear", { iterations: 3 });
+  buzz(UNDAMESHI.haptic.shake);
+  omkLater(shake, () => {
+    if (item.rarity) omk.el.classList.add("is-gold");
+    omkMove(tube, [{ opacity: 1 }, { opacity: 0 }], fly * .6);
+    omkMove(card, [{ opacity: 0, transform: "translateY(18px) scaleY(.94)" }, { opacity: 1, transform: "none" }], fly);
+  });
+  omkLater(shake + fly, () => { tube.remove(); omkSayFortune(); omkMove(omkQ(".omk-ink"), [{ opacity: 0 }, { opacity: 1 }], write, "linear"); });
+  omkLater(shake + fly + write, omikuji.from ? omkReversal : omkFront);
+}
+// 2. 紐で結ばれた紙が、筒の口から飛び出し、回りながら放物線を描いて、正面で止まる
+function omkFly(lean) {
+  omk.anims.forEach(a => a.cancel()); omk.anims = [];
+  const item = nazoNikuData[omikuji.itemIdx], tube = omkQ(".omk-tube"), card = omkQ(".omk-card"), k = omkHalf(), rich = omk.level === "rich";
+  if (item.rarity) omk.el.classList.add("is-gold");
+  const ms = omkMs("fly") * (item.rarity ? UNDAMESHI.rate.rare : 1), H = card.clientHeight, P = tube.offsetHeight / 320, out = .2;
+  const W = omkQ(".omk-front").offsetWidth - 6, s0 = 66 * P / W, y0 = tube.offsetTop + (84 - 34) * P - card.offsetTop, y1 = H / 2;     // 筒の口の少し上 → 札の中央
+  omkQ(".omk-tilt").style.transform = "";
+  // 口の内側から、すっと出てくる（筒の絵の中の紙。棒の奥の層と手前の層の間）
+  const pop = omkQ(".pop");
+  omkMove(pop, [{ opacity: 1, transform: "translateY(26px)" }, { opacity: 1, transform: "translateY(-79px)", offset: .99 }, { opacity: 0, transform: "translateY(-79px)" }], ms * out, "cubic-bezier(.2,.7,.4,1)");
+  omkMove(omkQ(".omk-can"), [{ transform: `translateY(-14px) rotate(${lean}deg)` }, { transform: "translateY(3px) rotate(0deg)", offset: .1 }, { transform: "translateY(0px) rotate(0deg)", offset: .2 }, { transform: "translateY(0px) rotate(0deg)" }], ms, "linear");
+  omkMove(tube, [{ transform: "translate3d(0,0,0)", opacity: 1 }, { transform: "translate3d(0,0,0)", opacity: 1, offset: .3 }, { transform: "translate3d(0,170px,-220px)", opacity: 0, offset: .8 }, { transform: "translate3d(0,170px,-220px)", opacity: 0 }], ms, "ease-in");
+  // 放物線（点を並べて作る）
+  const fly = [], tail = [{ opacity: 0, offset: 0 }], N = 12, side = lean > 0 ? -1 : 1;
+  const way = u => [side * Math.sin(u * Math.PI) * Math.min(W * .3, 110), y0 + (y1 - y0) * (1 - Math.pow(1 - u, 1.7)) - Math.sin(u * Math.PI) * H * .2];
+  let turn = 0;
+  for (let i = 0; i <= N; i++) {
+    const u = i / N, e = 1 - Math.pow(1 - u, 1.7), offset = out + (1 - out) * u;
+    const [x, y] = way(u), [xa, ya] = way(Math.max(0, u - .04)), [xb, yb] = way(Math.min(1, u + .04));
+    let back = Math.atan2(xb - xa, ya - yb) * 180 / Math.PI;                            // 進む向きの、真うしろ
+    while (back - turn > 180) back -= 360; while (back - turn < -180) back += 360;
+    turn = back;
+    const z = Math.sin(u * Math.PI * .92) * 200 * (rich ? 1 : .5);
+    const sc = s0 + (.86 - s0) * Math.pow(u, 1.5), at = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,${z.toFixed(1)}px)`;
+    fly.push({ transform: `${at} rotateZ(${(-90 * side + (450 * side) * e).toFixed(1)}deg) rotateX(${(Math.sin(u * 9.4) * 38 * (1 - u)).toFixed(1)}deg) scale(${sc.toFixed(3)},${(sc + .18 * (1 - u)).toFixed(3)})`, opacity: 1, offset });
+    tail.push({ transform: `${at} translateZ(-40px) rotateZ(${turn.toFixed(1)}deg) scale(${(.5 + u).toFixed(2)},${(Math.sin(u * Math.PI) * 1.1 + .05).toFixed(2)})`, opacity: +(Math.sin(u * Math.PI) * .9).toFixed(2), offset });
+  }
+  fly.unshift({ ...fly[0], opacity: 0, offset: 0 });                                    // 口から出てくる間は、隠しておく
+  omkMove(card, fly, ms, "linear");
+  card.insertAdjacentHTML("beforebegin", '<div class="omk-tail" aria-hidden="true"></div>');
+  const tl = omkQ(".omk-tail"); tl.style.top = card.offsetTop + "px";
+  omkMove(tl, tail, ms, "linear");
+  omkMove(omkQ(".omk-cam"), [{ transform: omkTubeCam() }, { transform: `translate(0px,0px) ${omkCam(k, -60, 0, 3)}`, offset: .6 }, { transform: `translate(0px,0px) ${omkCam(k, -130, 0, 0)}` }], ms, "ease-in-out");      // カメラが、紙を追う
+  omkFountain(.8);
+  if (rich) [.3, .5, .7].forEach(p => omkLater(ms * p, () => omkSparks(.35, ".omk-roll.is-top")));
+  omkLater(ms, () => omkUntie(y1));
+}
+// 3. ふわっと止まり、紐がほどける
+function omkUntie(y1) {
+  const ms = omkMs("untie"), k = omkHalf(), card = omkQ(".omk-card"), at = (y, z, a) => `translate3d(0px,${(y1 + y).toFixed(1)}px,${z}px) rotateZ(${a}deg) scale(.86)`;
+  omk.anims.forEach(a => a.cancel()); omk.anims = [];
+  omkQ(".omk-tube")?.remove(); omkQ(".omk-tail")?.remove();
+  omkQ(".omk-cam").style.transform = `translate(0px,0px) ${omkCam(k, -130, 0, 0)}`;
+  omkMove(card, [{ transform: at(0, 0, 0) }, { transform: at(7, 6, 1.6), offset: .4 }, { transform: at(-4, 0, -1), offset: .75 }, { transform: at(0, 0, 0) }], ms, "ease-in-out");
+  omkMove(omkQ(".omk-cord"), [{ transform: "none", opacity: 1 }, { transform: "scale(1.25,.8)", opacity: 1, offset: .25 }, { transform: "translate(-26px,34px) rotate(-38deg) scale(1.1,.9)", opacity: 1, offset: .55 }, { transform: "translate(22px,96px) rotate(46deg)", opacity: 0 }], ms, "ease-in-out");
+  omkLater(ms, () => omkSpread(y1));
+}
+// 4. 上下に、ぱらりと広がる → 運勢が筆で書かれる → 朱印
+function omkSpread(y1) {
+  const ms = omkMs("spread"), write = omkMs("write"), seal = omkMs("seal"), k = omkHalf(), rich = omk.level === "rich", card = omkQ(".omk-card");
+  omk.anims.forEach(a => a.cancel()); omk.anims = [];
+  omk.el.classList.remove("is-tied", "is-rolled"); omk.el.classList.add("is-paper");
+  const at = (y, sc) => `translate3d(0px,${y.toFixed(1)}px,0px) rotateZ(0deg) scale(${sc})`, ease = "cubic-bezier(.35,.05,.25,1)";
+  omkPaper(ms, ease);
+  omkMove(card, [{ transform: at(y1, .86) }, { transform: at(0, 1) }], ms, ease);
+  omkMove(omkQ(".omk-cam"), [{ transform: `translate(0px,0px) ${omkCam(k, -130, 0, 0)}` }, { transform: `translate(0px,0px) ${omkCam(k, 16, 0, 0)}`, offset: .88 }, { transform: `translate(0px,0px) ${omkCam(k, 0, 0, 0)}` }], ms, "ease-in-out");
+  omkMove(omkQ(".omk-rim"), [{ opacity: 0 }, { opacity: 0, offset: .8 }, { opacity: nazoNikuData[omikuji.itemIdx].rarity ? .95 : .55 }], ms, "linear");
+  omkLater(ms, () => {                                          // 紙が張った：運勢を書く
+    omk.anims.forEach(a => a.cancel()); omk.anims = [];
+    omk.el.classList.remove("is-blank");
+    omkQ(".omk-cam").style.transform = "";
+    omkSayFortune();
+    omkMove(omkQ(".omk-ink"), [{ transform: "rotate(-7deg) translateY(-125%)" }, { transform: "rotate(-7deg) translateY(0%)" }], write, "cubic-bezier(.4,.1,.5,1)");
+    omkMove(omkQ(".omk-ink-in"), [{ transform: "translateY(125%) rotate(7deg)" }, { transform: "translateY(0%) rotate(7deg)" }], write, "cubic-bezier(.4,.1,.5,1)");
+    omkMove(omkQ(".omk-seal"), [{ opacity: 0, transform: "rotate(-14deg) scale(2.4)" }, { opacity: 0, transform: "rotate(-14deg) scale(2.4)", offset: write / (write + seal * .6) }, { opacity: 1, transform: "rotate(-4deg) scale(.92)" }], write + seal * .6, "linear");
+    omkLater(write + seal * .6, () => {                         // 朱印が、ぎゅっと決まる
+      buzz(UNDAMESHI.haptic.seal);
+      omkMove(omkQ(".omk-seal"), [{ transform: "rotate(-4deg) scale(.92)" }, { transform: "rotate(-4deg) scale(1)" }], seal * .4);
+      omkMove(omkQ(".omk-cam"), [{ transform: "none" }, { transform: `translate(${-3 * k}px,${3 * k}px)` }, { transform: `translate(${2 * k}px,${-2 * k}px)` }, { transform: "none" }], 150, "linear");
+      omkMove(omkQ(".omk-flash"), [{ opacity: 0 }, { opacity: .3 }, { opacity: 0 }], 200, "linear");
+      if (rich) omkSparks(.4, ".omk-seal");
+    });
+  });
+  omkLater(ms + write + seal, omikuji.from ? omkReversal : omkFront);
+}
+// 運勢の読み上げ（逆転のときは、逆転が終わるまで言わない）
+function omkSayFortune() {
+  if (omikuji.from || omk.said) return;
+  omk.said = true;
+  omkSay(omkFill(UNDAMESHI.text.sayFront, { 運勢: omikuji.fortune }));
+}
+// 火の粉が、筒の足元の床から吹き上がる
+function omkFountain(times) {
+  const n = UNDAMESHI.sparks[omk.level], el = omkQ(".omk-shade"); if (!n || !el) return;
+  const b = el.getBoundingClientRect();
+  embers?.fountain(Math.round(n * times), b.left + b.width / 2, b.top + b.height / 2, b.width);
+}
+
 // 筒を片付けて、カメラを正面に
 function omkSettleStage() {
   omk.anims.forEach(a => a.cancel()); omk.anims = [];
-  omkQ(".omk-tube")?.remove();
+  omkQ(".omk-tube")?.remove(); omkQ(".omk-tail")?.remove();
   document.getElementById("tubeTap")?.remove();
   omkQ(".omk-cam").style.transform = "";
 }
@@ -2426,6 +2612,7 @@ function omkReversal() {
 // 札の面を、逆転後の運勢に替える
 function omkTurnOver() {
   omkQ(".omk-fortune").textContent = omikuji.fortune;
+  omkFit();
   omk.el.classList.add("is-gold");
   if (!omkQ(".omk-tag")) omkQ(".omk-turn").insertAdjacentHTML("beforeend", `<span class="omk-tag" aria-hidden="true">${esc(UNDAMESHI.text.reversal)}</span>`);
 }
@@ -2435,6 +2622,7 @@ function omkShards(front) {
   const step = n >= 10 ? rim : [[0, 0], [58, 0], [100, 0], [100, 62], [100, 100], [0, 100]].slice(0, Math.max(4, n));
   const list = step.map((a, i) => {
     const b = step[(i + 1) % step.length], el = front.cloneNode(true);
+    el.querySelectorAll(".omk-roll, .omk-cord").forEach(x => x.remove());                    // 破片は、紙のかけらだけ
     el.className = "omk-face omk-front omk-shard";
     ["id", "role", "tabindex", "aria-label"].forEach(k => el.removeAttribute(k));
     el.setAttribute("aria-hidden", "true");
@@ -2455,7 +2643,7 @@ function omkFront() {
   if (nazoNikuData[omikuji.itemIdx].rarity) omk.el.classList.add("is-gold");
   if (omikuji.from) omkTurnOver();
   omk.el.classList.add("is-front", "is-idle");
-  omkSay(omkFill(omikuji.from ? UNDAMESHI.text.sayReversal : UNDAMESHI.text.sayFront, { 運勢: omikuji.fortune }));
+  if (omikuji.from) omkSay(omkFill(UNDAMESHI.text.sayReversal, { 運勢: omikuji.fortune })); else omkSayFortune();
   const f = omkQ(".omk-front");
   f.onclick = omkFlip;
   if (!isSheetOpen() && play.state === "open") f.focus({ preventScroll: true });
@@ -2489,6 +2677,7 @@ function omkFlip() {
   omkMove(omkQ(".omk-rim"), [{ opacity: .55 }, { opacity: 1, offset: .35 }, { opacity: 1, offset: .75 }, { opacity: rare || omikuji.from ? .95 : .55 }], ms, "linear");
   omkMove(omkQ(".omk-flash"), [{ opacity: 0 }, { opacity: 0, offset: .4 }, { opacity: .7, offset: .52 }, { opacity: 0, offset: .72 }, { opacity: 0 }], ms, "linear");
   omkMove(omkQ(".omk-tag"), [{ opacity: 1 }, { opacity: 0 }], ms * .15);
+  omkLater(ms * .5, () => omkQ(".omk-turn").classList.add("is-half"));               // 裏面のほうが幅が広い画面では、ここで縁の光を合わせる
   if (rare) omkLater(ms * .5, () => embers?.grains(UNDAMESHI.grains[omk.level] || 0));
   omkLater(ms, omkLanded);
 }
@@ -2550,6 +2739,7 @@ function cancelOmikujiDraw() {
   omk.anims.forEach(a => a.pause());
   omk.reveal?.stop();
   embers?.clearBurst();
+  omk.rub = null;
   if (omikuji.phase === "drawing") omikuji.phase = "idle";
 }
 function omkClear() {
@@ -2566,11 +2756,11 @@ function initOmk() {
   const live = e => play.kind === "omikuji" && play.state === "open" && !isSheetOpen() && !e.target.closest?.("#playBack");
   // 動きの途中のタップ：残りをすぐ全部出す。そのタップでは、次へ進まない
   let down = null;                                       // 押し始めた、札の上のボタン
-  scr.addEventListener("pointerdown", e => { omk.eat = 0; down = e.target.closest?.(".omk-face")?.contains(e.target) ? e.target.closest("button, [role=button]") : null; if (live(e) && omkBusy()) { omk.eat = performance.now(); omkSkip(); } }, true);
+  scr.addEventListener("pointerdown", e => { omk.eat = 0; omk.dragged = false; down = e.target.closest?.(".omk-face")?.contains(e.target) ? e.target.closest("button, [role=button]") : null; if (live(e) && omkBusy()) { omk.eat = performance.now(); omkSkip(); } }, true);
   scr.addEventListener("click", e => {
     const eaten = omk.eat && performance.now() - omk.eat < 1000, b = down;
     omk.eat = 0; down = null;
-    if (eaten) { stop(e); return; }
+    if (eaten || omk.dragged) { omk.dragged = false; stop(e); return; }                // なぞったあとの指離しは、タップにしない
     // 揺れている3Dの面の上では、クリックが外側の枠に届くことがある。押し始めたボタンの上で離していれば、そのボタンを押したことにする
     if (!b || !b.isConnected || b.disabled || b.contains(e.target)) return;
     const q = b.getBoundingClientRect();
@@ -2580,6 +2770,45 @@ function initOmk() {
     if (e.key !== "Enter" && e.key !== " " || !live(e)) return;
     if (omkBusy()) { stop(e); if (!e.repeat) omkSkip(); } else if (e.target.id === "fudaTap" && !e.repeat) { stop(e); omkFlip(); }
   }, true);
+  // なぞってふる（豪華・標準）：指に合わせて筒が傾き、なぞった合計が決まった量に届くと、仕上げへ。縦のスクロールは妨げない
+  const R = UNDAMESHI.rub, tap = e => e.target.closest?.("#tubeTap");
+  let from = null, sum = 0, dir = 0;
+  const letGo = () => {                                    // 指を離した・スクロールになった：筒は、ゆっくり戻る（なぞった量は、画面を閉じるまで残る）
+    const can = omk.step === "tube" && omk.el?.querySelector(".omk-can");
+    from = null;
+    if (!can || !omk.rub) return;
+    omk.rub = null;
+    can.classList.add("is-loose"); can.style.transform = "rotate(0deg)";
+    omk.el.querySelectorAll(".sticks").forEach(x => { x.style.transform = ""; });
+    setTimeout(() => { if (!omk.rub && can.isConnected) { can.classList.remove("is-loose", "is-held"); can.style.transform = ""; } }, 460);
+  };
+  area.addEventListener("pointerdown", e => {
+    if (!tap(e) || omk.step !== "tube" || !UNDAMESHI.swing[omk.level] || !e.isPrimary) return;
+    if (omk.el !== omk.rubStage) { sum = 0; omk.rubStage = omk.el; }
+    from = { x: e.clientX, last: e.clientX, id: e.pointerId }; dir = 0; omk.dragged = false;
+  });
+  area.addEventListener("pointermove", e => {
+    if (!from || e.pointerId !== from.id || omk.step !== "tube") return;
+    const dx = e.clientX - from.last, can = omk.el.querySelector(".omk-can");
+    if (!omk.rub) {
+      if (Math.abs(e.clientX - from.x) < 8) return;        // 動かさずに離したら、ふつうのタップ
+      omk.rub = { deg: 0 }; omk.dragged = true;
+      try { tap(e)?.setPointerCapture(e.pointerId); } catch {}
+      can.classList.remove("is-loose"); can.classList.add("is-held");
+    }
+    from.last = e.clientX; sum += Math.abs(dx);
+    const deg = omk.rub.deg = Math.max(-R.max, Math.min(R.max, (e.clientX - from.x) * R.follow));
+    can.style.transform = `rotate(${deg.toFixed(2)}deg)`;
+    omk.el.querySelectorAll(".sticks").forEach((x, i) => { x.style.transform = `rotate(${(-deg * (.35 + i * .15)).toFixed(2)}deg)`; });
+    omk.el.querySelector(".omk-shade").style.transform = `translateX(${deg.toFixed(1)}px) scaleX(${(1 + Math.abs(deg) / 48).toFixed(3)})`;
+    const d = Math.sign(dx);
+    if (d && dir && d !== dir) { omkFountain(.4); buzz(UNDAMESHI.haptic.shake); }      // 折り返したところが、振りの端
+    if (d) dir = d;
+    if (sum >= R.need) { sum = 0; from = null; omk.eat = performance.now(); startOmikuji(true); }
+  });
+  ["pointerup", "pointercancel"].forEach(t => area.addEventListener(t, letGo));
+  window.addEventListener("resize", omkFit);
+
   // めくれた札は、指についてくるように傾く（豪華だけ。縦のスクロールは、そのまま効く）
   const tilt = (x, y, loose) => {
     const el = omk.el?.querySelector(".omk-tilt"); if (!el) return;
@@ -2656,6 +2885,7 @@ function showPlay(kind) {
   const body = document.getElementById("playBody");
   body.scrollTop = 0;
   body.classList.toggle("is-stage", kind === "omikuji");
+  if (kind === "omikuji") document.fonts?.load('1em "YujiBokuReveal"', "大吉").catch(() => {});   // 筆文字は、この画面を開いたときに読み始める
   if (kind === "shindan") { shindan.step = 1; shindan.answers = {}; renderShindan(); }   // 診断は、いつも最初の問いから
   else if (omikuji.phase === "result" || omikuji.drawCount > MAX_REDRAW) {          // もう結果がある（途中で閉じて上限まで使ったときも、最後に引いた札）
     if (omk.step === "done") omk.el.classList.add("is-idle"); else showOmikujiResult();
@@ -3023,6 +3253,10 @@ function createEmbers() {
       return { x: b.x + c * b.w * .95, y: b.y + q * b.h * .95, vx: c * v, vy: q * v - 60, g: 90, age: 0, life: .7 + Math.random() * .7, r: size(), tone: Math.floor(Math.random() * 8) };
     }));
   }
+  // 床から、上へ吹き上がる（筒をふったとき）
+  function fountain(n, x, y, width) {
+    add(Array.from({ length: n }, () => ({ x: x + (Math.random() - .5) * width, y, vx: (Math.random() - .5) * 170, vy: -130 - Math.random() * 250, g: 330, age: 0, life: .6 + Math.random() * .6, r: size(), tone: Math.floor(Math.random() * 8) })));
+  }
   // 画面全体に、ふわっと（レアのとき）
   function grains(n) {
     add(Array.from({ length: n }, () => ({ x: Math.random() * w, y: h * (.05 + Math.random() * .75), vx: (Math.random() - .5) * 40, vy: -30 + Math.random() * 20, g: 34, age: 0, life: 1.5 + Math.random() * 1.2, r: size(), tone: -1 })));
@@ -3066,7 +3300,7 @@ function createEmbers() {
   window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (running) resize(); }, 250); });
   // タブが見えていないときは止める（電池節約）
   document.addEventListener("visibilitychange", () => { sync(); renderFxPanel(); });
-  return { sync, burst, grains, clearBurst: () => { extra = []; }, info: () => ({ count: FX_EMBERS[FX.level], running }) };
+  return { sync, burst, fountain, grains, clearBurst: () => { extra = []; }, info: () => ({ count: FX_EMBERS[FX.level], running }) };
 }
 
 // 区画（地図・運試し・診断・注意書き）が画面に入ったら、1回だけせり上げる。見出しはチョークで書く
