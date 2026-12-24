@@ -22,7 +22,7 @@
   if (NOINDEX) document.head.insertAdjacentHTML("beforeend", '<meta name="robots" content="noindex">');
 </script>
 <meta name="claude:search" content="焼肉ホルモン酒場のスマホ向け「謎肉」図鑑。黒板風のデザインで、3Dの牛の部位マップからツラミやミノなど8種類の部位を選び、正体や焼き方のカードを読める。おみくじと4問診断で今夜の一品も決められる。">
-<!-- 謎肉Stylebook v29（段階S1：文言の整理と、入口のコンパクト化）。外部サイトからは何も読み込まない。
+<!-- 謎肉Stylebook v31（段階S3：部位マップの窓と木枠を小さく）。外部サイトからは何も読み込まない。
      同じ場所の images/ と horumon-map/ だけを、必要になったときに相対パスで読む -->
 <script>
   // 動きの段階を最初に決める（くわしくは下の「動きの段階」を参照）
@@ -180,7 +180,9 @@
 }
 
 /* ---- 木枠：木目・節・傷・下の縁の照り返し（SITE_IMAGES.wood を入れると写真が優先） ---- */
-.wood-frame { border-image:var(--tex-wood) 18 round; box-shadow:var(--recess), var(--cast), 0 1px 0 var(--rim), 0 4px 12px -2px rgba(var(--light-rgb), calc(.22 * var(--light-strength))); }
+/* 太さは --frame の1か所（px）。木目の切り取り幅も同じにそろえる */
+:root { --frame:6; }
+.wood-frame { border-width:calc(var(--frame) * 1px); border-image:var(--tex-wood) var(--frame) round; box-shadow:var(--recess), var(--cast), 0 1px 0 var(--rim), 0 4px 12px -2px rgba(var(--light-rgb), calc(.22 * var(--light-strength))); }
 
 /* ---- 紙：繊維と、下からの光。影は上に落ちる ---- */
 .bg-chalk:not(button) { background-image:var(--paper-light), var(--tex-paper); }
@@ -217,6 +219,14 @@ h2.font-hand.text-lantern { text-shadow:0 -1.5px 1px rgba(var(--shade-rgb),.6), 
 </style>
 <script>
 /* ======================================================================
+   設定：部位マップの窓の高さ（px）―― ここだけで直せる
+   ・3Dの牛の高さ、窓の高さ、3Dを待つ間に取っておく高さ、2Dの牛の窓の高さは、すべてこの数字から決まる（木枠の分は自動で足す）
+   ・3Dの部品が420より低くならないので、420以上にする
+   ====================================================================== */
+var MAP3D_HEIGHT = 440;
+document.documentElement.style.setProperty("--map-h", MAP3D_HEIGHT + "px");
+
+/* ======================================================================
    設定：速達生 ―― 文言は、ここだけで直せる。show を false にすると、4か所すべてが消える
    （地図の下の帯 / 部位のカードの末尾〈いまは空〉 / オープニングの説明カード / 診断と運試しの結果）
    ・言ってよいのは「工場を出てからお店に届くまで」の話だけ。注ぐ日までの日数や、強い言い方、体への効果は書かない
@@ -241,6 +251,9 @@ var SOKUTATSU = {
    ====================================================================== */
 var UNDAMESHI = {
   text: {
+    shake: "タップして、ふる",         // 筒の下
+    tubeLabel: "運試し。ふる",         // 筒の読み上げ名
+    sayDrawn: "札が出ました",          // ふったときの読み上げ
     cap: "運勢",                       // 1面目の上の小さな字
     hint: "さわって、めくる",
     lead: "今夜の謎肉は",              // 2面目の前置き
@@ -252,20 +265,22 @@ var UNDAMESHI = {
     sayReversal: "逆転しました。運勢は、{運勢}",
     sayFlip: "{前置き}、{部位}。{注文名}"
   },
-  // 演出の時間：rise=せり上がり / flip=めくる / wait=逆転の前の間 / crack=ひび / charge=ため / burst=砕けて新しい札が決まる
-  time: { rise: 2400, flip: 1200, wait: 500, crack: 300, charge: 900, burst: 900 },
-  timeLight: { rise: 450, flip: 400, swap: 500 },     // 軽量（3Dなし）
-  rate: { standard: .75, again: .6, rare: 1.5 },      // 時間にかける倍率：標準 / もう一度 / レアのせり上がり
+  // 演出の時間：shake=筒をふる / fly=札が飛び出して、運勢の札に広がる / sink=前の札が沈む / stand=筒がまた立つ / flip=めくる / wait=逆転の前の間 / crack=ひび / charge=ため / burst=砕けて新しい札が決まる
+  time: { shake: 850, fly: 800, sink: 420, stand: 700, flip: 1200, wait: 500, crack: 300, charge: 900, burst: 900 },
+  timeLight: { shake: 300, fly: 450, flip: 400, swap: 500 },     // 軽量（3Dなし）
+  rate: { standard: .75, again: .6, rare: 1.5 },      // 時間にかける倍率：標準 / もう一度（沈む・筒が立つ・めくる・逆転） / レアの札が飛んでくる時間
+  shakes: { rich: 4, standard: 3 },                   // 筒をふる回数
   parts: { first: 60, gap: 170, fade: 380 },          // 2面目の中身：最初までの間 / かたまりの間 / 1つが現れる時間
-  // カメラ：tilt=見上げる角度 / back=引いた位置 / down=低さ / yaw=めくるときの回り込み / pull=逆転で引く距離。標準では half 倍
-  camera: { tilt: 13, back: -300, down: 90, yaw: 7, pull: -170, half: .5 },
+  // カメラ：yaw=めくるときの回り込み / pull=逆転で引く距離。標準では half 倍
+  //          tube=筒を見上げているときの、角度・距離・低さ
+  camera: { tube: { tilt: 11, back: -70, down: 20 }, yaw: 7, pull: -170, half: .5 },
   follow: 8,                                          // めくれた札が、指についてくる最大の角度（豪華だけ）
   shards: { rich: 10, standard: 6 },                  // 砕ける破片の数（上限10）
   sparks: { rich: 16, standard: 8 },                  // 火の粉を1回に散らす数
   grains: { rich: 36, standard: 20 },                 // レアのときの黄チョークの粒（上限48）
   // 逆転：運勢の表の、最後の行（いちばん低い運勢）が出たときだけ、この確率で、先頭の行（いちばん良い運勢）に変わる
   reversalRate: .25,
-  haptic: { on: true, flip: 20, shatter: 30 }         // 触覚（使えない端末では何もしない）
+  haptic: { on: true, shake: 15, flip: 20, shatter: 30 }         // 触覚（使えない端末では何もしない）
 };
 
 /* ======================================================================
@@ -711,15 +726,14 @@ html.intro-out:is([data-intro="rich"],[data-intro="standard"]) #pageTitle { anim
 </style>
 <style>
 /* ===== 部位マップの窓（2Dと3Dで同じ窓を使う） ===== */
-#mapWindow { position:relative; margin:.75rem -.25rem 0; overflow:hidden; display:flex; flex-direction:column; }
-#mapWindow #cowMap { margin:0; flex:none; }
-/* 3Dを使えそうな端末では、最初から3Dと同じ高さ（中身600px＋木枠）にして、入れ替わりでページが跳ねないようにする */
-#mapWindow.is-tall { height:620px; }
-#mapWindow.is-shrinking { transition:height .4s cubic-bezier(.4,0,.2,1); }
+/* 高さは head の MAP3D_HEIGHT（--map-h）＋木枠。2Dでも3Dでも、3Dを待つ間も同じなので、入れ替わりでページが跳ねない */
+#mapWindow { position:relative; box-sizing:border-box; height:calc(var(--map-h) + var(--frame) * 2px); margin:.5rem 0 0; overflow:hidden; display:flex; flex-direction:column; justify-content:center; }
+#mapWindow #cowMap { width:calc(100% - 12px); margin:0 auto; flex:none; }
+@media (max-width:359px) { #mapWindow #cowMap { width:100%; } }   /* 幅の狭い画面では、点どうしが重ならないよう、いっぱいに使う */
 #map3dBody { position:absolute; inset:0; }
 #map3dBody.is-loading { opacity:0; pointer-events:none; }     /* 準備中：2Dの下に、見えない状態で重ねておく */
 #map3dBody:empty { display:none; }
-#mapLoading { margin-top:.75rem; text-align:center; font-size:.75rem; }
+#mapLoading { position:absolute; left:0; right:0; bottom:10px; text-align:center; font-size:.75rem; }
 /* 枠の内側に落ちる影（操作は邪魔しない） */
 #mapWindow::after { content:""; position:absolute; inset:0; pointer-events:none; box-shadow:inset 0 3px 8px rgba(0,0,0,.45), inset 0 -2px 6px rgba(255,140,60,.16); }
 :is([data-fx="rich"],[data-fx="standard"]) #map3dBody.is-live { animation:map3d-in .5s ease-out; }
@@ -729,7 +743,7 @@ html.intro-out:is([data-intro="rich"],[data-intro="standard"]) #pageTitle { anim
 #mapNotes > p { grid-area:1/1; }
 #mapNotes > p.is-off { visibility:hidden; }
 /* 選んだ部位のカードを開くボタン */
-#mapGo { min-height:56px; margin-top:.6rem; display:flex; align-items:center; justify-content:center; text-align:center; font-size:.75rem; }
+#mapGo { min-height:50px; margin-top:.375rem; display:flex; align-items:center; justify-content:center; text-align:center; font-size:.75rem; }
 #mapGoHint { opacity:.75; }
 #mapGoBtn { min-height:48px; padding:0 22px; border-radius:999px; font-size:.9375rem; font-weight:700; border:2px solid #F2C94C; color:#F2C94C; background:rgba(12,16,14,.35); }
 #mapGoBtn:active { background:#F2C94C; color:#23302A; }
@@ -808,7 +822,7 @@ html[data-intro] .ambient-glow, html[data-intro] .ambient-glow::after { animatio
 /* 文字がとても大きいとき（画面の幅が17文字分より狭いとき）だけの並べ方 */
 @media (max-width:17em) {
   #mapWindow { overflow-x:auto; }
-  #cowMap { width:auto; min-width:326px; }
+  #mapWindow #cowMap { width:auto; min-width:326px; }
 }
 
 /* 古いiPhone（iOS 14以前）は縦横比の指定が効かず、写真と地図の高さが0になるため、余白で高さを作る */
@@ -837,7 +851,7 @@ html[data-intro] .ambient-glow, html[data-intro] .ambient-glow::after { animatio
 button:not(.map-part):not(:disabled):active { box-shadow:0 0 0 2px rgba(var(--light-rgb),.75), 0 2px 14px rgba(var(--glow-rgb),.5); }
 
 /* ===== 段階Q：速達生（文言は head の SOKUTATSU） ===== */
-#sokutatsu { margin:1.5rem 1rem 0; text-align:center; color:#F2EFE6; }
+#sokutatsu { margin:.875rem 1rem 0; text-align:center; color:#F2EFE6; }
 #sokutatsu[hidden] { display:none; }
 #sokutatsu p { margin:0; }
 .soku-band { padding:14px 10px 12px; border:solid rgba(242,239,230,.6); border-width:2px 0; border-radius:3px 6px 4px 5px / 2px 3px 2px 4px; background:rgba(12,16,14,.3); }
@@ -916,7 +930,7 @@ button:not(.map-part):not(:disabled):active { box-shadow:0 0 0 2px rgba(var(--li
 [data-fx="light"].play-closing #playScreen { animation:play-fade-out var(--p-ms) linear both; }
 
 /* ===== 段階M1：運試しの舞台 =====
-   面の重なり（奥から）：①炭の壁 ②赤く熱された網 ③足元の灯り ④ぼけた札の列（豪華だけ） ⑤札。その手前に、平らな暗がりと一閃
+   面の重なり（奥から）：①炭の壁 ②赤く熱された網 ③足元の灯り ④ぼけた札の列（豪華だけ） ⑤札（または、おみくじ筒）。その手前に、平らな暗がりと一閃
    カメラは .omk-cam の transform。動かすのは transform と opacity だけ。時間・角度は head の UNDAMESHI */
 :root { --font-reveal:"Yusei Magic", sans-serif; }   /* 運勢・部位名・前置きの書体（ここだけで差し替え） */
 #playBody.is-stage { overflow:visible; position:relative; z-index:1; }
@@ -930,7 +944,7 @@ button:not(.map-part):not(:disabled):active { box-shadow:0 0 0 2px rgba(var(--li
 .omk-stage:not(.is-flat) { perspective:1000px; perspective-origin:50% 46%; }
 .omk-cam, .omk-card, .omk-sway, .omk-tilt, .omk-turn { position:absolute; inset:0; }
 .omk-stage:not(.is-flat) :is(.omk-cam, .omk-card, .omk-sway, .omk-tilt, .omk-turn) { -webkit-transform-style:preserve-3d; transform-style:preserve-3d; }
-.omk-stage.is-moving :is(.omk-cam, .omk-card, .omk-turn) { will-change:transform; }
+.omk-stage.is-moving :is(.omk-cam, .omk-card, .omk-turn, .omk-tube) { will-change:transform; }
 .omk-wall, .omk-net, .omk-floor, .omk-row { position:absolute; pointer-events:none; }
 /* ① 炭の壁：赤いひび割れ（止まった絵） */
 .omk-wall { inset:-34% -12% -12%; background:radial-gradient(ellipse 40% 30% at 50% 56%, #5a2314, #1d1613 58%, #0e100f 100%); transform:translateZ(-900px) scale(2.15); }   /* 小さく描いて、広げて使う（絵のメモリを1/4にする） */
@@ -1029,6 +1043,18 @@ button:not(.map-part):not(:disabled):active { box-shadow:0 0 0 2px rgba(var(--li
 .play-entry p { font-size:.75rem; line-height:1.5; white-space:nowrap; }
 .play-entry button { flex:none; min-height:48px; min-width:92px; padding:0 11px; font-size:.875rem; white-space:nowrap; }
 @media (max-width:17em) { .play-entry { display:block; } .play-entry h2 { font-size:min(1.375rem, 7vw); } .play-entry p { white-space:normal; } .play-entry button { margin-top:6px; } }
+
+.omk-stage { background:#0e100f; box-shadow:0 -80px 0 #0e100f, 0 120px 0 #0e100f; }   /* 横向きで、壁の絵が届かない所の下地（止まった面） */
+/* ===== 段階S2：おみくじ筒（1枚の絵）。押す場所は、揺れない平らなボタンを上に重ねる ===== */
+.omk-tube { position:absolute; left:0; right:0; top:18%; height:min(56%, 370px); transform-origin:50% 78%; }
+.omk-tube svg { display:block; width:100%; height:100%; overflow:visible; transform-origin:50% 92%; }
+.omk-stage:not(.is-flat).is-idle .omk-tube svg { animation:omk-tube 5s ease-in-out infinite; }
+@keyframes omk-tube { 0%,100% { transform:rotate(-1.6deg); } 50% { transform:translateY(-3px) rotate(1.8deg); } }
+#tubeTap { position:absolute; left:8%; right:8%; top:9%; height:calc(9% + min(56%, 370px) + 62px); border-radius:24px; -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
+#tubeTap:active { box-shadow:none; transform:none; }
+#tubeTap span { position:absolute; left:0; right:0; bottom:8px; text-align:center; font:400 min(1.25rem, 6vw)/1.5 var(--font-reveal); color:#F2EFE6; text-shadow:0 1px 5px #0c100e; }
+.is-idle #tubeTap span { animation:omk-blink 2.4s ease-in-out infinite; }
+@keyframes omk-blink { 50% { opacity:.55; } }
 </style>
 </head>
 <body class="font-body text-chalk">
@@ -1081,7 +1107,7 @@ button:not(.map-part):not(:disabled):active { box-shadow:0 0 0 2px rgba(var(--li
     <div id="mapWindow" class="wood-frame board">
     <!-- 3D牛。中身の horumon-map は、条件がそろったときだけJSで入れる -->
     <div id="map3dBody"></div>
-    <div id="cowMap" class="relative mt-3 w-full" style="aspect-ratio: 360 / 220;">
+    <div id="cowMap" class="relative w-full" style="aspect-ratio: 360 / 220;">
       <!-- 牛のシルエット（チョークの線画） -->
       <svg viewBox="0 0 360 220" class="absolute inset-0 w-full h-full" role="img" aria-label="牛の部位マップ（イメージ図）">
         <g fill="none" stroke="#F2EFE6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity=".85">
@@ -1727,7 +1753,7 @@ const MAP3D_URL = `./horumon-map/horumon-map.js?v=${ASSET_VERSION}`;   // 相対
 const MAP3D_BODY_URL = "./horumon-map/horumon-map-3d.js";   // 先読みする3D本体。部品が読むアドレスと同じでないと二重に読むので、番号は付けない
 const MAP3D_POLL = 100;                             // 3Dが出たかを確かめる間隔（ミリ秒）
 const MAP3D_LIMIT = 10000;                          // これだけ待っても出なければ2Dのまま（ミリ秒）
-const map3d = { state: "2d", el: null, run: 0, timer: 0, failed: false, near: false, inView: false, busyUntil: 0, shrinkTimer: 0, gl: null, boxInView: false, watchLive: null };
+const map3d = { state: "2d", el: null, run: 0, timer: 0, failed: false, near: false, inView: false, busyUntil: 0, gl: null, boxInView: false, watchLive: null };
 
 // 3Dの状態が変わったとき：火の粉を止める／戻す、確認用パネルを書き換える
 function map3dChanged() { embers?.sync(); renderFxPanel(); }
@@ -1801,7 +1827,7 @@ function startPreload3D() {
 // いまの状況に合わせて、読み込む・2Dへ戻す・何もしない、を決める
 function updateMap3D() {
   if (map3d.state === "2d") {
-    setMapTall(expects3D());
+    setMap3DHint(expects3D());
     if (map3d.near && canUse3D()) loadMap3D();
   } else if (!isMovingLevel()) {
     // 自動で「軽量」に下がったときは、触っている途中で消えないよう、画面から外れてから戻す
@@ -1817,7 +1843,7 @@ function loadMap3D() {
   import(MAP3D_URL).then(() => {
     if (run !== map3d.run) return;
     const el = map3d.el = document.createElement("horumon-map");
-    el.setAttribute("height", "600");
+    el.setAttribute("height", String(MAP3D_HEIGHT));
     el.setAttribute("hide-places", "");              // 場所のボタンと「場所」の行を出さない
     el.addEventListener("part-select", e => { if (el === map3d.el) setPicked(e.detail.id); });
     box.className = "is-loading";
@@ -1865,26 +1891,12 @@ function swapMap(change) {
   requestAnimationFrame(() => { root.style.overflowAnchor = ""; });
 }
 
-// 窓を3Dの高さにする／2Dの高さに戻す。見えているときに縮めるのは、短く滑らかに（動きを減らす設定ではすぐ）
-function setMapTall(tall) {
-  const win = document.getElementById("mapWindow");
-  document.getElementById("mapLoading").hidden = !tall || map3d.state === "3d";
-  document.getElementById("map3dNote").hidden = !tall;
-  const isTall = win.classList.contains("is-tall") && !map3d.shrinkTimer;
-  if (tall === isTall) return;
-  const settle = () => {
-    clearTimeout(map3d.shrinkTimer); map3d.shrinkTimer = 0;
-    win.classList.remove("is-shrinking"); win.style.height = "";
-    win.classList.toggle("is-tall", tall);
-  };
-  if (!tall && map3d.shrinkTimer) return;               // もう縮めている途中
-  if (tall || prefersReduce() || !map3d.inView) { swapMap(settle); return; }
-  const to = document.getElementById("cowMap").offsetHeight + win.offsetHeight - win.clientHeight;
-  win.style.height = win.offsetHeight + "px";
-  void win.offsetHeight;
-  win.classList.add("is-shrinking");
-  win.style.height = to + "px";
-  map3d.shrinkTimer = setTimeout(settle, 450);
+// 3Dを待っている（または出ている）ときだけ、「準備しています」と3D用の説明を出す。窓の高さは、いつも同じ
+function setMap3DHint(on) {
+  const note = document.getElementById("map3dNote"), wait = document.getElementById("mapLoading");
+  wait.hidden = !on || map3d.state === "3d";
+  if (note.hidden === !on) return;
+  swapMap(() => { note.hidden = !on; });                  // 文字が大きい設定では行数が変わるので、見ている位置を保つ
 }
 
 function showMapParts(is3d) {
@@ -1910,7 +1922,7 @@ function leaveMap3D() {
   map3d.run++; map3d.state = "2d"; map3d.el = null;
   document.getElementById("map3dBody").replaceChildren();   // 外すと、部品が3Dの後片付けをする
   showMapParts(false);
-  setMapTall(expects3D());
+  setMap3DHint(expects3D());
   map3dChanged();
   if (had) (document.querySelector("#cowMap .is-picked") || document.querySelector("#cowMap .map-part")).focus({ preventScroll: true });
 }
@@ -2139,7 +2151,9 @@ function revealResult(box, item, { fortune = "", after = "", level = FX.level } 
 
 /* ---------------------------------------------------------
    運試しの舞台（せり上がり・めくり・カメラ・逆転）
-   段階（omk.step）：rise=動いている → front=札が止まって、さわるのを待つ → flip=めくっている → done=結果
+   段階（omk.step）：tube=筒が立って、ふるのを待つ → rise=ふって、札が飛んでくる → front=札が止まって、さわるのを待つ → flip=めくっている → done=結果
+                     swap=「もう一度」で、札が沈んで筒が立つところ
+   結果（部位・運勢・逆転）は、筒をふったとき（startOmikuji）に、はじめて決める
    動きは Web Animations で作り、いつでも、まとめて止める・飛ばせる
    --------------------------------------------------------- */
 const omk = { step: "", level: "", el: null, reveal: null, anims: [], timers: [], eat: 0 };
@@ -2151,7 +2165,7 @@ const omkSay = msg => setStatus("omikujiStatus", msg);
 const omkLevel = () => Element.prototype.animate ? FX.level : "still";
 function omkMs(name) {
   const base = omk.level === "light" ? UNDAMESHI.timeLight[name] ?? 0 : UNDAMESHI.time[name] * (omk.level === "standard" ? UNDAMESHI.rate.standard : 1);
-  return base * (omk.again ? UNDAMESHI.rate.again : 1);
+  return base * (omk.again && name !== "shake" && name !== "fly" ? UNDAMESHI.rate.again : 1);   // ふる手応えは、2回目も同じ長さ
 }
 function omkMove(el, frames, duration, easing = "ease-out", opt = {}) {
   if (!el) return;
@@ -2174,42 +2188,91 @@ function buzz(ms) {
   try { navigator.vibrate?.(ms); } catch {}
 }
 // 札のまわりから火の粉を散らす（炭火の canvas に足す。軽量・静止では canvas が休んでいるので、何も起きない）
-function omkSparks(times = 1) {
+function omkSparks(times = 1, from = ".omk-card") {
   const n = UNDAMESHI.sparks[omk.level]; if (!n) return;
-  const b = omkQ(".omk-card").getBoundingClientRect();
+  const b = omkQ(from).getBoundingClientRect();
   embers?.burst(Math.round(n * times), { x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width / 2, h: b.height / 2 });
 }
 
-// 舞台を組む。withCard=false なら、背景だけ（画面がせり上がってくる間）
-function buildOmk(withCard) {
-  const lv = omk.level, flat = lv === "light" || lv === "still", item = nazoNikuData[omikuji.itemIdx], t = UNDAMESHI.text;
-  const others = FORTUNE_TABLE.map(f => f.name).filter(n => n !== (omikuji.from || omikuji.fortune)).slice(0, 4);
-  const photo = SITE_IMAGES.fudaBack;
+// おみくじ筒（八角形の木の筒。1枚のSVG）。口の高さは、絵の上から 78/300
+const OMK_TUBE = `<svg viewBox="0 0 160 300" aria-hidden="true">
+  <g stroke="#4a2f1a" stroke-width="1.2" fill="#E9DDC0"><path d="M62 84 L52 30 L58 29 L69 84 Z"/><path d="M71 84 L67 16 L73.500 15.600 L78 84 Z"/><path d="M80 84 L83 26 L89.500 26.400 L87 84 Z"/><path d="M89 84 L99 20 L105 21 L96 84 Z"/><path d="M95 84 L112 42 L117.500 44.500 L101 84 Z"/></g>
+  <g fill="#D2331E"><path d="M52 30 L58 29 L59.600 38 L53.600 39 Z"/><path d="M67 16 L73.500 15.600 L74 25 L67.600 25.400 Z"/><path d="M83 26 L89.500 26.400 L89 35 L82.500 34.600 Z"/><path d="M99 20 L105 21 L103.600 30 L97.600 29 Z"/><path d="M112 42 L117.500 44.500 L114 53 L108.500 50.500 Z"/></g>
+  <path d="M20 78 L50 69 L62 69 C60 74, 60 80, 64 84 L98 84 C101 80, 101 74, 98 69 L110 69 L140 78 L110 88 L50 88 Z" fill="#a87547"/>
+  <path d="M20 78 L50 88 L50 288 L22 276 Z" fill="#6a4427"/><path d="M50 88 H110 V288 H50 Z" fill="#8f6038"/><path d="M110 88 L140 78 L138 276 L110 288 Z" fill="#55351e"/>
+  <g fill="none" stroke="#3a2413" stroke-width="1.300" opacity=".55"><path d="M58 92 C56 140, 61 190, 57 284 M68 92 C70 130, 66 150, 68 172 M74 214 C77 236, 73 262, 76 285 M96 92 C93 120, 97 132, 95 150 M103 92 C106 150, 100 220, 104 285 M88 224 C86 246, 90 262, 88 285 M30 86 C28 150, 33 210, 30 276 M41 90 C43 160, 38 220, 41 281 M121 88 C119 150, 124 220, 120 282 M131 85 C133 140, 128 210, 131 276"/></g>
+  <g fill="#BF301C"><path d="M20.600 98 L50 108 H110 L139.600 98 V110 L110 120 H50 L20.800 110 Z"/><path d="M21.800 246 L50 257 H110 L138.200 246 V257 L110 268 H50 L22 257 Z"/></g>
+  <g fill="none" stroke="#F2EFE6" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M20 78 L50 69 L62 69 M98 69 L110 69 L140 78 L110 88 L50 88 L20 78 L22 276 L50 288 L110 288 L138 276 L140 78"/><path d="M50 88 C51 150, 49 220, 50 288 M110 88 C109 150, 111 220, 110 288" stroke-width="1.700" opacity=".85"/></g>
+  <text x="80" y="206" text-anchor="middle" font-size="56" fill="#F2C94C" style="font-family:var(--font-reveal)">運</text></svg>`;
+const omkTubeHtml = () => `<div class="omk-tube" aria-hidden="true">${OMK_TUBE}</div>`;
+const omkTapHtml = () => `<button type="button" id="tubeTap" aria-label="${esc(UNDAMESHI.text.tubeLabel)}"><span>${esc(UNDAMESHI.text.shake)}</span></button>`;
+function omkCardHtml() {
+  const t = UNDAMESHI.text, photo = SITE_IMAGES.fudaBack;
+  return `<div class="omk-card"><div class="omk-sway"><div class="omk-tilt"><div class="omk-turn">
+          <div class="omk-rim"></div>
+          <div class="omk-face omk-front" id="fudaTap" role="button" tabindex="0" aria-label="${esc(omkFill(t.tapLabel, { 運勢: omikuji.fortune }))}"${photo ? ` style="background:#F2EFE6 center/cover url('${esc(IMAGE_DIR + photo)}')"` : ""}>
+            <span class="omk-cap">${esc(t.cap)}</span><span class="omk-fortune">${esc(omikuji.from || omikuji.fortune)}</span><span class="omk-hint">${esc(t.hint)}</span>
+          </div>
+          <div class="omk-face omk-back"></div>
+        </div></div></div></div>`;
+}
+// 舞台を組む。kind："tube"=筒 / "card"=札（結果が決まっているとき）
+function buildOmk(kind) {
+  const lv = omk.level, flat = lv === "light" || lv === "still", card = kind === "card", t = UNDAMESHI.text;
+  const others = FORTUNE_TABLE.map(f => f.name).filter(n => !card || n !== omikuji.fortune).slice(0, 4);
   document.getElementById("omikujiArea").innerHTML = `
-    <div class="omk-stage${flat ? " is-flat" : ""}${withCard && item.rarity ? " is-gold" : ""}" data-lv="${lv}">
-      <div class="omk-cam">
+    <div class="omk-stage${flat ? " is-flat" : ""}${card && nazoNikuData[omikuji.itemIdx].rarity ? " is-gold" : ""}" data-lv="${lv}">
+      <div class="omk-cam"${card || flat ? "" : ` style="transform:${omkTubeCam()}"`}>
         <div class="omk-wall" aria-hidden="true"><svg viewBox="0 0 400 600" preserveAspectRatio="xMidYMid slice">
           <defs><path id="omkVein" d="M-5 90 L22 84 L38 104 L52 120 L49 142 L70 176 L96 180 L128 196 L141 172 L150 158 L181 163 L206 150 M70 176 L61 209 L48 236 L63 262 L88 288 L79 318 L60 344 L28 349 L-5 366 M128 196 L151 224 L160 262 L143 287 L136 318 L161 340 L172 372 L155 398 L150 430 L173 452 L186 480 L170 520 L182 556 L170 610 M160 262 L196 266 L232 280 L241 254 L262 236 L297 247 L330 250 L346 220 L352 196 L380 194 L405 180 M262 236 L249 194 L250 150 L271 130 L296 104 L285 72 L288 40 L320 -5 M172 372 L210 378 L246 392 L262 365 L288 352 L318 371 L344 380 L371 360 L405 352 M246 392 L251 430 L268 460 L303 466 L330 486 L329 524 L342 560 L405 590 M150 430 L112 436 L78 452 L70 490 L52 520 L20 524 L-5 540 M206 150 L193 118 L190 84 L207 40 L214 -5 M88 288 L118 300 L136 318 M297 247 L306 290 L288 352"/></defs>
           <g stroke="#c2321a"><use href="#omkVein" stroke-width="9" opacity=".2"/><use href="#omkVein" stroke-width="3.4" opacity=".55"/></g><use href="#omkVein" stroke="#ff8a48" stroke-width="1.1" opacity=".9"/></svg></div>
         ${flat ? "" : `<div class="omk-net" aria-hidden="true"></div>`}
         <div class="omk-floor" aria-hidden="true"><i></i></div>
         ${lv === "rich" ? `<div class="omk-row" aria-hidden="true">${others.map(n => `<b>${esc(n)}</b>`).join("")}</div>` : ""}
-        ${withCard ? `<div class="omk-card"><div class="omk-sway"><div class="omk-tilt"><div class="omk-turn">
-          <div class="omk-rim"></div>
-          <div class="omk-face omk-front" id="fudaTap" role="button" tabindex="0" aria-label="${esc(omkFill(t.tapLabel, { 運勢: omikuji.fortune }))}"${photo ? ` style="background:#F2EFE6 center/cover url('${esc(IMAGE_DIR + photo)}')"` : ""}>
-            <span class="omk-cap">${esc(t.cap)}</span><span class="omk-fortune">${esc(omikuji.from || omikuji.fortune)}</span><span class="omk-hint">${esc(t.hint)}</span>
-          </div>
-          <div class="omk-face omk-back"></div>
-        </div></div></div></div>` : ""}
+        ${card ? omkCardHtml() : omkTubeHtml()}
       </div>
       <div class="omk-dark"></div><div class="omk-flash"></div><p class="omk-huh" aria-hidden="true">${esc(t.huh)}</p>
+      ${card ? "" : omkTapHtml()}
     </div>`;
   omk.el = document.querySelector("#omikujiArea .omk-stage");
 }
 const omkCam = (k, z, y, rx, ry = 0) => `translate3d(0,${y * k}px,${z * k}px) rotateX(${rx * k}deg) rotateY(${ry * k}deg)`;
 const omkHalf = () => omk.level === "rich" ? 1 : UNDAMESHI.camera.half;
+const omkTubeCam = (x = 0, y = 0) => { const c = UNDAMESHI.camera.tube; return `translate(${x}px,${y}px) ${omkCam(omkHalf(), c.back, c.down, c.tilt)}`; };
 
-// 引く（1回目・引き直し共通）
+// 0. 筒が立って、ふるのを待つ（まだ、何も決めない・数えない）
+function omkWait() {
+  omkStop();
+  omk.step = "tube";
+  omk.el.classList.add("is-idle");
+  document.getElementById("tubeTap").onclick = startOmikuji;
+  updatePlay();
+}
+// もう一度：札が沈んで、筒がまた立つ（ここでは引かない。前の結果は、ふるまで残る）
+function omkAgain() {
+  if (omk.step !== "done" || omikuji.drawCount > MAX_REDRAW) return;
+  omkStop();
+  omk.step = "swap"; omk.again = true; omk.reveal = null;
+  updatePlay();
+  const flat = omk.el.classList.contains("is-flat") || ["light", "still"].includes(omkLevel()), sink = flat ? 0 : omkMs("sink");
+  const stand = () => {
+    omkStop();
+    omk.level = omkLevel();
+    buildOmk("tube");
+    if (flat) { omkWait(); return; }
+    const ms = omkMs("stand");
+    omk.el.classList.add("is-moving");
+    omkMove(omkQ(".omk-cam"), [{ transform: `translate(0px,0px) ${omkCam(1, 0, 0, 0)}` }, { transform: omkTubeCam() }], ms);
+    omkMove(omkQ(".omk-tube"), [{ transform: "translate3d(0,90%,-200px) rotateZ(-9deg)", opacity: 0 }, { opacity: 1, offset: .3 }, { transform: "translate3d(0,-4%,0) rotateZ(3deg)", offset: .75 }, { transform: "translate3d(0,0,0) rotateZ(0deg)", opacity: 1 }], ms);
+    omkMove(document.getElementById("tubeTap"), [{ opacity: 0 }, { opacity: 0, offset: .7 }, { opacity: 1 }], ms, "linear");
+    omkLater(ms, omkWait);
+  };
+  if (!sink) { stand(); return; }
+  omkMove(omkQ(".omk-card"), [{ transform: "none" }, { transform: "translate3d(0,112%,-260px) rotateY(10deg) rotateX(-10deg)", opacity: 0 }], sink, "cubic-bezier(.5,0,.9,.5)");
+  omkLater(sink, stand);
+}
+
+// 引く（筒をふったとき。1回目・引き直し共通）
 function startOmikuji() {
   if (omikuji.phase === "drawing") return;
   if (omikuji.drawCount > MAX_REDRAW) return;         // 上限
@@ -2234,17 +2297,12 @@ function startOmikuji() {
   omikuji.hitokoto = lines[Math.floor(Math.random() * lines.length)];
   omikuji.drawCount++;
   omikuji.phase = "drawing";
-  omk.again = isRedraw && omk.step === "done";
-  updatePlay();
-
-  const old = omk.step === "done" && omk.el;
-  omkStop();
+  omk.again = isRedraw;
   omk.step = "rise";
-  if (old && !["light", "still"].includes(omk.level) && omkLevel() !== "still") {      // もう一度：前の札が、下へ沈んでから
-    const ms = 420 * UNDAMESHI.rate.again;
-    omkMove(omkQ(".omk-card"), [{ transform: "none" }, { transform: "translate3d(0,112%,-260px) rotateY(10deg) rotateX(-10deg)", opacity: 0 }], ms, "cubic-bezier(.5,0,.9,.5)");
-    omkLater(ms, omkRise);
-  } else omkRise();
+  updatePlay();
+  omkSay(UNDAMESHI.text.sayDrawn);
+
+  omkShake();
 }
 // 確認用：?debug=1 のときだけ効く（&draw=部位のid で、その部位 / &reversal=1 で、毎回逆転）
 const OMK_TEST = (() => {
@@ -2252,29 +2310,73 @@ const OMK_TEST = (() => {
   return { draw: on ? nazoNikuData.findIndex(d => d.id === q.get("draw")) : -1, reversal: on && q.get("reversal") === "1" };
 })();
 
-// 1. 札がせり上がる
-function omkRise() {
+// 1. 筒をふる → 口から札が1本飛び出し、回りながら飛んできて、運勢の札に広がる
+function omkShake() {
   omkStop();
-  omk.level = omkLevel();
-  buildOmk(true);
+  const lv = omkLevel();
+  if (omk.level !== lv || !omk.el || !omkQ(".omk-tube")) { omk.level = lv; buildOmk("tube"); }
+  document.getElementById("tubeTap").remove();
+  if (play.state === "open") document.getElementById("playTitle").focus({ preventScroll: true });   // 押したボタンが消えるため
+  omkQ(".omk-tube").insertAdjacentHTML("beforebegin", omkCardHtml());
+  const item = nazoNikuData[omikuji.itemIdx], tube = omkQ(".omk-tube"), card = omkQ(".omk-card"), next = omikuji.from ? omkReversal : omkFront;
   if (omk.level === "still") { omkFront(); return; }
-  const rare = !!nazoNikuData[omikuji.itemIdx].rarity;
-  const ms = omkMs("rise") * (rare ? UNDAMESHI.rate.rare : 1);
+  const shake = omkMs("shake"), fly = omkMs("fly") * (item.rarity ? UNDAMESHI.rate.rare : 1);
   omk.el.classList.add("is-moving");
-  if (omk.level === "light") {
-    omkMove(omkQ(".omk-card"), [{ opacity: 0, transform: "translateY(26px)" }, { opacity: 1, transform: "none" }], ms);
-  } else {
-    const c = UNDAMESHI.camera, k = omkHalf();
-    omkMove(omkQ(".omk-cam"), [{ transform: omkCam(k, c.back, c.down, c.tilt) }, { transform: omkCam(k, c.back * .3, c.down * .3, c.tilt * .35), offset: .6 }, { transform: "none" }], ms, "cubic-bezier(.3,.2,.3,1)");
-    omkMove(omkQ(".omk-card"), [
-      { transform: "translate3d(0,120%,-380px) rotateY(-12deg) rotateX(10deg)", opacity: 0 },
-      { opacity: 1, offset: .12 },
-      { transform: "translate3d(0,34%,-190px) rotateY(12deg) rotateX(5deg)", offset: .42 },
-      { transform: "translate3d(0,-2%,20px) rotateY(-7deg) rotateX(0deg)", offset: .78 },
-      { transform: "none", opacity: 1 }], ms, "cubic-bezier(.25,.5,.35,1)");
-    [.12, .36, .62].forEach(p => omkLater(ms * p, () => omkSparks(.6)));
+  if (omk.level === "light") {                                   // 軽量：ふるえて、札がふわっと入る
+    omkMove(card, [{ opacity: 0 }, { opacity: 0 }], shake, "linear");
+    omkMove(tube, [{ transform: "none" }, { transform: "translateX(-4px) rotate(-2deg)" }, { transform: "translateX(4px) rotate(2deg)" }, { transform: "none" }], shake / 3, "linear", { iterations: 3 });
+    buzz(UNDAMESHI.haptic.shake);
+    omkLater(shake, () => {
+      if (item.rarity) omk.el.classList.add("is-gold");
+      omkMove(tube, [{ opacity: 1 }, { opacity: 0 }], fly * .6);
+      omkMove(card, [{ opacity: 0, transform: "translateY(26px)" }, { opacity: 1, transform: "none" }], fly);
+    });
+    omkLater(shake + fly, () => { tube.remove(); next(); });
+    return;
   }
-  omkLater(ms, omikuji.from ? omkReversal : omkFront);
+  // ふる：左右・上下に。1回ごとに、火の粉・画面の揺れ・触覚
+  const n = Math.max(1, UNDAMESHI.shakes[omk.level]), k = omk.level === "rich" ? 1 : .7;
+  const pose = (x, y, z, a) => `translate3d(${x}px,${y}px,${z}px) rotateZ(${a}deg)`;
+  const swing = [{ transform: pose(0, 0, 0, 0) }], cam = [{ transform: omkTubeCam() }];
+  for (let i = 0; i < n; i++) {
+    const d = i % 2 ? 1 : -1, at = (i + .6) / (n + .7);
+    swing.push({ transform: pose(d * 34 * k, i % 2 ? 16 : -26, 40, d * 19 * k), offset: at });
+    cam.push({ transform: omkTubeCam(-d * 4 * k, i % 2 ? -3 : 3), offset: at });
+    omkLater(shake * at, () => { omkSparks(.4, ".omk-tube svg"); buzz(UNDAMESHI.haptic.shake); });
+  }
+  swing.push({ transform: pose(0, 22, 0, 0), offset: .95 }, { transform: pose(0, -10, 0, 0) });      // 下へためて、突き上げる
+  cam.push({ transform: omkTubeCam() });
+  omkMove(tube, swing, shake, "linear");
+  omkMove(omkQ(".omk-cam"), cam, shake, "linear");
+  omkMove(card, [{ opacity: 0 }, { opacity: 0 }], shake, "linear");
+  // 飛び出す：細い札（運勢の札を細く縮めたもの）が、回りながら手前へ来て、光の中で広がる
+  omkLater(shake, () => {
+    omk.anims.forEach(a => a.cancel()); omk.anims = [];
+    if (item.rarity) omk.el.classList.add("is-gold");
+    const m = tube.offsetTop + tube.offsetHeight * .26 - card.offsetTop - card.offsetHeight / 2;     // 筒の口（札の中心から見た高さ）
+    const f = (x, y, z, a, b, sx, sy) => `translate3d(${x}px,${y}px,${z}px) rotateZ(${a}deg) rotateY(${b}deg) scale(${sx},${sy})`;
+    omkMove(card, [
+      { transform: f(0, m + 30, -12, 0, 0, .035, .15), opacity: 1, easing: "cubic-bezier(.1,.7,.4,1)" },
+      { transform: f(6, m - 74, -4, 14, 0, .035, .15), offset: .2, easing: "cubic-bezier(.4,0,.8,.7)" },
+      { transform: f(26, m * .55, 170, 470, 0, .06, .2), offset: .56, easing: "cubic-bezier(.3,.3,.5,1)" },
+      { transform: f(0, 0, 150, 720, 0, .62, .7), offset: .76, easing: "ease-out" },
+      { transform: f(0, 0, 34, 720, 0, 1.02, 1.02), offset: .9, easing: "ease-in-out" },
+      { transform: f(0, 0, 0, 720, 0, 1, 1), opacity: 1 }], fly, "linear");
+    omkMove(omkQ(".omk-rim"), [{ opacity: 1 }, { opacity: 1, offset: .8 }, { opacity: item.rarity ? .95 : .55 }], fly, "linear");
+    omkMove(tube, [{ transform: pose(0, -10, 0, 0), opacity: 1 }, { transform: pose(0, 8, 0, 0), opacity: 1, offset: .16 }, { transform: pose(0, 40, -60, 0), opacity: 1, offset: .5 }, { transform: pose(0, 190, -220, 0), opacity: 0, offset: .8 }, { transform: pose(0, 190, -220, 0), opacity: 0 }], fly, "linear");
+    omkMove(omkQ(".omk-cam"), [{ transform: omkTubeCam() }, { transform: `translate(0px,0px) ${omkCam(1, 0, 0, 0)}` }], fly, "cubic-bezier(.3,.2,.3,1)");
+    omkMove(omkQ(".omk-flash"), [{ opacity: 0 }, { opacity: 0, offset: .52 }, { opacity: .8, offset: .7 }, { opacity: 0, offset: .92 }, { opacity: 0 }], fly, "linear");
+    omkSparks(.5, ".omk-tube svg");
+    omkLater(fly * .74, () => omkSparks(1.1));
+    omkLater(fly, () => { omkSettleStage(); next(); });
+  });
+}
+// 筒を片付けて、カメラを正面に
+function omkSettleStage() {
+  omk.anims.forEach(a => a.cancel()); omk.anims = [];
+  omkQ(".omk-tube")?.remove();
+  document.getElementById("tubeTap")?.remove();
+  omkQ(".omk-cam").style.transform = "";
 }
 
 // 逆転：ひび → ため → 砕ける → いちばん良い運勢の札
@@ -2349,6 +2451,8 @@ function omkShards(front) {
 function omkFront() {
   omkStop();
   omk.step = "front";
+  omkSettleStage();
+  if (nazoNikuData[omikuji.itemIdx].rarity) omk.el.classList.add("is-gold");
   if (omikuji.from) omkTurnOver();
   omk.el.classList.add("is-front", "is-idle");
   omkSay(omkFill(omikuji.from ? UNDAMESHI.text.sayReversal : UNDAMESHI.text.sayFront, { 運勢: omikuji.fortune }));
@@ -2426,7 +2530,7 @@ function omkDone() {
 function showOmikujiResult() {
   omkStop();
   omk.level = omkLevel();
-  buildOmk(true);
+  buildOmk("card");
   omkBack(nazoNikuData[omikuji.itemIdx]);
   if (omikuji.from) omk.el.classList.add("is-gold");
   omk.reveal.finish();
@@ -2434,9 +2538,10 @@ function showOmikujiResult() {
 }
 
 // 動きの途中か（タップで飛ばせる）
-const omkBusy = () => omk.step === "rise" || omk.step === "flip";
+const omkBusy = () => ["swap", "rise", "flip"].includes(omk.step);
 function omkSkip() {
-  if (omk.step === "rise") { if (!omkQ(".omk-front") || omkQ(".omk-turn.is-back")) omkRise(); omkFront(); }     // もう一度の、沈んでいる途中なら、新しい札を組んでから
+  if (omk.step === "swap") { omkStop(); omk.level = omkLevel(); buildOmk("tube"); omkWait(); }
+  else if (omk.step === "rise") omkFront();
   else if (omk.step === "flip") omkDone();
 }
 // 途中で画面を閉じたとき：動きをその場で止める（引いた回数は、戻さない）。片付けは、閉じきってから omkClear で
@@ -2449,7 +2554,7 @@ function cancelOmikujiDraw() {
 }
 function omkClear() {
   omkStop();
-  if (omikuji.phase === "result") return;               // 結果は、そのまま残す（開き直すと、同じ札）
+  if (omikuji.phase === "result" && omk.step === "done") return;      // 結果は、そのまま残す（開き直すと、同じ札）
   omk.step = ""; omk.el = null; omk.reveal = null;
   document.getElementById("omikujiArea").innerHTML = "";
   omkSay("");
@@ -2473,7 +2578,7 @@ function initOmk() {
   }, true);
   scr.addEventListener("keydown", e => {
     if (e.key !== "Enter" && e.key !== " " || !live(e)) return;
-    if (omkBusy()) { stop(e); omkSkip(); } else if (e.target.id === "fudaTap" && !e.repeat) { stop(e); omkFlip(); }
+    if (omkBusy()) { stop(e); if (!e.repeat) omkSkip(); } else if (e.target.id === "fudaTap" && !e.repeat) { stop(e); omkFlip(); }
   }, true);
   // めくれた札は、指についてくるように傾く（豪華だけ。縦のスクロールは、そのまま効く）
   const tilt = (x, y, loose) => {
@@ -2552,17 +2657,16 @@ function showPlay(kind) {
   body.scrollTop = 0;
   body.classList.toggle("is-stage", kind === "omikuji");
   if (kind === "shindan") { shindan.step = 1; shindan.answers = {}; renderShindan(); }   // 診断は、いつも最初の問いから
-  else if (omikuji.phase === "idle") { omk.level = omkLevel(); omk.step = ""; buildOmk(false); }   // まず、背景だけ
-  else omk.el?.classList.add("is-idle");
+  else if (omikuji.phase === "result" || omikuji.drawCount > MAX_REDRAW) {          // もう結果がある（途中で閉じて上限まで使ったときも、最後に引いた札）
+    if (omk.step === "done") omk.el.classList.add("is-idle"); else showOmikujiResult();
+  } else { omk.level = omkLevel(); omk.step = ""; omk.again = false; buildOmk("tube"); }   // 筒が立っている。まだ引かない
   updatePlay();
 }
-// 画面が開ききってから始める（運試し：札を引く。もう結果があるときは、その札を見せるだけ）
+// 画面が開ききってから始める（運試し：筒をふるのを待つ。もう結果があるときは、その札を見せるだけ）
 function startPlay() {
   if (play.kind === "shindan") { focusShindan(); return; }
-  if (omikuji.phase === "idle") {
-    if (omikuji.drawCount > MAX_REDRAW) showOmikujiResult();   // 途中で閉じて上限まで使ったとき：最後に引いた札を見せる
-    else startOmikuji();
-  } else document.getElementById("omikujiResultTitle")?.focus({ preventScroll: true });
+  if (omk.step === "done") document.getElementById("omikujiResultTitle")?.focus({ preventScroll: true });
+  else omkWait();                                                  // ふるのを待つ
 }
 // 診断の結果から、そのまま運試しへ
 function switchToOmikuji() {
@@ -2574,7 +2678,7 @@ function switchToOmikuji() {
 // 上の帯の進み具合と、下の3つのボタン（結果が出ている間だけ）
 function updatePlay() {
   const isOmk = play.kind === "omikuji", n = SHINDAN_QUESTIONS.length;
-  const done = isOmk ? omikuji.phase === "result" : shindan.step > n;
+  const done = isOmk ? omikuji.phase === "result" && omk.step === "done" : shindan.step > n;
   document.getElementById("playStep").textContent = !isOmk && !done ? `${shindan.step} / ${n}` : "";
   const foot = document.getElementById("playFoot");
   foot.hidden = !done && !isOmk;                              // 運試しでは、札の大きさが変わらないよう、場所だけ先に取っておく
@@ -2587,8 +2691,8 @@ function updatePlay() {
 function playAgain() {
   document.getElementById("playBody").scrollTop = 0;
   if (play.kind === "omikuji") {
-    startOmikuji();
-    if (omk.step === "rise") document.getElementById("playTitle").focus({ preventScroll: true });   // 押したボタンが消えるため
+    omkAgain();
+    if (omk.step !== "done") document.getElementById("playTitle").focus({ preventScroll: true });   // 押したボタンが消えるため
   } else { shindan.step = 1; shindan.answers = {}; renderShindan(); focusShindan(); }
 }
 function openPlayCard(e) {
