@@ -22,12 +22,37 @@
   if (NOINDEX) document.head.insertAdjacentHTML("beforeend", '<meta name="robots" content="noindex">');
 </script>
 <meta name="claude:search" content="焼肉ホルモン酒場のスマホ向け「謎肉」図鑑。黒板風のデザインで、3Dの牛の部位マップからツラミやミノなど8種類の部位を選び、正体や焼き方のカードを読める。おみくじと4問診断で今夜の一品も決められる。">
-<!-- 謎肉Stylebook v32（段階T：筒・ふる動き・おみくじ紙の作り込み）。外部サイトからは何も読み込まない。
+<!-- 謎肉Stylebook v38（段階X：3Dが使える端末では、2Dの牛を見せない）。外部サイトからは何も読み込まない。
      同じ場所の images/ と horumon-map/ だけを、必要になったときに相対パスで読む -->
 <script>
   // 動きの段階を最初に決める（くわしくは下の「動きの段階」を参照）
   document.documentElement.dataset.fx =
     window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "still" : "standard";
+
+  /* 部位マップを3Dで出す見込みがあるか。最初の描画の前にここで1回調べ、あとの処理（expects3D）も、この同じ関数を使う
+     <html data-map>："wait3d"=3Dの準備中（牛のいない窓） / "3d"=3Dの牛 / "2d"=2Dの牛（3Dを使えない・失敗したとき） */
+  var mapGate = {
+    gl: null,
+    webgl2: function () {                              // 調べるのは1回だけ
+      if (this.gl === null) {
+        try {
+          var gl = document.createElement("canvas").getContext("webgl2"), ext = gl && gl.getExtension("WEBGL_lose_context");
+          this.gl = !!gl;
+          if (ext) ext.loseContext();
+        } catch (e) { this.gl = false; }
+      }
+      return this.gl;
+    },
+    ok: function (level) {
+      return (level === "rich" || level === "standard") && "IntersectionObserver" in window
+        && !(navigator.connection && navigator.connection.saveData) && !(navigator.deviceMemory <= 2) && this.webgl2();
+    }
+  };
+  (function () {
+    var root = document.documentElement, want = new URLSearchParams(location.search).get("fx"), level = root.dataset.fx;
+    if (level !== "still" && /^(rich|standard|light|still)$/.test(want)) level = want;   // 段階の測定前は、動く段階になると見込む
+    root.dataset.map = mapGate.ok(level) ? "wait3d" : "2d";
+  })();
 </script>
 <style>
   /* ===== 質感 ===== */
@@ -97,7 +122,7 @@
 <style>
 /* Tailwind CSS v3.4（MIT）を、このページで使う分だけ書き出したもの。
    新しい Tailwind のクラス名を足しても、ここに無いものは効かない（書き出し直しが必要） */
-*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.19 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border-width:0}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.inset-0{inset:0}.inset-x-0{left:0;right:0}.-top-2{top:-.5rem}.bottom-0{bottom:0}.left-1{left:.25rem}.left-1\/2{left:50%}.left-4{left:1rem}.left-6{left:1.5rem}.right-4{right:1rem}.right-6{right:1.5rem}.top-1{top:.25rem}.top-3{top:.75rem}.z-30{z-index:30}.z-40{z-index:40}.z-50{z-index:50}.m-3{margin:.75rem}.mx-3{margin-left:.75rem;margin-right:.75rem}.mx-4{margin-left:1rem;margin-right:1rem}.mx-auto{margin-left:auto;margin-right:auto}.my-1{margin-top:.25rem;margin-bottom:.25rem}.mb-2{margin-bottom:.5rem}.mr-0\.5{margin-right:.125rem}.mt-1{margin-top:.25rem}.mt-10{margin-top:2.5rem}.mt-2{margin-top:.5rem}.mt-3{margin-top:.75rem}.mt-4{margin-top:1rem}.mt-6{margin-top:1.5rem}.mt-auto{margin-top:auto}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.table{display:table}.grid{display:grid}.hidden{display:none}.aspect-\[4\/3\]{aspect-ratio:4/3}.h-1\.5{height:.375rem}.h-10{height:2.5rem}.h-11{height:2.75rem}.h-3{height:.75rem}.h-56{height:14rem}.h-8{height:2rem}.h-full{height:100%}.max-h-\[88vh\]{max-height:88vh}.min-h-\[180px\]{min-height:180px}.min-h-\[2\.4em\]{min-height:2.4em}.min-h-\[44px\]{min-height:44px}.min-h-\[64px\]{min-height:64px}.min-h-screen{min-height:100vh}.w-10{width:2.5rem}.w-11{width:2.75rem}.w-12{width:3rem}.w-40{width:10rem}.w-5{width:1.25rem}.w-8{width:2rem}.w-full{width:100%}.max-w-md{max-width:28rem}.flex-1{flex:1 1 0%}.-translate-x-1\/2{--tw-translate-x:-50%}.-translate-x-1\/2,.-translate-y-1\/2{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.-translate-y-1\/2{--tw-translate-y:-50%}.-rotate-3{--tw-rotate:-3deg}.-rotate-3,.-rotate-6{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.-rotate-6{--tw-rotate:-6deg}.rotate-3{--tw-rotate:3deg}.rotate-3,.rotate-6{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.rotate-6{--tw-rotate:6deg}.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.resize{resize:both}.scroll-mt-4{scroll-margin-top:1rem}.list-disc{list-style-type:disc}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.flex-col{flex-direction:column}.items-start{align-items:flex-start}.items-center{align-items:center}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-2{gap:.5rem}.gap-3{gap:.75rem}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.rounded{border-radius:.25rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.rounded-md{border-radius:.375rem}.rounded-sm{border-radius:.125rem}.rounded-xl{border-radius:.75rem}.rounded-t-2xl{border-top-left-radius:1rem;border-top-right-radius:1rem}.border{border-width:1px}.border-2{border-width:2px}.border-4{border-width:4px}.border-t-4{border-top-width:4px}.border-dashed{border-style:dashed}.border-board{--tw-border-opacity:1;border-color:rgb(35 48 42/var(--tw-border-opacity,1))}.border-chalk\/40{border-color:hsla(45,32%,93%,.4)}.border-chalk\/60{border-color:hsla(45,32%,93%,.6)}.border-lantern{--tw-border-opacity:1;border-color:rgb(224 64 43/var(--tw-border-opacity,1))}.border-lantern\/70{border-color:rgba(224,64,43,.7)}.bg-black\/60{background-color:rgba(0,0,0,.6)}.bg-board\/10{background-color:rgba(35,48,42,.1)}.bg-board\/15{background-color:rgba(35,48,42,.15)}.bg-board\/30{background-color:rgba(35,48,42,.3)}.bg-board\/5{background-color:rgba(35,48,42,.05)}.bg-chalk{--tw-bg-opacity:1;background-color:rgb(242 239 230/var(--tw-bg-opacity,1))}.bg-chalk\/5{background-color:hsla(45,32%,93%,.05)}.bg-lantern{--tw-bg-opacity:1;background-color:rgb(224 64 43/var(--tw-bg-opacity,1))}.bg-transparent{background-color:transparent}.bg-wood\/95{background-color:rgba(122,82,50,.95)}.bg-ychalk{--tw-bg-opacity:1;background-color:rgb(242 201 76/var(--tw-bg-opacity,1))}.object-cover{-o-object-fit:cover;object-fit:cover}.p-3{padding:.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.px-8{padding-left:2rem;padding-right:2rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.pb-28{padding-bottom:7rem}.pb-6{padding-bottom:1.5rem}.pb-8{padding-bottom:2rem}.pl-5{padding-left:1.25rem}.pr-10{padding-right:2.5rem}.pt-1{padding-top:.25rem}.pt-8{padding-top:2rem}.text-left{text-align:left}.text-center{text-align:center}.font-body{font-family:Noto Sans JP,Hiragino Sans,Hiragino Kaku Gothic ProN,Yu Gothic,sans-serif}.font-hand{font-family:Yusei Magic,sans-serif}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-4xl{font-size:2.25rem;line-height:2.5rem}.text-5xl{font-size:3rem;line-height:1}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-bold{font-weight:700}.italic{font-style:italic}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-widest{letter-spacing:.1em}.text-board{--tw-text-opacity:1;color:rgb(35 48 42/var(--tw-text-opacity,1))}.text-chalk{--tw-text-opacity:1;color:rgb(242 239 230/var(--tw-text-opacity,1))}.text-lantern{--tw-text-opacity:1;color:rgb(224 64 43/var(--tw-text-opacity,1))}.text-ychalk{--tw-text-opacity:1;color:rgb(242 201 76/var(--tw-text-opacity,1))}.underline{text-decoration-line:underline}.opacity-70{opacity:.7}.opacity-75{opacity:.75}.opacity-80{opacity:.8}.opacity-90{opacity:.9}.shadow{--tw-shadow:0 1px 3px 0 rgba(0,0,0,.1),0 1px 2px -1px rgba(0,0,0,.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color),0 1px 2px -1px var(--tw-shadow-color)}.shadow,.shadow-2xl{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgba(0,0,0,.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color),0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.ease-in{transition-timing-function:cubic-bezier(.4,0,1,1)}.ease-in-out{transition-timing-function:cubic-bezier(.4,0,.2,1)}.ease-out{transition-timing-function:cubic-bezier(0,0,.2,1)}
+*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.19 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border-width:0}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.inset-0{inset:0}.inset-x-0{left:0;right:0}.-top-2{top:-.5rem}.bottom-0{bottom:0}.left-1{left:.25rem}.left-1\/2{left:50%}.left-4{left:1rem}.left-6{left:1.5rem}.right-4{right:1rem}.right-6{right:1.5rem}.top-1{top:.25rem}.top-3{top:.75rem}.z-30{z-index:30}.z-40{z-index:40}.z-50{z-index:50}.m-3{margin:.75rem}.mx-3{margin-left:.75rem;margin-right:.75rem}.mx-4{margin-left:1rem;margin-right:1rem}.mx-auto{margin-left:auto;margin-right:auto}.my-1{margin-top:.25rem;margin-bottom:.25rem}.mb-2{margin-bottom:.5rem}.mt-1{margin-top:.25rem}.mt-10{margin-top:2.5rem}.mt-2{margin-top:.5rem}.mt-3{margin-top:.75rem}.mt-6{margin-top:1.5rem}.mt-auto{margin-top:auto}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.table{display:table}.grid{display:grid}.hidden{display:none}.aspect-\[4\/3\]{aspect-ratio:4/3}.h-1\.5{height:.375rem}.h-10{height:2.5rem}.h-11{height:2.75rem}.h-56{height:14rem}.h-8{height:2rem}.h-full{height:100%}.max-h-\[88vh\]{max-height:88vh}.min-h-\[180px\]{min-height:180px}.min-h-\[2\.4em\]{min-height:2.4em}.min-h-\[44px\]{min-height:44px}.min-h-\[64px\]{min-height:64px}.min-h-screen{min-height:100vh}.w-10{width:2.5rem}.w-11{width:2.75rem}.w-40{width:10rem}.w-8{width:2rem}.w-full{width:100%}.max-w-md{max-width:28rem}.flex-1{flex:1 1 0%}.-translate-x-1\/2{--tw-translate-x:-50%}.-translate-x-1\/2,.-translate-y-1\/2{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.-translate-y-1\/2{--tw-translate-y:-50%}.-rotate-3{--tw-rotate:-3deg}.-rotate-3,.-rotate-6{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.-rotate-6{--tw-rotate:-6deg}.rotate-3{--tw-rotate:3deg}.rotate-3,.rotate-6{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.rotate-6{--tw-rotate:6deg}.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.resize{resize:both}.scroll-mt-4{scroll-margin-top:1rem}.list-disc{list-style-type:disc}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.flex-col{flex-direction:column}.items-start{align-items:flex-start}.items-center{align-items:center}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-2{gap:.5rem}.gap-3{gap:.75rem}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.rounded{border-radius:.25rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.rounded-md{border-radius:.375rem}.rounded-sm{border-radius:.125rem}.rounded-xl{border-radius:.75rem}.rounded-t-2xl{border-top-left-radius:1rem;border-top-right-radius:1rem}.border{border-width:1px}.border-2{border-width:2px}.border-4{border-width:4px}.border-t-4{border-top-width:4px}.border-dashed{border-style:dashed}.border-board{--tw-border-opacity:1;border-color:rgb(35 48 42/var(--tw-border-opacity,1))}.border-chalk\/40{border-color:hsla(45,32%,93%,.4)}.border-chalk\/60{border-color:hsla(45,32%,93%,.6)}.border-lantern{--tw-border-opacity:1;border-color:rgb(224 64 43/var(--tw-border-opacity,1))}.border-lantern\/70{border-color:rgba(224,64,43,.7)}.bg-black\/60{background-color:rgba(0,0,0,.6)}.bg-board\/10{background-color:rgba(35,48,42,.1)}.bg-board\/30{background-color:rgba(35,48,42,.3)}.bg-chalk{--tw-bg-opacity:1;background-color:rgb(242 239 230/var(--tw-bg-opacity,1))}.bg-chalk\/5{background-color:hsla(45,32%,93%,.05)}.bg-lantern{--tw-bg-opacity:1;background-color:rgb(224 64 43/var(--tw-bg-opacity,1))}.bg-transparent{background-color:transparent}.bg-wood\/95{background-color:rgba(122,82,50,.95)}.bg-ychalk{--tw-bg-opacity:1;background-color:rgb(242 201 76/var(--tw-bg-opacity,1))}.object-cover{-o-object-fit:cover;object-fit:cover}.p-3{padding:.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.px-8{padding-left:2rem;padding-right:2rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.pb-28{padding-bottom:7rem}.pb-6{padding-bottom:1.5rem}.pb-8{padding-bottom:2rem}.pl-5{padding-left:1.25rem}.pr-10{padding-right:2.5rem}.pt-1{padding-top:.25rem}.pt-8{padding-top:2rem}.text-left{text-align:left}.font-body{font-family:Noto Sans JP,Hiragino Sans,Hiragino Kaku Gothic ProN,Yu Gothic,sans-serif}.font-hand{font-family:Yusei Magic,sans-serif}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-4xl{font-size:2.25rem;line-height:2.5rem}.text-5xl{font-size:3rem;line-height:1}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-bold{font-weight:700}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-widest{letter-spacing:.1em}.text-board{--tw-text-opacity:1;color:rgb(35 48 42/var(--tw-text-opacity,1))}.text-chalk{--tw-text-opacity:1;color:rgb(242 239 230/var(--tw-text-opacity,1))}.text-lantern{--tw-text-opacity:1;color:rgb(224 64 43/var(--tw-text-opacity,1))}.text-ychalk{--tw-text-opacity:1;color:rgb(242 201 76/var(--tw-text-opacity,1))}.underline{text-decoration-line:underline}.opacity-70{opacity:.7}.opacity-75{opacity:.75}.opacity-90{opacity:.9}.shadow{--tw-shadow:0 1px 3px 0 rgba(0,0,0,.1),0 1px 2px -1px rgba(0,0,0,.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color),0 1px 2px -1px var(--tw-shadow-color)}.shadow,.shadow-2xl{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgba(0,0,0,.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color),0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.ease-in{transition-timing-function:cubic-bezier(.4,0,1,1)}.ease-in-out{transition-timing-function:cubic-bezier(.4,0,.2,1)}.ease-out{transition-timing-function:cubic-bezier(0,0,.2,1)}
 </style>
 <style>
 /* ===================================================================
@@ -263,7 +288,7 @@ var UNDAMESHI = {
     tapLabel: "運勢は{運勢}。めくる",                 // 札の読み上げ名
     sayFront: "運勢は、{運勢}",
     sayReversal: "逆転しました。運勢は、{運勢}",
-    sayFlip: "{前置き}、{部位}。{注文名}"
+    sayFlip: "{部位}。{ひとこと}"                     // めくったとき。結果の札の読み上げ名も同じ
   },
   // 演出の時間
   //   ふる：crouch=構え / （ふりは下の swing） / hold=ため / finish=最後のひと振り
@@ -294,6 +319,14 @@ var UNDAMESHI = {
   reversalRate: .25,
   haptic: { on: true, shake: 15, finish: 30, seal: 20, flip: 20, shatter: 30 }         // 触覚（使えない端末では何もしない）
 };
+
+// 運試しの結果の札（めくったあとの面）に出すもの
+var RESULT_LINE_FIELD = "catchCopy";     // ひとこと：部位データのどの項目を使うか。"catchCopy" / "pushLine" / "identity"。空の部位は、何も出さない
+var RESULT_SHOW_PHOTO = false;           // true にすると、部位の写真（PHOTOS）も出す。写真が無い部位は、何も出さない
+var RESULT_SHOW_HITOKOTO = false;        // true にすると、「今夜のひと言」（HITOKOTO）も出す
+
+// 部位の詳細カードに出すもの
+var SHOW_ORDER_BOX = true;               // いちばん下の「モバイルオーダーで…」の案内の枠（文字だけ）。false にすると、枠ごと出さない
 
 /* ======================================================================
    設定：オープニング ―― 説明カードの文言と、速さは、ここだけで直せる
@@ -426,6 +459,12 @@ var INTRO_CONFIG = {
     root.classList.add("intro-done");
     chunks().forEach(function (el) { el.classList.add("on"); });
     $("introStart").focus({ preventScroll: true });
+    var K = pick(C.card);
+    at(Math.max(K.up, K.fade) + 100, function () {     // 最後のかたまりの動きも止まった。読んでいる間に、3Dの用意を始めてよい
+      toTop();                                         // 地図が、幕の下で画面に入っているように
+      window.intro.settled = true;
+      if (window.intro.onSettled) window.intro.onSettled();
+    });
   }
   function reveal() {
     chunks().forEach(function (el) { if (el.getAnimations) el.getAnimations().forEach(function (a) { a.finish(); }); });   // 現れかけのものも、すぐ出す
@@ -437,7 +476,7 @@ var INTRO_CONFIG = {
   function leave() {
     if (phase === "leave") return;
     stopTimers();
-    phase = "leave";
+    phase = "leave"; window.intro.settled = false;      // 幕が上がる間は、新しく始めない
     var ms = short ? pick(C.again).fade : pick(C.leave);
     vars({ "i-fade": ms });
     if (!short) toTop();
@@ -452,7 +491,7 @@ var INTRO_CONFIG = {
     var full = !short, ready = root.classList.contains("intro-go"), skip = $("introSkip");
     var hadFocus = skip && document.activeElement === skip;
     stopTimers();
-    phase = ""; short = false;
+    phase = ""; short = false; window.intro.settled = false;
     if (full && ready) { markSeen(); toTop(); }
     root.removeAttribute("data-intro"); root.removeAttribute("data-intro-short");
     root.classList.remove("intro-go", "intro-read", "intro-done", "intro-out");
@@ -525,7 +564,7 @@ var INTRO_CONFIG = {
   var want = new URLSearchParams(location.search).get("fx");
   var first = ["rich", "standard", "light", "still"].indexOf(want) >= 0 ? want
             : INTRO_DEFAULT === "auto" ? autoLevel() : INTRO_DEFAULT;
-  window.intro = { play: play, end: end, played: false, opaqueUntil: 0 };   // played：この閲覧で流したか
+  window.intro = { play: play, end: end, played: false, opaqueUntil: 0, settled: false };   // played：この閲覧で流したか / settled：説明カードが全部出て、動きが止まっている
   if (!location.hash) window.intro.played = play(first, seen());
 })();
 </script>
@@ -738,14 +777,26 @@ html.intro-out:is([data-intro="rich"],[data-intro="standard"]) #pageTitle { anim
 </style>
 <style>
 /* ===== 部位マップの窓（2Dと3Dで同じ窓を使う） ===== */
-/* 高さは head の MAP3D_HEIGHT（--map-h）＋木枠。2Dでも3Dでも、3Dを待つ間も同じなので、入れ替わりでページが跳ねない */
+/* 高さは head の MAP3D_HEIGHT（--map-h）＋木枠。2Dでも3Dでも、準備中も同じなので、入れ替わりでページが跳ねない */
 #mapWindow { position:relative; box-sizing:border-box; height:calc(var(--map-h) + var(--frame) * 2px); margin:.5rem 0 0; overflow:hidden; display:flex; flex-direction:column; justify-content:center; }
 #mapWindow #cowMap { width:calc(100% - 12px); margin:0 auto; flex:none; }
 @media (max-width:359px) { #mapWindow #cowMap { width:100%; } }   /* 幅の狭い画面では、点どうしが重ならないよう、いっぱいに使う */
 #map3dBody { position:absolute; inset:0; }
-#map3dBody.is-loading { opacity:0; pointer-events:none; }     /* 準備中：2Dの下に、見えない状態で重ねておく */
+#map3dBody.is-loading { opacity:0; pointer-events:none; }     /* 準備中：見えない状態で重ねておく */
 #map3dBody:empty { display:none; }
-#mapLoading { position:absolute; left:0; right:0; bottom:10px; text-align:center; font-size:.75rem; }
+/* 何を見せるかは <html data-map> だけで決まる（最初の描画の前に head で入る）。2Dの牛は "2d" のときだけ出す */
+html:is([data-map="wait3d"],[data-map="3d"]) #cowMap { display:none; }
+html.map-fade #cowMap { animation:map3d-in .4s ease-out; }        /* 準備中の窓から、2Dへ切り替わるとき */
+/* 準備中の窓：暗い黒板と、炭火の光。消えるときは、ふわっと */
+#mapWait { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; pointer-events:none;
+  background:rgba(12,16,14,.45); opacity:0; visibility:hidden; transition:opacity .4s ease-out, visibility 0s .4s; }
+html[data-map="wait3d"] #mapWait { opacity:1; visibility:visible; transition:none; }
+#mapWait i { flex:none; width:min(230px, 70%); height:150px; opacity:.8;
+  background:radial-gradient(closest-side, rgba(255,176,84,.85), rgba(255,122,47,.6) 26%, rgba(224,64,43,.3) 56%, transparent); }
+html[data-map="wait3d"] #mapWait i { animation:map-ember 2.4s ease-in-out infinite; }
+html[data-intro]:not(.intro-out) #mapWait i, .play-open #mapWait i { animation-play-state:paused; }   /* 幕や、運試し・診断の裏では休む */
+@keyframes map-ember { 0%,100% { opacity:.55; } 50% { opacity:1; } }
+#mapLoading { padding:0 12px; text-align:center; font-size:.9375rem; line-height:1.6; color:#F2EFE6; }
 /* 枠の内側に落ちる影（操作は邪魔しない） */
 #mapWindow::after { content:""; position:absolute; inset:0; pointer-events:none; box-shadow:inset 0 3px 8px rgba(0,0,0,.45), inset 0 -2px 6px rgba(255,140,60,.16); }
 :is([data-fx="rich"],[data-fx="standard"]) #map3dBody.is-live { animation:map3d-in .5s ease-out; }
@@ -753,13 +804,15 @@ html.intro-out:is([data-intro="rich"],[data-intro="standard"]) #pageTitle { anim
 /* 説明文：2D用と3D用を同じ場所に重ね、入れ替わっても行数が変わらないようにする */
 #mapNotes { display:grid; }
 #mapNotes > p { grid-area:1/1; }
-#mapNotes > p.is-off { visibility:hidden; }
+html:not([data-map="2d"]) #map2dNote, html:not([data-map="3d"]) #map3dNote { visibility:hidden; }   /* 準備中は、どちらも出さず、場所だけ取っておく */
+html[data-map="2d"] #map3dNote { display:none; }
 /* 選んだ部位のカードを開くボタン */
 #mapGo { min-height:50px; margin-top:.375rem; display:flex; align-items:center; justify-content:center; text-align:center; font-size:.75rem; }
 #mapGoHint { opacity:.75; }
 #mapGoBtn { min-height:48px; padding:0 22px; border-radius:999px; font-size:.9375rem; font-weight:700; border:2px solid #F2C94C; color:#F2C94C; background:rgba(12,16,14,.35); }
 #mapGoBtn:active { background:#F2C94C; color:#23302A; }
-#mapGo [hidden], #mapWindow [hidden], #mapNotes [hidden] { display:none; }
+#mapGo [hidden] { display:none; }
+html[data-map="wait3d"] #mapGo > * { visibility:hidden; }          /* 準備中は、部位を選べない */
 </style>
 <style>
 /* ===== 段階F：肉カードと詳細シート ===== */
@@ -814,13 +867,13 @@ html[data-intro] .ambient-glow, html[data-intro] .ambient-glow::after { animatio
 }
 /* 軽量・静止：小さい文字と薄い文字を読みやすく */
 :is([data-fx="light"],[data-fx="still"]) :is(p,span,li).opacity-70,
-:is([data-fx="light"],[data-fx="still"]) :is(p,span,li):is(.opacity-75,.opacity-80,.opacity-90),
+:is([data-fx="light"],[data-fx="still"]) :is(p,span,li):is(.opacity-75,.opacity-90),
 :is([data-fx="light"],[data-fx="still"]) #mapGoHint { opacity:1; }
 /* 全段階：赤い文字（紙の上は濃く、黒板の上は明るく）と、カードの中の注記（薄くしない） */
 .bg-chalk .text-lantern, #noticeTitle { color:#B52A17; }
 #omikujiTitle { color:#F46A55; }
 #detailBody p.opacity-75 { opacity:1; }
-:is([data-fx="light"],[data-fx="still"]) .bg-lantern:not(.inline-block) { background-color:#BF301C; }
+:is([data-fx="light"],[data-fx="still"]) .bg-lantern { background-color:#BF301C; }
 
 /* キーボードの枠：紙の色の上では黄色が見えにくいので、黒板色にする */
 .bg-chalk :focus-visible { outline-color:#23302A; }
@@ -883,14 +936,29 @@ button:not(.map-part):not(:disabled):active { box-shadow:0 0 0 2px rgba(var(--li
 .soku-days { font-family:"Yusei Magic", sans-serif; font-size:min(2.1rem, 10vw); line-height:1.25; color:#F2C94C; white-space:nowrap; }
 .soku-line { font-size:1.0625rem; font-weight:700; line-height:1.6; }
 .soku-word { white-space:nowrap; }
+/* 部位の詳細カードの区画（正体と味・こんな人に・焼き方・名前の由来・案内の枠） */
+.card-sec { margin-top:12px; font-size:.875rem; line-height:1.625; }
+.card-sec p { margin-top:4px; }
+/* 要点の強調は2種類だけ。色のほかに、形（帯と下線）でも見分けられる。太字にする。大きさは、まわりと同じ */
+.em-key { color:inherit; font:inherit; font-weight:700; background-color:transparent; background-image:linear-gradient(transparent 52%, rgba(242,201,76,.55) 52%); border-radius:4px; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
+.em-heat { font-weight:700; text-decoration:underline; text-decoration-color:#B52A17; text-decoration-thickness:2px; text-underline-offset:3px; text-decoration-skip-ink:none; }
+.card-name { display:inline-block; }   /* 部位名の途中で改行しない */
+.card-who { display:flex; align-items:baseline; gap:10px; }
+.card-who > :first-child { flex:none; font-size:.9375rem; }
+.card-more { border-top:1.5px solid rgba(35,48,42,.18); border-bottom:1.5px solid rgba(35,48,42,.18); }
+.card-more summary { display:flex; align-items:center; justify-content:space-between; min-height:46px; padding:0 4px 0 0; cursor:pointer; list-style:none; touch-action:manipulation; }
+.card-more summary::-webkit-details-marker { display:none; }
+.card-more summary::after { content:"▼"; content:"▼" / ""; font-family:sans-serif; font-size:.8125rem; }
+.card-more[open] summary::after { transform:rotate(180deg); }
+.card-more p { margin:0; padding-bottom:10px; }
+.card-order { padding:5px 8px; border:2px dashed #E0402B; border-radius:8px; text-align:center; font-weight:700; line-height:1.5; text-wrap:balance; }
+#sheetClose { z-index:3; }   /* スクロールしても、写真の下に隠れないように */
 /* 部位のカードの末尾の1行：紙の上では黄チョークの文字が読めないので、文字は濃い黄土色、下線を黄チョークに */
 .soku-card { margin-top:14px; text-align:center; font-size:.8125rem; line-height:1.6; color:#6E5200; }
 .soku-card span.soku-ul { padding:0 4px 1px; border-bottom:3px solid #F2C94C; border-radius:2px; }
-/* 結果の注文名のとなり */
+/* 診断の結果の、注文名のとなり */
 .soku-tail { display:inline-block; white-space:nowrap; }
 .soku-meat { display:inline-block; }
-.font-hand > .soku-meat { font-size:min(1em, 8.6vw); }   /* 幅の狭い画面でも、部位の名前が途中で切れないように */
-.font-hand > .soku-tail { font-family:inherit; font-size:1.375rem; }
 .soku-order { margin-top:6px; font-size:.8125rem; line-height:1.6; font-weight:700; }
 
 /* ===== 段階R：運試し・診断の専用の画面 =====
@@ -927,6 +995,7 @@ button:not(.map-part):not(:disabled):active { box-shadow:0 0 0 2px rgba(var(--li
 .play-foot button { min-height:50px; padding:2px 2px; border:2px solid rgba(242,239,230,.75); border-radius:999px; font-size:min(.875rem, 4.3vw); font-weight:700; line-height:1.25; }
 .play-foot button small { display:block; font-size:.8em; font-weight:400; }
 .play-foot button:disabled { opacity:.55; }
+.play-foot.is-two { grid-template-columns:repeat(2, minmax(0, 1fr)); }   /* 運試し：カードを見るボタンは、札の中 */
 #playCard { border-color:#BF301C; background:#BF301C; }
 /* 診断の結果を、1画面に収めるための写真の高さ */
 #playScreen #shindanArea .aspect-\[4\/3\] { aspect-ratio:auto; height:clamp(80px, 11vh, 190px); padding-top:0; }
@@ -1053,23 +1122,24 @@ button:not(.map-part):not(:disabled):active { box-shadow:0 0 0 2px rgba(var(--li
 .reveal-scroll > :first-child { margin-top:auto; } .reveal-scroll > :last-child { margin-bottom:auto; }
 .reveal p, .reveal h3 { margin:0; }
 .reveal-lead { font:400 min(1.125rem, 5.4vw)/1.4 var(--font-reveal); color:#F2C94C; }
-.reveal-title { display:flex; align-items:center; justify-content:center; gap:10px; margin-top:2px !important; }
+.reveal-title { display:flex; align-items:center; justify-content:center; gap:10px; margin-top:8px !important; }
 .reveal-title:focus-visible { outline-offset:2px; }
 .reveal-name { font:400 min(4rem, calc((min(100vw, 25rem) - 126px) / var(--len)))/1.2 var(--font-reveal); white-space:nowrap; }
 .reveal-marks { display:flex; flex-direction:column; align-items:center; gap:3px; flex:none; }
+/* ひとこと：句読点のあとか、言葉の切れ目（wbr）でだけ折り返す */
+.reveal-line { margin-top:16px !important; font-size:clamp(1.0625rem, 5vw, 1.25rem); font-weight:700; line-height:1.6; word-break:keep-all; line-break:strict; overflow-wrap:anywhere; }
+.reveal-line span { display:inline-block; }
+.reveal-card { box-sizing:border-box; min-width:min(14rem, 100%); min-height:52px; margin-top:28px; padding:4px 24px; border:2px solid #BF301C; border-radius:999px; background:#BF301C; color:#F2EFE6; font-size:1.0625rem; font-weight:700; line-height:1.3; touch-action:manipulation; }
+.reveal-card:active { background:#A32614; }
 .reveal-stamp { min-width:2.2em; padding:.28em .3em; border:2px solid #F2EFE6; border-radius:8px; background:#BF301C; color:#F2EFE6; font:400 min(1.125rem, 5.4vw)/1.1 var(--font-reveal); transform:rotate(-5deg); }
 .reveal-rare { padding:1px 8px; border-radius:999px; background:#F2C94C; color:#23302A; font-size:min(.75rem, 3.8vw); font-weight:700; line-height:1.5; white-space:nowrap; }
-.reveal-identity { margin-top:4px !important; font-size:.875rem; line-height:1.55; text-align:left; }
-.reveal .reveal-photo { width:100%; height:clamp(60px, 10.5vh, 150px); margin-top:8px; border-radius:6px; border:2px solid rgba(242,239,230,.6); box-sizing:border-box; }
-.reveal-order { margin-top:9px; padding:7px 8px; border-radius:6px; background:var(--tex-paper) #F2EFE6; color:#23302A; outline:2px dashed #D2331E; outline-offset:-5px; }
-.reveal-order b { display:block; font:400 min(2.25rem, 9.4vw)/1.25 var(--font-reveal); }
-.reveal-order b .soku-meat { white-space:nowrap; }
-.reveal-order b .soku-tail { font-family:var(--font-head); font-size:max(.62em, 1.0625rem); }
+.reveal .reveal-photo { width:100%; height:clamp(60px, 10.5vh, 150px); margin-top:16px; border-radius:6px; border:2px solid rgba(242,239,230,.6); box-sizing:border-box; }
+.reveal-photo > span, .reveal-photo:not(.has-photo) { visibility:hidden; }   /* 写真が読めるまで、色の面も部位名も見せない */
 .reveal-part { opacity:0; transform:translateY(9px); }
 .reveal-part.on { opacity:1; transform:none; transition:opacity var(--rv-fade) ease-out, transform var(--rv-fade) ease-out; }
 .reveal.is-done .reveal-part { transition:none; }
 /* 運試しだけの、結果の幕の下に足すもの */
-.omk-after { margin-top:10px; padding-top:8px; border-top:1.5px dashed rgba(242,239,230,.45); font-size:.8125rem; line-height:1.5; }
+.omk-after { margin-top:20px; padding-top:10px; border-top:1.5px dashed rgba(242,239,230,.45); font-size:.8125rem; line-height:1.5; }
 .omk-after h4 { color:#F2C94C; font-weight:700; }
 
 /* ===== 段階S1 ===== */
@@ -1143,12 +1213,12 @@ button:not(.map-part):not(:disabled):active { box-shadow:0 0 0 2px rgba(var(--li
   <!-- ★差し替え：店名・見出し（上のオープニングの文字も同じに直す） -->
   <h1 id="pageTitle"><span>焼肉ホルモン酒場 こてつ本店</span> ・ <span>本日の謎肉</span></h1>
 
-  <!-- 2. 牛の部位マップ（3D。使えない端末は2D） -->
+  <!-- 2. 牛の部位マップ（3D。使えない端末と、失敗したときだけ2D） -->
   <section id="mapSection" aria-labelledby="mapTitle" class="mx-4 mt-6">
     <h2 id="mapTitle" class="font-hand text-2xl text-ychalk">どこの肉？ 部位マップ</h2>
     <div id="mapNotes">
       <p id="map2dNote" class="text-xs opacity-75 mt-1"><span class="note-line">※イメージ図です。</span><span class="note-line">実際の<wbr>位置や形とは<wbr>異なります。</span><br><span class="note-line">点を押すと、<wbr>部位を選べます。</span></p>
-      <p id="map3dNote" class="text-xs opacity-75 mt-1 is-off" hidden><span class="note-line">※イメージ図です。</span><span class="note-line">実際の<wbr>位置や形とは<wbr>異なります。</span><br><span class="note-line">横になぞると回り、<wbr>部位を押すと<wbr>説明が出ます。</span></p>
+      <p id="map3dNote" class="text-xs opacity-75 mt-1"><span class="note-line">※イメージ図です。</span><span class="note-line">実際の<wbr>位置や形とは<wbr>異なります。</span><br><span class="note-line">横になぞると回り、<wbr>部位を押すと<wbr>説明が出ます。</span></p>
     </div>
     <div id="mapWindow" class="wood-frame board">
     <!-- 3D牛。中身の horumon-map は、条件がそろったときだけJSで入れる -->
@@ -1171,13 +1241,14 @@ button:not(.map-part):not(:disabled):active { box-shadow:0 0 0 2px rgba(var(--li
       </svg>
       <!-- 点（ボタン）はJSで生成 -->
     </div>
-    <p id="mapLoading" hidden>3Dの牛を準備しています…</p>
+    <!-- 3Dの準備中だけ見える。読み上げは、下の mapStatus で行う -->
+    <div id="mapWait" aria-hidden="true"><i></i><p id="mapLoading">3Dの牛を準備しています…</p></div>
     </div>
     <div id="mapGo">
       <span id="mapGoHint">部位を選ぶと、カードを見られます</span>
       <button type="button" id="mapGoBtn" hidden></button>
     </div>
-    <p id="mapStatus" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+    <p id="mapStatus" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
   </section>
 
   <!-- 速達生の帯（文言は head の SOKUTATSU。show が false なら、何も出ない） -->
@@ -1280,7 +1351,7 @@ const ASSET_VERSION = "20";
    3D本体（約1.3MB）を、オープニングの間に、裏で受け取っておくか。
    false にすると、部品の準備が終わり、地図が見えてから読む（3Dが出るまでの待ちは少し延びる） */
 const PRELOAD_3D = true;
-// 先読みは、オープニングの間に始める（通信だけ。解析と描画の準備は、オープニングの後）。始める条件は、
+// 先読みは、オープニングの間に始める（通信だけ。解析と描画の準備は、説明カードが出そろって、動きが止まってから）。始める条件は、
 // (b)3Dを使える端末であること（canUse3D）は、いつでも必要
 const PRELOAD_3D_WHEN = {
   networks: ["4g"],       // (c) 読んでよい通信の速さ（effectiveType）
@@ -1427,12 +1498,12 @@ const nazoNikuData = [
     id: "tsurami", name: "ツラミ",
     catchCopy: "ほっぺの肉、なめたらアカン",
     poem: ["よく噛む顔の", "よく動く肉", "だから旨い"],
-    identity: "牛の頬肉。よく動く場所なので、赤身の旨みがぎゅっと詰まっています。",
-    body: "赤身寄りで、噛むほど旨みがにじむタイプ。カルビよりあっさりしていて、ロースより歯ごたえがある感じです。ホルモンが初めてでも「普通に肉だ！」となりやすい一枚。",
+    identity: "[[牛の頬肉]]。よく動く場所なので、[[赤身の旨み]]がぎゅっと詰まっています。",
+    body: "赤身寄りで、[[噛むほど旨みがにじむ]]タイプ。カルビよりあっさりしていて、ロースより歯ごたえがある感じです。ホルモンが初めてでも[[「普通に肉だ！」]]となりやすい一枚。",
     origin: "「面（つら）の身」、つまり顔の肉から来たという説が一般的。※諸説あり",
     taste: { fat: 2, texture: 3, kuse: 1 }, difficulty: 1,
-    difficultyNote: "ホルモンはまだ怖いけど、カルビ以外も試してみたい人に。",
-    grill: "中火で片面1分〜1分半ずつ。両面に焼き色がつき、中までしっかり火が通ったらOK。タレがおすすめ（塩レモンもアリ）。",
+    difficultyNote: "ホルモンはまだ怖いけど、[[カルビ以外も試してみたい人]]に。",
+    grill: "中火で{{片面1分〜1分半ずつ}}。両面に焼き色がつき、{{中までしっかり火が通ったら}}OK。タレがおすすめ（塩レモンもアリ）。",
     pairingAlcohol: "生ビール", pairingSoft: "ウーロン茶",
     orderName: "ツラミ",
     pushLine: "最初の一枚はコレでOK、ほぼ\"いつもの焼肉\"だから！"
@@ -1441,12 +1512,12 @@ const nazoNikuData = [
     id: "mino", name: "ミノ",
     catchCopy: "白くてコリッ、噛むほど楽しい",
     poem: ["みのに似た", "白いひと切れ", "噛むと軽やか"],
-    identity: "牛にある4つの胃のうち、1番目の胃（第一胃）。厚みのある部分は「上ミノ」と呼ばれることもあります。",
-    body: "脂は少なめで、味はあっさり。焼いたイカより少し歯ごたえがある、コリッ・サクッとした歯切れが主役です。味が控えめなぶん、タレでも塩でも合わせやすい。",
+    identity: "牛にある4つの胃のうち、1番目の胃（[[第一胃]]）。厚みのある部分は「上ミノ」と呼ばれることもあります。",
+    body: "脂は少なめで、味はあっさり。焼いたイカより少し歯ごたえがある、[[コリッ・サクッとした歯切れ]]が主役です。味が控えめなぶん、タレでも塩でも合わせやすい。",
     origin: "切り開いた形が昔の雨具「蓑（みの）」に似ているから、という説が一般的。※諸説あり",
     taste: { fat: 1, texture: 4, kuse: 1 }, difficulty: 1,
-    difficultyNote: "脂っこいのは苦手、でも歯ごたえは好き、という人に。",
-    grill: "中火〜強火で両面を色づくまで、目安2〜3分。縁が少し反ってきたら返しどき。中までしっかり火を通して。塩＋レモンがおすすめ。",
+    difficultyNote: "脂っこいのは苦手、でも[[歯ごたえは好き]]、という人に。",
+    grill: "中火〜強火で両面を色づくまで、{{目安2〜3分}}。縁が少し反ってきたら返しどき。{{中までしっかり火を通して}}。塩＋レモンがおすすめ。",
     pairingAlcohol: "レモンサワー", pairingSoft: "ジンジャーエール",
     orderName: "ミノ",
     pushLine: "ホルモン界の入門編。まずはコリッと一枚いってみよ！"
@@ -1455,12 +1526,12 @@ const nazoNikuData = [
     id: "maruchou", name: "マルチョウ",
     catchCopy: "とろける脂の、まあるいヤツ",
     poem: ["まあるい筒に", "甘い脂を", "ぎゅっと詰めて"],
-    identity: "小腸を切り開かず、筒のまま輪切りにしたもの。内側に脂がたっぷり残っています。",
-    body: "噛むとジュワッと甘い脂があふれる、こってり系の代表選手。外はプリッ、中はとろっとしていて、角煮の脂身のような濃さがあります。",
+    identity: "[[小腸]]を切り開かず、筒のまま輪切りにしたもの。[[内側に脂がたっぷり]]残っています。",
+    body: "噛むと[[ジュワッと甘い脂があふれる]]、こってり系の代表選手。外はプリッ、中はとろっとしていて、角煮の脂身のような濃さがあります。",
     origin: "丸いまま使う腸だから「丸腸」、という説が一般的。※諸説あり",
     taste: { fat: 5, texture: 3, kuse: 3 }, difficulty: 2,
-    difficultyNote: "脂の甘さが大好きな人、こってり上等な人に。",
-    grill: "中火で外側（皮側）からじっくり。脂が落ちて表面がカリッとするまで、目安5〜7分。脂で火が上がりやすいので網の端で。中までしっかり火を通して。タレがおすすめ。",
+    difficultyNote: "[[脂の甘さが大好きな人]]、こってり上等な人に。",
+    grill: "中火で外側（皮側）からじっくり。脂が落ちて表面がカリッとするまで、{{目安5〜7分}}。脂で火が上がりやすいので{{網の端で}}。{{中までしっかり火を通して}}。タレがおすすめ。",
     pairingAlcohol: "ハイボール", pairingSoft: "ノンアルコールビール",
     orderName: "マルチョウ",
     pushLine: "脂がジュワ〜っと来るから、ごはんかドリンクを横にスタンバイしといて！"
@@ -1469,12 +1540,12 @@ const nazoNikuData = [
     id: "tecchan", name: "てっちゃん",
     catchCopy: "シマシマ模様のぷりぷり担当",
     poem: ["しま模様の", "ぷりぷり腸", "火の上で踊る"],
-    identity: "牛の大腸。表面にしま模様があるので「シマチョウ」とも呼ばれます。",
-    body: "皮はムチッと弾力があり、裏側の脂は甘くてコクがあります。マルチョウより弾力が強く、噛みごたえで楽しむタイプです。",
+    identity: "[[牛の大腸]]。表面にしま模様があるので「シマチョウ」とも呼ばれます。",
+    body: "皮はムチッと弾力があり、裏側の脂は甘くてコクがあります。マルチョウより弾力が強く、[[噛みごたえで楽しむタイプ]]です。",
     origin: "大腸を意味する韓国語「テチャン」から来たという説が一般的。※諸説あり",
     taste: { fat: 4, texture: 4, kuse: 3 }, difficulty: 2,
-    difficultyNote: "噛みごたえも脂も両方ほしい、欲張りな人に。",
-    grill: "中火で皮側からじっくり、目安6〜8分。皮がカリッとして脂側がふつふつしてきたら返す。中までしっかり火を通して。タレ（味噌ダレがあればそれも◎）。",
+    difficultyNote: "噛みごたえも脂も両方ほしい、[[欲張りな人]]に。",
+    grill: "中火で皮側からじっくり、{{目安6〜8分}}。皮がカリッとして脂側がふつふつしてきたら返す。{{中までしっかり火を通して}}。タレ（味噌ダレがあればそれも◎）。",
     pairingAlcohol: "マッコリ", pairingSoft: "コーラ",
     orderName: "てっちゃん",
     pushLine: "名前はかわいいけど中身はガッツリ。噛むほどクセになるよ！"
@@ -1483,12 +1554,12 @@ const nazoNikuData = [
     id: "korikori", name: "コリコリ",
     catchCopy: "その名のとおり、コリッコリ！",
     poem: ["名前のとおり", "噛めば鳴る", "正直なやつ"],
-    identity: "一般的には、牛の心臓から出る太い血管（大動脈。「ハツモト」とも）を指すことが多い部位です。",
-    body: "脂は少なく、味はさっぱり。とにかく食感が主役で、軟骨とイカの中間のようなコリッ・シャクッとした歯ざわりが続きます。気づくともう一枚つまんでいるタイプ。",
+    identity: "一般的には、牛の心臓から出る太い血管（[[大動脈]]。「ハツモト」とも）を指すことが多い部位です。",
+    body: "脂は少なく、味はさっぱり。とにかく[[食感が主役]]で、軟骨とイカの中間のようなコリッ・シャクッとした歯ざわりが続きます。気づくともう一枚つまんでいるタイプ。",
     origin: "食感がそのまま名前になった、という説が一般的。※諸説あり",
     taste: { fat: 1, texture: 5, kuse: 1 }, difficulty: 1,
-    difficultyNote: "味より食感派の人、ちびちび長くつまみたい人に。",
-    grill: "中火で両面2〜3分が目安。全体の色が変わり、中までしっかり火が通るまで。塩（またはレモン）がおすすめ。",
+    difficultyNote: "[[味より食感派]]の人、ちびちび長くつまみたい人に。",
+    grill: "中火で{{両面2〜3分が目安}}。全体の色が変わり、{{中までしっかり火が通るまで}}。塩（またはレモン）がおすすめ。",
     pairingAlcohol: "緑茶ハイ", pairingSoft: "レモン入り炭酸水",
     orderName: "コリコリ",
     pushLine: "噛んでるだけで楽しい。とりあえず一皿、つまみにどう？"
@@ -1497,12 +1568,12 @@ const nazoNikuData = [
     id: "fuwa", name: "フワ",
     catchCopy: "名前どおりの、ふわっふわ",
     poem: ["ふわりと軽い", "不思議な歯ざわり", "焼けば香ばし"],
-    identity: "肺のこと。豚の肺が使われることが多い部位です。",
-    body: "高野豆腐のような、軽くてサクッとした独特の食感。味は淡めで、ほんの少し内臓らしい風味があります。タレがよくしみるので、タレ好きにはたまらない。",
+    identity: "[[肺]]のこと。豚の肺が使われることが多い部位です。",
+    body: "高野豆腐のような、[[軽くてサクッとした独特の食感]]。味は淡めで、ほんの少し内臓らしい風味があります。タレがよくしみるので、タレ好きにはたまらない。",
     origin: "ふわふわした食感から、という説が一般的。※諸説あり",
     taste: { fat: 1, texture: 2, kuse: 3 }, difficulty: 3,
-    difficultyNote: "ホルモン上級者を目指す人、珍しい食感を集めたい人に。",
-    grill: "中火で両面じっくり、目安4〜5分。表面がカリッとして、中までしっかり火が通るまで。タレがおすすめ。",
+    difficultyNote: "ホルモン上級者を目指す人、[[珍しい食感を集めたい人]]に。",
+    grill: "中火で両面じっくり、{{目安4〜5分}}。表面がカリッとして、{{中までしっかり火が通るまで}}。タレがおすすめ。",
     pairingAlcohol: "生ビール", pairingSoft: "冷たい緑茶",
     orderName: "フワ",
     pushLine: "この食感、たぶん人生初。話のネタにひと皿どうぞ！"
@@ -1511,12 +1582,12 @@ const nazoNikuData = [
     id: "urute", name: "ウルテ",
     catchCopy: "ザクザク鳴らす、のど軟骨",
     poem: ["のどの奥の", "かたいあいつも", "刻めば旨い"],
-    identity: "牛の気管（のど）の軟骨。とてもかたいので、細かく切り込みを入れて出すのが一般的です。",
-    body: "ザクッ、コリッとした強い歯ごたえ。鶏のなんこつを、もっとかたくザクザクにした感じです。味はほぼクセがないので、塩やレモンで楽しむおつまみ向き。",
+    identity: "[[牛の気管（のど）の軟骨]]。とてもかたいので、細かく切り込みを入れて出すのが一般的です。",
+    body: "[[ザクッ、コリッとした強い歯ごたえ]]。鶏のなんこつを、もっとかたくザクザクにした感じです。味はほぼクセがないので、塩やレモンで楽しむおつまみ向き。",
     origin: "",
     taste: { fat: 1, texture: 5, kuse: 1 }, difficulty: 2,
-    difficultyNote: "なんこつ唐揚げが好きな人、歯ごたえマニアに。",
-    grill: "中火〜強火で両面3〜4分が目安。縁がカリッと焼けて、全体にしっかり火が通るまで。塩がおすすめ。",
+    difficultyNote: "なんこつ唐揚げが好きな人、[[歯ごたえマニア]]に。",
+    grill: "中火〜強火で{{両面3〜4分が目安}}。縁がカリッと焼けて、{{全体にしっかり火が通るまで}}。塩がおすすめ。",
     pairingAlcohol: "プレーン酎ハイ", pairingSoft: "ジンジャーエール",
     orderName: "ウルテ",
     pushLine: "アゴの準備運動はOK？ザクザクいける人、手あげて！"
@@ -1525,13 +1596,13 @@ const nazoNikuData = [
     id: "hachikobu", name: "ハチコブ", rarity: "超レア",
     catchCopy: "見た目はサザエ、中身は牛！",
     poem: ["胃と胃の間の", "小さなお宝", "サザエ顔"],
-    identity: "牛の2番目の胃（ハチノス）と3番目の胃（センマイ）の\"つなぎ目\"にあたる部分。分類上はハチノスの仲間で、黒い面にはセンマイゆずりのトゲトゲがついています。牛一頭からほんの少ししか取れない、レアな部位です。",
-    body: "ムチッとした弾力に、トゲトゲ部分のシャキッとした歯ざわりが加わる、一枚で二度おいしいタイプ。ころんとした見た目は、まさに小さなサザエです。",
+    identity: "牛の2番目の胃（ハチノス）と3番目の胃（センマイ）の\"つなぎ目\"にあたる部分。分類上はハチノスの仲間で、黒い面にはセンマイゆずりのトゲトゲがついています。牛一頭から[[ほんの少ししか取れない、レアな部位]]です。",
+    body: "ムチッとした弾力に、トゲトゲ部分のシャキッとした歯ざわりが加わる、[[一枚で二度おいしい]]タイプ。ころんとした見た目は、まさに小さなサザエです。",
     origin: "ハチノスにくっついた\"コブ\"だから「ハチコブ（ハチカブ）」。ころんとした姿が貝のサザエそっくりなので「サザエ」とも呼ばれ、「ヤン」という呼び名もあります。",
     taste: { fat: 2, texture: 4, kuse: 2 },
     difficulty: 2,
-    difficultyNote: "「限定」「レア」に弱い人、人に自慢できる一品を探している人に。",
-    grill: "中火で両面じっくり、目安3〜4分。中までしっかり火を通して。塩か味噌ダレがおすすめ。",
+    difficultyNote: "[[「限定」「レア」に弱い人]]、人に自慢できる一品を探している人に。",
+    grill: "中火で両面じっくり、{{目安3〜4分}}。{{中までしっかり火を通して}}。塩か味噌ダレがおすすめ。",
     pairingAlcohol: "日本酒（冷や）", pairingSoft: "ウーロン茶",
     orderName: "ハチコブ",
     pushLine: "一頭からちょっとしか取れないレア枠。見つけたら確保しとこ！"
@@ -1550,8 +1621,14 @@ function esc(s) {
 // 確認待ちの印の扱い：うっかり残っていても画面には出さない（true なら赤字で出す）
 // 印は、すみ付きかっこの中が「要・確・認」の3文字で始まるもの。この文字自体をソースに残さないよう、記号で書いてある
 const TODO_MARK = /\u3010\u8981\u78ba\u8a8d[^\u3011]*\u3011/g;
-function txt(s) {
-  const safe = esc(s);
+// 要点の印：[[…]]=黄のマーカー、{{…}}=赤の下線。色が付くのは詳細カードだけ（emTxt）。ほかの場所は unmark で記号を取り除く
+// 閉じていない・対になっていない印は、色を付けず、記号だけ取り除いて文章をそのまま出す。入れ子は使わない
+const MARK_SIGN = /\[\[|\]\]|\{\{|\}\}/g;
+const MARK_PAIR = /\[\[((?:(?!\[\[|\]\]|\{\{|\}\}).)+)\]\]|\{\{((?:(?!\[\[|\]\]|\{\{|\}\}).)+)\}\}/g;
+const unmark = s => String(s ?? "").replace(MARK_SIGN, "");
+const emTxt = s => unmark(cleanTodo(esc(s)).replace(MARK_PAIR, (m, key, heat) => key ? `<mark class="em-key">${key}</mark>` : `<span class="em-heat">${heat}</span>`));
+function txt(s) { return cleanTodo(esc(unmark(s))); }
+function cleanTodo(safe) {
   if (DEBUG_SHOW_TODO) return safe.replace(TODO_MARK, m => `<span class="todo">${m}</span>`);
   return safe.replace(TODO_MARK, "").trim();
 }
@@ -1576,6 +1653,7 @@ function imageHtml(item, idx, cls, key = "full") {
 }
 function photoFallback(img) {
   missingPhotos.add(img.dataset.file);
+  img.closest(".reveal-photo")?.remove();             // 結果の札では、枠ごと出さない
   img.remove();
 }
 
@@ -1689,13 +1767,6 @@ function applySiteImages() {
   }
 }
 
-// 味わいメーター1行
-function meter(label, val) {
-  let cells = "";
-  for (let i = 1; i <= 5; i++) cells += `<span class="inline-block w-5 h-3 mr-0.5 rounded-sm ${i <= val ? "bg-lantern" : "bg-board/15"}"></span>`;
-  return `<div class="flex items-center gap-2 text-sm"><span class="w-12">${label}</span><span aria-hidden="true">${cells}</span><span class="sr-only">5段階中${val}</span></div>`;
-}
-
 // --- 部位マップの点を生成 ---
 function renderMap() {
   const map = document.getElementById("cowMap");
@@ -1791,15 +1862,15 @@ function lightUpMapOnView() {
 }
 
 /* =========================================================
-   3D牛（horumon-map）。条件がそろったときだけ読み込み、だめなら2Dマップのまま
-   ・2D → 準備中（2Dを出したまま裏で読み込む）→ 3D の順に進む
+   3D牛（horumon-map）。使える見込みがあれば、準備中の窓 → 3D。2Dの牛は、使えない端末と、失敗したときだけ
+   ・map3d.state："2d"=まだ読み始めていない（または、やめた） / "loading"=準備中 / "3d"=表示中。見た目は <html data-map>
    ・部品が外に出しているもの：select(id)、part-select イベント、失敗したときの mode="image"
    ========================================================= */
 const MAP3D_URL = `./horumon-map/horumon-map.js?v=${ASSET_VERSION}`;   // 相対パス（GitHub Pages のサブフォルダでも動く）
 const MAP3D_BODY_URL = "./horumon-map/horumon-map-3d.js";   // 先読みする3D本体。部品が読むアドレスと同じでないと二重に読むので、番号は付けない
 const MAP3D_POLL = 100;                             // 3Dが出たかを確かめる間隔（ミリ秒）
-const MAP3D_LIMIT = 10000;                          // これだけ待っても出なければ2Dのまま（ミリ秒）
-const map3d = { state: "2d", el: null, run: 0, timer: 0, failed: false, near: false, inView: false, busyUntil: 0, gl: null, boxInView: false, watchLive: null };
+const MAP3D_LIMIT = 10000;                          // 地図が見えている状態で、これだけ待っても出なければ2Dへ（ミリ秒）
+const map3d = { state: "2d", el: null, run: 0, timer: 0, failed: false, near: false, inView: false, busyUntil: 0, boxInView: false, watchLive: null };
 
 // 3Dの状態が変わったとき：火の粉を止める／戻す、確認用パネルを書き換える
 function map3dChanged() { embers?.sync(); renderFxPanel(); }
@@ -1807,21 +1878,10 @@ const is3dOnScreen = () => map3d.state === "3d" && map3d.boxInView && !isPlayOpe
 
 const isMovingLevel = () => FX.level === "rich" || FX.level === "standard";
 
-// WebGL2 が使えるか（調べるのは1回だけ）
-function hasWebGL2() {
-  if (map3d.gl === null) {
-    try {
-      const gl = document.createElement("canvas").getContext("webgl2");
-      map3d.gl = !!gl;
-      gl?.getExtension("WEBGL_lose_context")?.loseContext();
-    } catch { map3d.gl = false; }
-  }
-  return map3d.gl;
-}
-// 3Dを出せる見込みがあるか（段階の測定前でも分かる条件）。あれば、窓を最初から3Dの高さにしておく
-const expects3D = () => !map3d.failed && isMovingLevel() && !navigator.connection?.saveData && !(navigator.deviceMemory <= 2) && hasWebGL2();
-// 3Dの用意（解析・描画の準備）を始めてよいか：オープニングと段階の測定が終わり、先読みの通信も片付いてから
-const canUse3D = () => (FX.decided || FX.fixed) && !preloadPending() && !document.documentElement.hasAttribute("data-intro") && !isPlayOpen() && expects3D();
+// 3Dを出せる見込みがあるか（段階の測定前でも分かる条件）。判定は head の mapGate と共通
+const expects3D = () => !map3d.failed && mapGate.ok(FX.level);
+// 3Dの用意（解析・描画の準備）を始めてよいか：オープニングが終わったか、説明カードが出そろって動きが止まり（settled）、段階の測定と、先読みの通信も片付いてから
+const canUse3D = () => (FX.decided || FX.fixed) && !preloadPending() && (window.intro.settled || !document.documentElement.hasAttribute("data-intro")) && !isPlayOpen() && expects3D();
 
 /* ---- 先読み：オープニングの間に、通信だけ済ませておく（受け取って、ブラウザの保管場所に置くだけ。解析も実行もしない）----
    始めるのは1回だけで、失敗しても繰り返さない */
@@ -1873,7 +1933,7 @@ function startPreload3D() {
 // いまの状況に合わせて、読み込む・2Dへ戻す・何もしない、を決める
 function updateMap3D() {
   if (map3d.state === "2d") {
-    setMap3DHint(expects3D());
+    syncMapView();
     if (map3d.near && canUse3D()) loadMap3D();
   } else if (!isMovingLevel()) {
     // 自動で「軽量」に下がったときは、触っている途中で消えないよう、画面から外れてから戻す
@@ -1916,8 +1976,8 @@ function loadMap3D() {
       enterMap3D();
       return;
     }
-    // 部品は、画面に入ってから3D本体を読み始める。見えていない間は時間に数えない
-    if (!map3d.el || map3d.inView) waited += MAP3D_POLL;
+    // 部品は、画面に入ってから3D本体を読み始める。見えていない間（オープニングの幕の下も）は時間に数えない
+    if (!document.documentElement.hasAttribute("data-intro") && (!map3d.el || map3d.inView)) waited += MAP3D_POLL;
     if (waited >= MAP3D_LIMIT) failMap3D();
   };
   map3d.watchLive = () => { if (!map3d.timer) { away = 0; map3d.timer = setInterval(check, MAP3D_POLL); } };
@@ -1937,18 +1997,21 @@ function swapMap(change) {
   requestAnimationFrame(() => { root.style.overflowAnchor = ""; });
 }
 
-// 3Dを待っている（または出ている）ときだけ、「準備しています」と3D用の説明を出す。窓の高さは、いつも同じ
-function setMap3DHint(on) {
-  const note = document.getElementById("map3dNote"), wait = document.getElementById("mapLoading");
-  wait.hidden = !on || map3d.state === "3d";
-  if (note.hidden === !on) return;
-  swapMap(() => { note.hidden = !on; });                  // 文字が大きい設定では行数が変わるので、見ている位置を保つ
+// 窓に何を見せるか（準備中・3D・2D）を、いまの状況に合わせる。窓の高さは、いつも同じ
+const MAP_WAIT_SAY = "3Dの牛を準備しています";
+function syncMapView() {
+  const root = document.documentElement, next = map3d.state === "3d" ? "3d" : expects3D() ? "wait3d" : "2d";
+  if (root.dataset.map === next) return;
+  // 文字が大きい設定では説明文の行数が変わるので、見ている位置を保つ
+  swapMap(() => { root.classList.toggle("map-fade", next === "2d"); root.dataset.map = next; });
+  if (next !== "wait3d" && document.getElementById("mapStatus").textContent === MAP_WAIT_SAY) setStatus("mapStatus", "");
 }
-
-function showMapParts(is3d) {
-  document.getElementById("cowMap").hidden = is3d;
-  document.getElementById("map2dNote").classList.toggle("is-off", is3d);
-  document.getElementById("map3dNote").classList.toggle("is-off", !is3d);
+// 準備中であることを読み上げる（オープニングの間は、下のページは読まれないので、終わってから）
+function sayMapWait() {
+  setTimeout(() => {
+    const root = document.documentElement;
+    if (root.dataset.map === "wait3d" && !root.hasAttribute("data-intro")) setStatus("mapStatus", MAP_WAIT_SAY);
+  }, 300);
 }
 
 function enterMap3D() {
@@ -1956,9 +2019,8 @@ function enterMap3D() {
   const box = document.getElementById("map3dBody");
   box.className = "is-live";
   box.inert = false; box.removeAttribute("aria-hidden");
-  showMapParts(true);
-  document.getElementById("mapLoading").hidden = true;
-  if (pickedPart) map3d.el.select(pickedPart);           // 2Dで選んでいた部位を引き継ぐ
+  syncMapView();
+  if (pickedPart) map3d.el.select(pickedPart);           // 先に選んでいた部位があれば、引き継ぐ
   map3dChanged();
 }
 
@@ -1967,8 +2029,7 @@ function leaveMap3D() {
   stopMap3DCheck();
   map3d.run++; map3d.state = "2d"; map3d.el = null;
   document.getElementById("map3dBody").replaceChildren();   // 外すと、部品が3Dの後片付けをする
-  showMapParts(false);
-  setMap3DHint(expects3D());
+  syncMapView();
   map3dChanged();
   if (had) (document.querySelector("#cowMap .is-picked") || document.querySelector("#cowMap .map-part")).focus({ preventScroll: true });
 }
@@ -2002,7 +2063,6 @@ const sokuText = t => esc(t).split(esc(SOKUTATSU.name)).join(`<span class="soku-
 // 注文名の表示：「ミノ」＋ 速達生（部位のデータは変えず、出すときだけ並べる）
 const orderHtml = item => !SOKUTATSU.show ? `「${esc(item.orderName)}」` :
   `<span class="soku-meat">「${esc(item.orderName)}」</span>` + `<span class="soku-tail">${esc(SOKUTATSU.orderTail)}</span>`;
-const orderText = item => `「${item.orderName}」` + (SOKUTATSU.show ? SOKUTATSU.orderTail : "");
 
 function renderSokutatsu() {
   const el = document.getElementById("sokutatsu"), S = SOKUTATSU;
@@ -2035,8 +2095,8 @@ function renderSokutatsu() {
 let lastTrigger = null;
 
 function detailHtml(item, idx) {
-  const row = (title, val) => isEmpty(val) ? "" :
-    `<div class="mt-4"><h4 class="font-hand text-lg text-lantern">${title}</h4><p class="text-sm leading-relaxed mt-1">${txt(val)}</p></div>`;
+  const para = val => isEmpty(val) ? "" : `<p>${emTxt(val)}</p>`;
+  const section = (title, body) => body && `<section class="card-sec"><h4 class="font-hand text-lg text-lantern">${title}</h4>${body}</section>`;   // 中身が空なら、見出しごと出さない
   return `
   <article class="border-4 border-board rounded-xl p-3 bg-chalk">
     <div class="flex justify-between items-center text-xs font-bold pr-10">
@@ -2046,28 +2106,11 @@ function detailHtml(item, idx) {
     ${mediaHtml(item, idx)}
     <h3 id="detailTitle" class="font-hand text-4xl mt-3">${esc(item.name)}</h3>
     <p class="text-sm font-bold">${txt(item.catchCopy)}</p>
-    <p class="mt-2 text-sm italic opacity-80">${item.poem.map(esc).join("<br>")}</p>
-    <div class="mt-4 p-3 bg-board/5 rounded-lg space-y-1">
-      <h4 class="font-hand text-lg">味わいメーター</h4>
-      ${meter("脂", item.taste.fat)}${meter("食感", item.taste.texture)}${meter("クセ", item.taste.kuse)}
-      ${item.tasteNote && !isEmpty(item.tasteNote) ? `<p class="text-xs mt-1">${txt(item.tasteNote)}</p>` : ""}
-    </div>
-    ${row("正体", item.identity)}
-    ${row("味と食感", item.body)}
-    ${row("名前の由来", item.origin)}
-    ${row("こんな人に", item.difficultyNote)}
-    ${row("焼き方", item.grill)}
-    <div class="mt-4">
-      <h4 class="font-hand text-lg text-lantern">相棒ドリンク</h4>
-      <ul class="text-sm mt-1 space-y-1">
-        <li>🍺 お酒なら：${esc(item.pairingAlcohol)}</li>
-        <li>🥤 お酒なしなら：${esc(item.pairingSoft)}</li>
-      </ul>
-    </div>
-    <p class="mt-4 font-hand text-lg text-center">「${txt(item.pushLine)}」</p>
-    <div class="mt-4 p-3 border-2 border-dashed border-lantern rounded-lg text-center">
-      <p class="font-bold">モバイルオーダーで「${esc(item.orderName)}」を探して注文してね</p>
-    </div>
+    ${section("正体と味", para(item.identity) + para(item.body))}
+    ${isEmpty(item.difficultyNote) ? "" : `<p class="card-sec card-who"><span class="font-hand text-lantern">こんな人に</span><span>${emTxt(item.difficultyNote)}</span></p>`}
+    ${section("焼き方", para(item.grill))}
+    ${isEmpty(item.origin) ? "" : `<details class="card-sec card-more"><summary class="font-hand text-lg text-lantern">名前の由来</summary>${para(item.origin)}</details>`}
+    ${SHOW_ORDER_BOX ? `<p class="card-sec card-order">モバイルオーダーで<span class="card-name">「${esc(item.orderName)}」</span>を探して注文してね</p>` : ""}
     ${SOKUTATSU.show && SOKUTATSU.cardLine ? `<p class="soku-card"><span class="soku-ul">${sokuText(SOKUTATSU.cardLine)}</span></p>` : ""}
   </article>`;
 }
@@ -2114,7 +2157,7 @@ function closeDetail() {
 function trapFocus(e) {
   const box = isSheetOpen() ? document.getElementById("detailSheet") : isPlayOpen() ? document.getElementById("playScreen") : null;
   if (!box || e.key !== "Tab") return;
-  const f = [...box.querySelectorAll('button:not(:disabled), [href], [tabindex]:not([tabindex="-1"])')].filter(x => x.getClientRects().length);
+  const f = [...box.querySelectorAll('button:not(:disabled), summary, [href], [tabindex]:not([tabindex="-1"])')].filter(x => x.getClientRects().length);
   if (!f.length) return;
   const first = f[0], last = f[f.length - 1], here = document.activeElement;
   if (!box.contains(here)) { e.preventDefault(); first.focus(); }
@@ -2163,26 +2206,35 @@ function weightedPick(list, getW) {
 
 /* ---------------------------------------------------------
    結果の幕（独立した部品）
-   使い方：const r = revealResult(入れる箱, 部位のデータ, { fortune, after, level }); r.start();
+   使い方：const r = revealResult(入れる箱, 部位のデータ, { fortune, after, level, onCard }); r.start();
      fortune=名前の横の印（なければ出さない） / after=最後に足すHTML / level=動きの段階
+     onCard=「カードを見る」を押したときの処理（なければ、ボタンを出さない）
    返り値：start()=順に現す / finish()=すぐ全部出す / stop()=途中で止める / ms=全部出るまでの時間 / title=見出しの要素
    --------------------------------------------------------- */
-const revealLead = item => item.rarity ? UNDAMESHI.text.leadRare : UNDAMESHI.text.lead;
+const resultLine = item => txt(item[RESULT_LINE_FIELD] ?? "");
+const resultSay = item => omkFill(UNDAMESHI.text.sayFlip, { 部位: item.name, ひとこと: unmark(item[RESULT_LINE_FIELD]).replace(TODO_MARK, "").trim() });
+// 句読点のあとで区切り、長いものは、ひらがな→漢字・カタカナの境目でも折り返せるようにする
+const lineHtml = t => (t.match(/[^、。！？!?]+[、。！？!?」』）]*/g) || [t]).map(x => `<span>${x.replace(/([ぁ-ん])(?=[一-龠ァ-ヶ「『（])/g, (m, c) => c === "お" || c === "ご" ? c : c + "<wbr>")}</span>`).join("");
+// 写真：ファイル名があり、読める部位だけ。無ければ、何も出さない
+function resultPhotoHtml(item, idx) {
+  const key = PHOTOS[item.id]?.thumb ? "thumb" : "full", file = PHOTOS[item.id]?.[key];
+  return RESULT_SHOW_PHOTO && file && !missingPhotos.has(file) ? imageHtml(item, idx, "reveal-photo reveal-part", key) : "";
+}
 
-function revealResult(box, item, { fortune = "", after = "", level = FX.level } = {}) {
-  const P = UNDAMESHI.parts, idx = nazoNikuData.indexOf(item);
+function revealResult(box, item, { fortune = "", after = "", level = FX.level, onCard = null } = {}) {
+  const P = UNDAMESHI.parts, idx = nazoNikuData.indexOf(item), line = resultLine(item);
   const k = level === "rich" ? 1 : level === "standard" ? UNDAMESHI.rate.standard : level === "light" ? .5 : 0;   // 0なら、最初から全部
-  const thumb = PHOTOS[item.id]?.thumb ? "thumb" : "full";
   const marks = (fortune ? `<span class="reveal-stamp">${esc(fortune)}</span>` : "") + (item.rarity ? `<span class="reveal-rare">${esc(item.rarity)}</span>` : "");
-  box.innerHTML = `<article class="reveal" style="--rv-fade:${P.fade * k}ms"><div class="reveal-scroll">
-      <p class="reveal-lead reveal-part">${esc(revealLead(item))}</p>
+  box.innerHTML = `<article class="reveal" aria-label="${esc(resultSay(item))}" style="--rv-fade:${P.fade * k}ms"><div class="reveal-scroll">
+      <p class="reveal-lead reveal-part">${esc(item.rarity ? UNDAMESHI.text.leadRare : UNDAMESHI.text.lead)}</p>
       <h3 class="reveal-title reveal-part" tabindex="-1"><span class="reveal-name" style="--len:${Math.max(3, [...item.name].length)}">${esc(item.name)}</span>${marks ? `<span class="reveal-marks">${marks}</span>` : ""}</h3>
-      ${isEmpty(item.identity) ? "" : `<p class="reveal-identity reveal-part">${txt(item.identity)}</p>`}
-      ${imageHtml(item, idx, "reveal-photo reveal-part", thumb)}
-      <div class="reveal-order reveal-part"><b>${orderHtml(item)}</b></div>
+      ${line ? `<p class="reveal-line reveal-part">${lineHtml(line)}</p>` : ""}
+      ${resultPhotoHtml(item, idx)}
+      ${onCard ? `<div class="reveal-part"><button type="button" class="reveal-card">カードを見る</button></div>` : ""}
       ${after ? `<div class="reveal-part">${after}</div>` : ""}
     </div></article>`;
   const el = box.firstElementChild, parts = [...el.querySelectorAll(".reveal-part")];
+  if (onCard) el.querySelector(".reveal-card").addEventListener("click", onCard);
   let timers = [];
   const stop = () => { timers.forEach(clearTimeout); timers = []; };
   const finish = () => { stop(); el.classList.add("is-done"); parts.forEach(x => x.classList.add("on")); };
@@ -2655,7 +2707,7 @@ function omkFlip() {
   const item = nazoNikuData[omikuji.itemIdx], rare = !!item.rarity, ms = omkMs("flip");
   omkStop();
   omk.step = "flip";
-  omkSay(omkFill(UNDAMESHI.text.sayFlip, { 前置き: revealLead(item), 部位: item.name, 注文名: orderText(item) }));
+  omkSay(resultSay(item));
   omkBack(item);
   if (omk.level === "still") { omkDone(); return; }
   omk.el.classList.add("is-moving");
@@ -2698,9 +2750,8 @@ function omkLanded() {
 // 裏面（結果の幕に、運試しだけのひと言を足す）
 function omkBack(item) {
   const limit = omikuji.drawCount > MAX_REDRAW;
-  omk.reveal = revealResult(omkQ(".omk-back"), item, { fortune: omikuji.fortune, level: omk.level, after: `<div class="omk-after">
-      <h4>今夜のひと言</h4><p>${esc(omikuji.hitokoto)}</p>
-      ${limit ? `<p id="omkLimit" class="mt-2 font-bold">${esc(EN_MESSAGE)}</p>` : ""}</div>` });
+  const after = (RESULT_SHOW_HITOKOTO ? `<h4>今夜のひと言</h4><p>${esc(omikuji.hitokoto)}</p>` : "") + (limit ? `<p id="omkLimit" class="font-bold">${esc(EN_MESSAGE)}</p>` : "");
+  omk.reveal = revealResult(omkQ(".omk-back"), item, { fortune: omikuji.fortune, level: omk.level, onCard: openPlayCard, after: after && `<div class="omk-after">${after}</div>` });
   omk.reveal.title.id = "omikujiResultTitle";
 }
 // 3. めくれたあと。飛ばしたときも、ここへ来る
@@ -2913,6 +2964,8 @@ function updatePlay() {
   const foot = document.getElementById("playFoot");
   foot.hidden = !done && !isOmk;                              // 運試しでは、札の大きさが変わらないよう、場所だけ先に取っておく
   foot.classList.toggle("is-wait", !done);
+  foot.classList.toggle("is-two", isOmk);
+  document.getElementById("playCard").hidden = isOmk;         // 運試しの「カードを見る」は、札の中にある
   const again = document.getElementById("playAgain"), left = MAX_REDRAW - omikuji.drawCount + 1;
   const can = !isOmk || left > 0;
   again.disabled = !can;
@@ -3157,7 +3210,7 @@ function renderFxPanel() {
   document.getElementById("fxNow").textContent = `いま：${FX_NAMES[FX.level]}（${how}）${FX.fps ? `　約${FX.fps}コマ/秒` : ""}`;
   const e = embers ? embers.info() : { count: 0, running: false };
   document.getElementById("fxMore").textContent =
-    `3D：${{ "2d": map3d.failed ? "2D（3Dは失敗）" : "2D", loading: "読み込み中", "3d": "表示中" }[map3d.state]}　火の粉：${e.count ? `${e.count}個（${e.running ? "動作中" : "休止中"}）` : "なし"}　3Dの先読み：${preload3d.state}${preload3d.note ? `（${preload3d.note}）` : ""}`;
+    `3D：${{ "2d": map3d.failed ? "2D（3Dは失敗）" : expects3D() ? "準備待ち" : "2D", loading: "読み込み中", "3d": "表示中" }[map3d.state]}　火の粉：${e.count ? `${e.count}個（${e.running ? "動作中" : "休止中"}）` : "なし"}　3Dの先読み：${preload3d.state}${preload3d.note ? `（${preload3d.note}）` : ""}`;
   const on = FX.fixed ? FX.level : "auto";
   el.querySelectorAll("[data-fx-set]").forEach(b => {
     b.setAttribute("aria-pressed", String(b.dataset.fxSet === on));
@@ -3166,8 +3219,10 @@ function renderFxPanel() {
 }
 
 function initFx() {
+  window.intro.onSettled = updateMap3D;
   window.intro.onEnd = () => {
     preload3d.until = performance.now() + 6000;
+    sayMapWait();
     setTimeout(updateMap3D, 6100);
     planPreload3D();
     updateMap3D();
@@ -3176,6 +3231,7 @@ function initFx() {
   reduceQuery.addEventListener?.("change", startAutoFx);   // 途中で設定を変えたときも従う
   const want = new URLSearchParams(location.search).get("fx");
   if (want in FX_NAMES) fixFx(want); else startAutoFx();
+  sayMapWait();
 }
 
 /* =========================================================
