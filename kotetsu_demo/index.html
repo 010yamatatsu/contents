@@ -22,7 +22,7 @@
   if (NOINDEX) document.head.insertAdjacentHTML("beforeend", '<meta name="robots" content="noindex">');
 </script>
 <meta name="claude:search" content="焼肉ホルモン酒場のスマホ向け「謎肉」図鑑。黒板風のデザインで、3Dの牛の部位マップからツラミやミノなど8種類の部位を選び、正体や焼き方のカードを読める。おみくじと4問診断で今夜の一品も決められる。">
-<!-- 謎肉Stylebook v45（段階AB：下部バー削除・書体の統一）。外部サイトからは何も読み込まない。
+<!-- 謎肉Stylebook v47（段階AD：地図の中の説明カードを出さない）。外部サイトからは何も読み込まない。
      同じ場所の images/ と horumon-map/ と fonts/ だけを、必要になったときに相対パスで読む -->
 <script>
   // 動きの段階を最初に決める（くわしくは下の「動きの段階」を参照）
@@ -252,20 +252,18 @@ var MAP3D_HEIGHT = 440;
 document.documentElement.style.setProperty("--map-h", MAP3D_HEIGHT + "px");
 
 /* ======================================================================
-   設定：速達生 ―― 文言は、ここだけで直せる。show を false にすると、すべて消える
-   （地図の下の帯 / 部位のカードの末尾〈いまは空〉 / オープニングの説明カード）
+   設定：速達生 ―― いまは、どこにも出していない（文言だけを残してある）
+   ・表示する部分（地図の下の帯・説明カードの1行・部位のカードの1行）は、段階ACで外した。
+     復活させるときは、打ち出し方に合わせて表示する部分を作り、show を true にする
    ・言ってよいのは「工場を出てからお店に届くまで」の話だけ。注ぐ日までの日数や、強い言い方、体への効果は書かない
    ====================================================================== */
 var SOKUTATSU = {
-  show: true,
-  name: "速達生",                                   // 行の途中で切れないようにする言葉（ほかの文言の中の同じ言葉に効く）
+  show: false,
+  name: "速達生",
   title: "肉には、速達生。",
   line: "工場を出て、2日以内にお店へ。",
-  cardLine: "",                                     // 部位のカードの末尾の1行。"" なら出さない
-  introLine: "飲みものは、工場から2日以内に届く「速達生」で。",
-  illust: false,                                    // 帯の絵。true にすると出る（言葉は下の flow と span）
-  flow: ["工場", "マルト水谷", "こてつ"],           // 帯の絵：3つの印の下の言葉（左から。5文字までが目安）
-  span: "2日以内"                                   // 帯の絵：左の印から右の印までの、長い矢印に付ける言葉
+  cardLine: "",
+  introLine: "飲みものは、工場から2日以内に届く「速達生」で。"
 };
 
 /* ======================================================================
@@ -429,7 +427,6 @@ var INTRO_CONFIG = {
     lines($("introCatch")); lines(document.querySelector(".intro-lead"));
     $("introLead").textContent = t.lead;
     $("introNote").textContent = t.note;
-    if (SOKUTATSU.show) $("introDrink").textContent = SOKUTATSU.introLine; else $("introDrink").hidden = true;
     $("introStart").textContent = t.start;
     $("introHint").textContent = t.hint;
     var ol = $("introSteps"); ol.textContent = "";
@@ -681,7 +678,6 @@ html[data-intro] #introDialog {
 #introSteps li > span:last-child { flex:1; min-width:0; padding-top:.1rem; }
 #introSteps .num { flex:none; box-sizing:border-box; width:1.75rem; height:1.75rem; border:1.6px solid #F2C94C; border-radius:52% 48% 50% 50% / 48% 52% 48% 52%; color:#F2C94C; text-align:center; font-size:.9375rem; line-height:calc(1.75rem - 3px); }
 #introNotes { margin-top:12px; font-size:.8125rem; line-height:1.5; }
-#introDrink { margin-bottom:3px !important; }
 #introGo { margin-top:12px; }
 #introCard.is-scroll #introGo { position:sticky; bottom:-14px; margin:12px -14px -14px; padding:8px 14px 14px; background:linear-gradient(transparent, #23302A 12px); }
 #introStart {
@@ -943,27 +939,6 @@ html[data-intro] .ambient-glow, html[data-intro] .ambient-glow::after { animatio
 :is([data-fx="rich"],[data-fx="standard"]) :is(button:not(.map-part):not(:disabled):active, .map-part:active .map-dot) { transform:translateY(1.5px) scale(.97); }
 button:not(.map-part):not(:disabled):active { box-shadow:0 0 0 2px rgba(var(--light-rgb),.75), 0 2px 14px rgba(var(--glow-rgb),.5); }
 
-/* ===== 段階Q：速達生（文言は head の SOKUTATSU） ===== */
-#sokutatsu { margin:.875rem 1rem 0; text-align:center; color:#F2EFE6; }
-#sokutatsu[hidden] { display:none; }
-#sokutatsu p { margin:0; }
-.soku-band { padding:14px 10px 12px; border:solid rgba(242,239,230,.6); border-width:2px 0; border-radius:3px 6px 4px 5px / 2px 3px 2px 4px; background:rgba(12,16,14,.3); }
-/* 絵：--mark は印1つの幅（文字の5.3倍）。長い矢印の両端は、左右の印の真ん中にそろう */
-.soku-fig { --mark:5.3em; max-width:20em; margin:12px auto 10px; font-size:min(.875rem, 4.6vw); line-height:1.4; }
-.soku-flow { display:grid; grid-template-columns:var(--mark) 1fr var(--mark) 1fr var(--mark); align-items:center; }
-.soku-mark { white-space:nowrap; }
-.soku-mark svg { display:block; width:58px; height:50px; margin:0 auto 2px; }
-.soku-fig svg { fill:none; stroke:#F2EFE6; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
-.soku-fig .soku-arrow { display:block; width:100%; max-width:34px; height:14px; margin:0 auto 1.4em; stroke:#F2C94C; }
-.soku-span { position:relative; height:20px; margin:6px calc(var(--mark) / 2) 0; }
-.soku-span svg { position:absolute; top:0; height:20px; stroke:#F2C94C; }
-.soku-span .is-line { left:0; width:100%; }
-.soku-span .is-line path { vector-effect:non-scaling-stroke; }
-.soku-span .is-start { left:-6px; width:12px; }
-.soku-span .is-end { right:-6px; width:20px; }
-.soku-days { font-family:"YuseiMagicAll", sans-serif; font-size:min(2.1rem, 10vw); line-height:1.25; color:#F2C94C; white-space:nowrap; }
-.soku-line { font-size:1.0625rem; font-weight:700; line-height:1.6; }
-.soku-word { white-space:nowrap; }
 /* 部位の詳細カードの区画（正体と味・こんな人に・焼き方・名前の由来・案内の枠） */
 /* 注意書きの強調。太字が無い書体なので、黄のマーカーと少し大きい字で見せる（下線はリンクに見えるため使わない） */
 strong { font-weight:400; font-size:1.04em; background:linear-gradient(transparent 52%, rgba(242,201,76,.72) 52%); -webkit-box-decoration-break:clone; box-decoration-break:clone; }
@@ -978,7 +953,6 @@ strong { font-weight:400; font-size:1.04em; background:linear-gradient(transpare
 .card-text { font-size:.9375rem; line-height:1.75; text-align:left; letter-spacing:normal; text-wrap:pretty; line-break:strict; overflow-wrap:anywhere; }
 .card-head + .card-text { margin-top:4px; }
 .card-text + .card-text { margin-top:8px; }
-.card-catch { line-break:strict; text-wrap:pretty; }
 /* 名前の由来（折りたたみ）：見出しはほかと同じ。押せる範囲だけ、見た目を変えずに上下へ広げる */
 .card-more summary { position:relative; display:flex; align-items:center; justify-content:space-between; padding-right:4px; cursor:pointer; list-style:none; touch-action:manipulation; }
 .card-more summary::-webkit-details-marker { display:none; }
@@ -991,9 +965,6 @@ strong { font-weight:400; font-size:1.04em; background:linear-gradient(transpare
 #sheetClose::before, #sheetClose::after { content:""; position:absolute; left:50%; top:50%; width:18px; height:2.5px; margin:-1.25px 0 0 -9px; border-radius:2px; background:currentColor; transform:rotate(45deg); }   /* 閉じるの × */
 #sheetClose::after { transform:rotate(-45deg); }
 #sheetClose { z-index:3; }   /* スクロールしても、写真の下に隠れないように */
-/* 部位のカードの末尾の1行：紙の上では黄チョークの文字が読めないので、文字は濃い黄土色、下線を黄チョークに */
-.soku-card { margin-top:14px; text-align:center; font-size:.8125rem; line-height:1.6; color:#6E5200; }
-.soku-card span.soku-ul { padding:0 4px 1px; border-bottom:3px solid #F2C94C; border-radius:2px; }
 
 /* ===== 段階R：運試し・診断の専用の画面 =====
    重なり順：本編 < この画面（35）< 火の粉（36）< 詳細シート（40・50）< オープニング（60〜）
@@ -1310,7 +1281,6 @@ html, body { font-family:"YuseiMagicAll", sans-serif; font-synthesis:none; }
 #mapNotes { word-break:keep-all; line-break:strict; }
 .note-line { display:inline-block; }
 .note-line.is-next { display:block; }
-.soku-band h2 + .soku-line { margin-top:4px; }
 /* 運試し・診断の入口：1行のカード */
 .play-entry { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:12px; padding:8px 8px 8px 12px; }
 .play-entry > div { min-width:0; }
@@ -1367,7 +1337,7 @@ p, li, h1, h2, h3, h4, h5, h6, summary, figcaption, dt, dd, label, button, [data
     </div>
     <p id="introLead" class="chunk"></p>
     <ol id="introSteps" role="list"></ol>
-    <div id="introNotes" class="chunk"><p id="introDrink"></p><p id="introNote"></p></div>
+    <div id="introNotes" class="chunk"><p id="introNote"></p></div>
     <div id="introGo" class="chunk"><button type="button" id="introStart"></button></div>
   </div>
   <p id="introHint" aria-hidden="true"></p>
@@ -1387,7 +1357,7 @@ p, li, h1, h2, h3, h4, h5, h6, summary, figcaption, dt, dd, label, button, [data
     <h2 id="mapTitle" class="font-hand text-2xl text-ychalk">どこの肉？ 部位マップ</h2>
     <div id="mapNotes">
       <p id="map2dNote" class="text-xs opacity-75 mt-1"><span class="note-line">※イメージ図です。</span><span class="note-line">実際の位置や形とは異なります。</span><span class="note-line is-next">点を押すと、部位を選べます。</span></p>
-      <p id="map3dNote" class="text-xs opacity-75 mt-1"><span class="note-line">※イメージ図です。</span><span class="note-line">実際の位置や形とは異なります。</span><span class="note-line is-next">横になぞると回り、部位を押すと説明が出ます。</span></p>
+      <p id="map3dNote" class="text-xs opacity-75 mt-1"><span class="note-line">※イメージ図です。</span><span class="note-line">実際の位置や形とは異なります。</span><span class="note-line is-next">横になぞると回り、部位を押すと選べます。</span></p>
     </div>
     <div id="mapWindow" class="wood-frame board">
     <!-- 3D牛。中身の horumon-map は、条件がそろったときだけJSで入れる -->
@@ -1419,9 +1389,6 @@ p, li, h1, h2, h3, h4, h5, h6, summary, figcaption, dt, dd, label, button, [data
     </div>
     <p id="mapStatus" data-nophrase class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
   </section>
-
-  <!-- 速達生の帯（文言は head の SOKUTATSU。show が false なら、何も出ない） -->
-  <section id="sokutatsu" aria-labelledby="sokuTitle" hidden></section>
 
   <!-- 3. 運試しの入口（中身は、下の #playScreen の中） -->
   <section id="omikujiSlot" aria-labelledby="omikujiTitle" class="play-entry relative mx-4 rounded-sm border-2 border-chalk/40 bg-chalk/5 scroll-mt-4">
@@ -1531,7 +1498,7 @@ budoux/module/index.js:
 (() => {
   const SEL = "p,li,h1,h2,h3,h4,h5,h6,summary,figcaption,dt,dd,label,button,[data-phrase]";
   const NAMES = ["ツラミ", "ミノ", "マルチョウ", "てっちゃん", "コリコリ", "フワ", "ウルテ", "ハチコブ"];
-  const KEEP = ["「速達生」\u2060で"];
+  const KEEP = [];
   const done = new WeakMap(), queue = new Set();
   let raf = 0, mo;
   const texts = el => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), a = []; while (w.nextNode()) a.push(w.currentNode); return a; };
@@ -2061,6 +2028,7 @@ function chalkCow() {
 
 // 選んだ部位（2Dと3Dで共通）。地図の目印と、下の「カードを見る」ボタンを合わせる。カードは自動では開かない
 let pickedPart = null;
+const sayPicked = id => setStatus("mapStatus", `${nazoNikuData.find(d => d.id === id).name}を選びました。地図の下のボタンで、カードを見られます`);
 function setPicked(id) {
   const item = nazoNikuData.find(d => d.id === id);
   pickedPart = item ? id : null;
@@ -2082,7 +2050,7 @@ function pressPart(id, btn) {
   document.querySelectorAll("#cowMap .is-burn").forEach(b => b.classList.remove("is-burn"));
   void btn.offsetWidth;                 // 続けて押しても、光り直すように
   btn.classList.add("is-burn");
-  setStatus("mapStatus", `${nazoNikuData.find(d => d.id === id).name}を選びました。地図の下のボタンで、カードを見られます`);
+  sayPicked(id);
 }
 
 // 地図が画面に入ったら、左の部位から順に灯す（1回だけ）
@@ -2186,6 +2154,18 @@ function updateMap3D() {
   }
 }
 
+// 部品の中の説明カード（部位名・説明）を出さない。部位の選択と part-select は、そのまま動く
+// ・display:none にすると、部品が「カードに隠れた高さ」を測り違えて牛の位置がずれるため、枠の右外へ出して見えなくする
+// ・2つ目の指定：カードの分だけ静止画を縮める動きを止める
+const MAP3D_HIDE_CARD = `.card { position:absolute !important; left:100% !important; top:0 !important; width:1px !important; height:1px !important; margin:0 !important; padding:0 !important; overflow:hidden !important; visibility:hidden !important; animation:none !important; }
+.stage img { height:100% !important; }`;
+function hideMapCard(el) {
+  if (!el.shadowRoot) return;
+  const style = document.createElement("style");
+  style.textContent = MAP3D_HIDE_CARD;
+  el.shadowRoot.append(style);
+}
+
 function loadMap3D() {
   map3d.state = "loading";
   map3dChanged();
@@ -2196,10 +2176,11 @@ function loadMap3D() {
     const el = map3d.el = document.createElement("horumon-map");
     el.setAttribute("height", String(MAP3D_HEIGHT));
     el.setAttribute("hide-places", "");              // 場所のボタンと「場所」の行を出さない
-    el.addEventListener("part-select", e => { if (el === map3d.el) setPicked(e.detail.id); });
+    el.addEventListener("part-select", e => { if (el !== map3d.el) return; setPicked(e.detail.id); if (pickedPart) sayPicked(pickedPart); });   // 読み上げは、2Dと同じ文
     box.className = "is-loading";
     box.inert = true; box.setAttribute("aria-hidden", "true");
     box.replaceChildren(el);
+    hideMapCard(el);
     // 部品が「3Dを使えない」と判断したとき（表示した後に止まった場合も）は、2Dへ戻す
     new MutationObserver(() => { if (el === map3d.el && el.getAttribute("mode") === "image") failMap3D(); })
       .observe(el, { attributes: true, attributeFilter: ["mode"] });
@@ -2302,36 +2283,6 @@ function initMap3D() {
   });
 }
 
-// --- 速達生（文言と表示の切り替えは head の SOKUTATSU） ---
-// 名前が行の途中で切れないようにする
-const sokuText = t => esc(t).split(esc(SOKUTATSU.name)).join(`<span class="soku-word">${esc(SOKUTATSU.name)}</span>`);
-function renderSokutatsu() {
-  const el = document.getElementById("sokutatsu"), S = SOKUTATSU;
-  if (!S.show) { el.remove(); return; }
-  const arrow = `<svg class="soku-arrow" viewBox="0 0 34 14" aria-hidden="true"><path d="M2 7.6 C10 6, 20 8.4, 31 7 M24.5 2.2 L31.6 7 L25 12"/></svg>`;
-  el.innerHTML = `
-    <div class="soku-band">
-      <h2 id="sokuTitle" class="font-hand text-2xl text-ychalk">${sokuText(S.title)}</h2>
-      ${S.illust ? `<div class="soku-fig">
-       <div class="soku-flow">
-        <p class="soku-mark"><svg viewBox="0 0 58 50" aria-hidden="true"><path d="M5 46 L5.5 25 L18 17 L18.4 25 L31 17 L31.3 25 L38 21 M38 46 L39 8 L47.5 7.6 L49 46 M3 46.4 C20 45.4, 38 47, 55 46 M12 33 h5 v5 h-5 z M24 33 h5 v5 h-5 z"/><path d="M43 4 C41 1, 47 1.6, 48.6 3 C51 1, 55 2, 54 4.6" opacity=".75"/></svg>${esc(S.flow[0])}</p>
-        ${arrow}
-        <p class="soku-mark"><svg viewBox="0 0 58 50" aria-hidden="true"><path d="M4 12 L36 11.4 L36.4 39 M4 12 L4.4 39.4 H9 M20 39.4 H40 M36.2 19 L46 19.4 L54 29 L54.4 39 H51 M41 24 L45 24.2 L49.4 30 H41 Z"/><circle cx="14.5" cy="40" r="5.2"/><circle cx="45.5" cy="40" r="5.2"/><path d="M10 20 H22 M10 26 H18" opacity=".75"/></svg>${esc(S.flow[1])}</p>
-        ${arrow}
-        <p class="soku-mark"><svg viewBox="0 0 58 50" aria-hidden="true"><path d="M4 17 L11 5 L47 4.6 L54 17 Z M8 17 L8.6 46 M50 17 L49.6 46 M4 46.4 C20 45.6, 40 47, 55 46"/><path d="M15 17 V28 M24.3 17 V28 M33.6 17 V28 M43 17 V28 M15 28 C18 29.6, 21 29.6, 24.3 28 C27 29.6, 31 29.6, 33.6 28 C37 29.6, 40 29.6, 43 28 M19 34 V46 M39 34 V46"/></svg>${esc(S.flow[2])}</p>
-       </div>
-       <div class="soku-span" aria-hidden="true">
-        <svg class="is-line" viewBox="0 0 100 20" preserveAspectRatio="none"><path d="M0 10.4 C25 9, 60 11.4, 98 10"/></svg>
-        <svg class="is-start" viewBox="0 0 12 20"><path d="M6 2 L6.3 18"/></svg>
-        <svg class="is-end" viewBox="0 0 20 20"><path d="M14 2 L14.3 18 M6 4.6 L13 10 L6.4 15.6"/></svg>
-       </div>
-       <p class="soku-days">${esc(S.span)}</p>
-      </div>` : ""}
-      <p class="soku-line">${sokuText(S.line)}</p>
-    </div>`;
-  el.hidden = false;
-}
-
 // --- 詳細シート ---
 let lastTrigger = null;
 
@@ -2346,12 +2297,10 @@ function detailHtml(item, idx) {
     </div>
     ${mediaHtml(item, idx)}
     <h3 id="detailTitle" class="font-hand text-4xl mt-3">${esc(item.name)}</h3>
-    <p class="card-catch text-sm font-bold">${txt(item.catchCopy)}</p>
     ${section("正体と味", para(item.identity) + para(item.body))}
     ${section("こんな人に", para(item.difficultyNote))}
     ${section("焼き方", para(item.grill))}
     ${isEmpty(item.origin) ? "" : `<details class="card-sec card-more"><summary class="card-head font-hand text-lantern">名前の由来</summary>${para(item.origin)}</details>`}
-    ${SOKUTATSU.show && SOKUTATSU.cardLine ? `<p class="soku-card"><span class="soku-ul">${sokuText(SOKUTATSU.cardLine)}</span></p>` : ""}
   </article>`;
 }
 
@@ -3713,7 +3662,7 @@ function initRise() {
     io.unobserve(e.target);
     show(e.target);
   }), { rootMargin: "0px 0px -8% 0px" });
-  document.querySelectorAll("#mapSection, #sokutatsu, #omikujiSlot, #shindan, [aria-labelledby='noticeTitle']").forEach(el => {
+  document.querySelectorAll("#mapSection, #omikujiSlot, #shindan, [aria-labelledby='noticeTitle']").forEach(el => {
     const h = el.querySelector("h2");
     h.innerHTML = `<span class="ink"><span>${h.innerHTML}</span></span>`;
     if (el.id === "mapSection" && document.documentElement.hasAttribute("data-intro")) return;   // 地図は、オープニングの幕の中から現れる
@@ -3725,7 +3674,6 @@ function initRise() {
 // --- 起動 ---
 document.addEventListener("DOMContentLoaded", () => {
   applySiteImages();
-  renderSokutatsu();
   renderMap();
   chalkCow();
   lightUpMapOnView();
