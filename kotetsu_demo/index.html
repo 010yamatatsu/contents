@@ -22,7 +22,7 @@
   if (NOINDEX) document.head.insertAdjacentHTML("beforeend", '<meta name="robots" content="noindex">');
 </script>
 <meta name="claude:search" content="焼肉ホルモン酒場のスマホ向け「謎肉」図鑑。黒板風のデザインで、3Dの牛の部位マップからツラミやミノなど8種類の部位を選び、正体や焼き方のカードを読める。おみくじと4問診断で今夜の一品も決められる。">
-<!-- 謎肉Stylebook v38（段階X：3Dが使える端末では、2Dの牛を見せない）。外部サイトからは何も読み込まない。
+<!-- 謎肉Stylebook v39（段階Y：詳細カードの表記と折り返しをそろえる）。外部サイトからは何も読み込まない。
      同じ場所の images/ と horumon-map/ だけを、必要になったときに相対パスで読む -->
 <script>
   // 動きの段階を最初に決める（くわしくは下の「動きの段階」を参照）
@@ -937,21 +937,28 @@ button:not(.map-part):not(:disabled):active { box-shadow:0 0 0 2px rgba(var(--li
 .soku-line { font-size:1.0625rem; font-weight:700; line-height:1.6; }
 .soku-word { white-space:nowrap; }
 /* 部位の詳細カードの区画（正体と味・こんな人に・焼き方・名前の由来・案内の枠） */
-.card-sec { margin-top:12px; font-size:.875rem; line-height:1.625; }
-.card-sec p { margin-top:4px; }
 /* 要点の強調は2種類だけ。色のほかに、形（帯と下線）でも見分けられる。太字にする。大きさは、まわりと同じ */
 .em-key { color:inherit; font:inherit; font-weight:700; background-color:transparent; background-image:linear-gradient(transparent 52%, rgba(242,201,76,.55) 52%); border-radius:4px; -webkit-box-decoration-break:clone; box-decoration-break:clone; }
 .em-heat { font-weight:700; text-decoration:underline; text-decoration-color:#B52A17; text-decoration-thickness:2px; text-underline-offset:3px; text-decoration-skip-ink:none; }
-.card-name { display:inline-block; }   /* 部位名の途中で改行しない */
-.card-who { display:flex; align-items:baseline; gap:10px; }
-.card-who > :first-child { flex:none; font-size:.9375rem; }
-.card-more { border-top:1.5px solid rgba(35,48,42,.18); border-bottom:1.5px solid rgba(35,48,42,.18); }
-.card-more summary { display:flex; align-items:center; justify-content:space-between; min-height:46px; padding:0 4px 0 0; cursor:pointer; list-style:none; touch-action:manipulation; }
+/* 見出し付きの区画：見出しの下に本文。2つめの区画からは、上に点線 */
+.card-sec { margin-top:16px; }
+.card-sec + .card-sec { border-top:1px dashed rgba(35,48,42,.18); padding-top:12px; }
+.card-head { display:block; font-size:1.125rem; line-height:1.4; }
+/* 本文の型は、これ1つ。大きさ・行の高さ・折り返しは、ここだけで決める */
+.card-text { font-size:.9375rem; line-height:1.7; text-align:left; letter-spacing:normal; text-wrap:pretty; line-break:strict; overflow-wrap:anywhere; }
+@supports (word-break:auto-phrase) { .card-text { word-break:auto-phrase; } }
+.card-head + .card-text { margin-top:4px; }
+.card-text + .card-text { margin-top:8px; }
+.card-catch { line-break:strict; text-wrap:pretty; }
+/* 名前の由来（折りたたみ）：見出しはほかと同じ。押せる範囲だけ、見た目を変えずに上下へ広げる */
+.card-more summary { position:relative; display:flex; align-items:center; justify-content:space-between; padding-right:4px; cursor:pointer; list-style:none; touch-action:manipulation; }
 .card-more summary::-webkit-details-marker { display:none; }
+.card-more summary::before { content:""; position:absolute; left:0; right:0; top:-10px; bottom:-10px; }
 .card-more summary::after { content:"▼"; content:"▼" / ""; font-family:sans-serif; font-size:.8125rem; }
 .card-more[open] summary::after { transform:rotate(180deg); }
-.card-more p { margin:0; padding-bottom:10px; }
-.card-order { padding:5px 8px; border:2px dashed #E0402B; border-radius:8px; text-align:center; font-weight:700; line-height:1.5; text-wrap:balance; }
+/* 注文の案内の枠 */
+.card-name { white-space:nowrap; }   /* 部位名の途中で改行しない */
+.card-order { margin-top:16px; padding:5px 8px; border:2px dashed #E0402B; border-radius:8px; text-align:center; font-size:.9375rem; line-height:1.7; font-weight:700; line-break:strict; text-wrap:balance; }
 #sheetClose { z-index:3; }   /* スクロールしても、写真の下に隠れないように */
 /* 部位のカードの末尾の1行：紙の上では黄チョークの文字が読めないので、文字は濃い黄土色、下線を黄チョークに */
 .soku-card { margin-top:14px; text-align:center; font-size:.8125rem; line-height:1.6; color:#6E5200; }
@@ -2095,8 +2102,8 @@ function renderSokutatsu() {
 let lastTrigger = null;
 
 function detailHtml(item, idx) {
-  const para = val => isEmpty(val) ? "" : `<p>${emTxt(val)}</p>`;
-  const section = (title, body) => body && `<section class="card-sec"><h4 class="font-hand text-lg text-lantern">${title}</h4>${body}</section>`;   // 中身が空なら、見出しごと出さない
+  const para = val => isEmpty(val) ? "" : `<p class="card-text">${emTxt(val)}</p>`;
+  const section = (title, body) => body && `<section class="card-sec"><h4 class="card-head font-hand text-lantern">${title}</h4>${body}</section>`;   // 中身が空なら、見出しごと出さない
   return `
   <article class="border-4 border-board rounded-xl p-3 bg-chalk">
     <div class="flex justify-between items-center text-xs font-bold pr-10">
@@ -2105,12 +2112,12 @@ function detailHtml(item, idx) {
     </div>
     ${mediaHtml(item, idx)}
     <h3 id="detailTitle" class="font-hand text-4xl mt-3">${esc(item.name)}</h3>
-    <p class="text-sm font-bold">${txt(item.catchCopy)}</p>
+    <p class="card-catch text-sm font-bold">${txt(item.catchCopy)}</p>
     ${section("正体と味", para(item.identity) + para(item.body))}
-    ${isEmpty(item.difficultyNote) ? "" : `<p class="card-sec card-who"><span class="font-hand text-lantern">こんな人に</span><span>${emTxt(item.difficultyNote)}</span></p>`}
+    ${section("こんな人に", para(item.difficultyNote))}
     ${section("焼き方", para(item.grill))}
-    ${isEmpty(item.origin) ? "" : `<details class="card-sec card-more"><summary class="font-hand text-lg text-lantern">名前の由来</summary>${para(item.origin)}</details>`}
-    ${SHOW_ORDER_BOX ? `<p class="card-sec card-order">モバイルオーダーで<span class="card-name">「${esc(item.orderName)}」</span>を探して注文してね</p>` : ""}
+    ${isEmpty(item.origin) ? "" : `<details class="card-sec card-more"><summary class="card-head font-hand text-lantern">名前の由来</summary>${para(item.origin)}</details>`}
+    ${SHOW_ORDER_BOX ? `<p class="card-order">モバイルオーダーで<span class="card-name">「${esc(item.orderName)}」</span>を探して注文してね</p>` : ""}
     ${SOKUTATSU.show && SOKUTATSU.cardLine ? `<p class="soku-card"><span class="soku-ul">${sokuText(SOKUTATSU.cardLine)}</span></p>` : ""}
   </article>`;
 }
