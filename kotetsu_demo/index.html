@@ -22,7 +22,7 @@
   if (NOINDEX) document.head.insertAdjacentHTML("beforeend", '<meta name="robots" content="noindex">');
 </script>
 <meta name="claude:search" content="焼肉ホルモン酒場のスマホ向け「謎肉」図鑑。黒板風のデザインで、3Dの牛の部位マップからツラミやミノなど8種類の部位を選び、正体や焼き方のカードを読める。おみくじと4問診断で今夜の一品も決められる。">
-<!-- 謎肉Stylebook v41（段階AA：注文案内の削除）。外部サイトからは何も読み込まない。
+<!-- 謎肉Stylebook v42（段階M2：診断の作り込み）。外部サイトからは何も読み込まない。
      同じ場所の images/ と horumon-map/ だけを、必要になったときに相対パスで読む -->
 <script>
   // 動きの段階を最初に決める（くわしくは下の「動きの段階」を参照）
@@ -252,8 +252,8 @@ var MAP3D_HEIGHT = 440;
 document.documentElement.style.setProperty("--map-h", MAP3D_HEIGHT + "px");
 
 /* ======================================================================
-   設定：速達生 ―― 文言は、ここだけで直せる。show を false にすると、4か所すべてが消える
-   （地図の下の帯 / 部位のカードの末尾〈いまは空〉 / オープニングの説明カード / 診断と運試しの結果）
+   設定：速達生 ―― 文言は、ここだけで直せる。show を false にすると、すべて消える
+   （地図の下の帯 / 部位のカードの末尾〈いまは空〉 / オープニングの説明カード）
    ・言ってよいのは「工場を出てからお店に届くまで」の話だけ。注ぐ日までの日数や、強い言い方、体への効果は書かない
    ====================================================================== */
 var SOKUTATSU = {
@@ -263,7 +263,6 @@ var SOKUTATSU = {
   line: "工場を出て、2日以内にお店へ。",
   cardLine: "",                                     // 部位のカードの末尾の1行。"" なら出さない
   introLine: "飲みものは、工場から2日以内に届く「速達生」で。",
-  orderTail: "＋ 速達生",
   illust: false,                                    // 帯の絵。true にすると出る（言葉は下の flow と span）
   flow: ["工場", "マルト水谷", "こてつ"],           // 帯の絵：3つの印の下の言葉（左から。5文字までが目安）
   span: "2日以内"                                   // 帯の絵：左の印から右の印までの、長い矢印に付ける言葉
@@ -324,6 +323,23 @@ var UNDAMESHI = {
 var RESULT_LINE_FIELD = "catchCopy";     // ひとこと：部位データのどの項目を使うか。"catchCopy" / "pushLine" / "identity"。空の部位は、何も出さない
 var RESULT_SHOW_PHOTO = false;           // true にすると、部位の写真（PHOTOS）も出す。写真が無い部位は、何も出さない
 var RESULT_SHOW_HITOKOTO = false;        // true にすると、「今夜のひと言」（HITOKOTO）も出す
+
+/* ======================================================================
+   設定：診断 ―― 文言・速さは、ここだけで直せる（質問と点数の付け方は、下のデータ部分）
+   ・Sec は秒、Ms はミリ秒。「静止」では、どれも 0 になる
+   ====================================================================== */
+var SHINDAN = {
+  text: {
+    lead: "あなたにおすすめの謎肉は…",      // 結果の前置き
+    wait: "結果を準備しています",            // 焼きの間の読み上げ
+    again: "もう一度診断",                   // 結果の下の、左のボタン
+    toOmikuji: "運試しへ"                    // 結果の下の、真ん中のボタン
+  },
+  pickMs: 250,       // 選んだ札が光ってから、次の問いへ移るまで
+  qSlideMs: 350,     // 問いの入れ替わり
+  yakiSec: 0.9,      // 焼きの間
+  curtainMs: 480     // 結果の幕が開く
+};
 
 // 部位の詳細カードに出すもの
 var SHOW_ORDER_BOX = false;              // 詳細カードの一番下の注文案内（段階AAで削除。表示の行も消したので、戻すときは行も戻す）
@@ -898,8 +914,7 @@ html[data-intro] .ambient-glow, html[data-intro] .ambient-glow::after { animatio
 /* ===== 段階K：奥行きと、動きの調子 ===== */
 /* 区画：画面に入ったら、同じ時間・同じ曲線でせり上がる。見出しは、そのあとチョークで書かれる（どちらも1回だけ） */
 :is([data-fx="rich"],[data-fx="standard"]) .rise-wait:not(:focus-within) { opacity:0; }
-:is([data-fx="rich"],[data-fx="standard"]) .rise-in,
-:is([data-fx="rich"],[data-fx="standard"]) #shindanArea > * { animation:k-rise var(--rise-time) var(--rise-ease) backwards; }
+:is([data-fx="rich"],[data-fx="standard"]) .rise-in { animation:k-rise var(--rise-time) var(--rise-ease) backwards; }
 @keyframes k-rise { from { opacity:0; transform:translateY(var(--rise-y)); } }
 /* 見出し：外と中を逆向きに動かして、左から順に見せる（transform だけ） */
 .ink, .ink > span { display:block; }
@@ -960,10 +975,6 @@ button:not(.map-part):not(:disabled):active { box-shadow:0 0 0 2px rgba(var(--li
 /* 部位のカードの末尾の1行：紙の上では黄チョークの文字が読めないので、文字は濃い黄土色、下線を黄チョークに */
 .soku-card { margin-top:14px; text-align:center; font-size:.8125rem; line-height:1.6; color:#6E5200; }
 .soku-card span.soku-ul { padding:0 4px 1px; border-bottom:3px solid #F2C94C; border-radius:2px; }
-/* 診断の結果の、注文名のとなり */
-.soku-tail { display:inline-block; white-space:nowrap; }
-.soku-meat { display:inline-block; }
-.soku-order { margin-top:6px; font-size:.8125rem; line-height:1.6; font-weight:700; }
 
 /* ===== 段階R：運試し・診断の専用の画面 =====
    重なり順：本編と固定バー < この画面（35）< 火の粉（36）< 詳細シート（40・50）< オープニング（60〜）
@@ -999,10 +1010,7 @@ button:not(.map-part):not(:disabled):active { box-shadow:0 0 0 2px rgba(var(--li
 .play-foot button { min-height:50px; padding:2px 2px; border:2px solid rgba(242,239,230,.75); border-radius:999px; font-size:min(.875rem, 4.3vw); font-weight:700; line-height:1.25; }
 .play-foot button small { display:block; font-size:.8em; font-weight:400; }
 .play-foot button:disabled { opacity:.55; }
-.play-foot.is-two { grid-template-columns:repeat(2, minmax(0, 1fr)); }   /* 運試し：カードを見るボタンは、札の中 */
-#playCard { border-color:#BF301C; background:#BF301C; }
-/* 診断の結果を、1画面に収めるための写真の高さ */
-#playScreen #shindanArea .aspect-\[4\/3\] { aspect-ratio:auto; height:clamp(80px, 11vh, 190px); padding-top:0; }
+.play-foot.is-two { grid-template-columns:repeat(2, minmax(0, 1fr)); }   /* 運試し */
 @media (max-height:880px) { .play-in { padding-top:10px; padding-bottom:10px; } }
 /* 切り替わり：下からせり上がる（豪華・標準）／ふわっと（軽量）／すぐ（静止） */
 @keyframes play-up { from { transform:translateY(100%); } }
@@ -1145,6 +1153,88 @@ button:not(.map-part):not(:disabled):active { box-shadow:0 0 0 2px rgba(var(--li
 /* 運試しだけの、結果の幕の下に足すもの */
 .omk-after { margin-top:20px; padding-top:10px; border-top:1.5px dashed rgba(242,239,230,.45); font-size:.8125rem; line-height:1.5; }
 .omk-after h4 { color:#F2C94C; font-weight:700; }
+
+/* ===== 段階M2：診断 =====
+   質問：#playBody.is-ask（進み具合＋問い＋2枚の札） / 焼きの間と結果：#playBody.is-result（結果の幕は、運試しと同じ部品・同じ置き場所）
+   時間は head の SHINDAN（--q-ms・--yk・--cur で渡る）。動かすのは transform と opacity だけ */
+#playBody.is-ask { display:flex; flex-direction:column; overflow-x:hidden; }
+#playBody.is-ask #playShindan { flex:1 0 auto; display:flex; flex-direction:column; width:100%; }
+#playBody.is-ask #shindanArea { flex:1 0 auto; display:flex; flex-direction:column; }
+.ask-dots { flex:none; display:flex; justify-content:center; gap:8px; padding:4px 0 10px; }
+.ask-dots i { width:min(3rem, 15vw); height:7px; border-radius:999px; background:rgba(242,239,230,.22); }
+.ask-dots i.is-done { background:rgba(242,239,230,.8); }
+.ask-dots i.is-now { background:#F2C94C; box-shadow:0 0 10px rgba(242,201,76,.55); }
+.ask-wrap { position:relative; flex:1 0 auto; display:flex; flex-direction:column; }
+.ask { flex:1 0 auto; display:flex; flex-direction:column; padding-bottom:4vh; }
+.ask.is-out { position:absolute; top:0; left:0; right:0; bottom:0; pointer-events:none; }
+.ask-main { margin-block:auto; }
+.ask-q { margin:0; text-align:center; font-family:var(--font-head); font-size:clamp(1.75rem, 8vw, 2.5rem); line-height:1.4; text-wrap:balance; }
+.ask-q:focus { outline:none; }
+.ask-q:focus-visible { outline:3px solid #F2C94C; outline-offset:4px; border-radius:4px; }
+.ask-cards { display:grid; gap:16px; margin-top:22px; }
+/* 札：和紙の面に、チョーク色の枠と細い内枠。上を黄チョーク色のテープで貼る */
+.ask-card {
+  position:relative; box-sizing:border-box; width:100%; min-height:clamp(88px, 17vh, 150px); height:24vh; max-height:15.5rem; padding:18px 20px 14px;
+  display:flex; align-items:center; justify-content:center; text-align:center; touch-action:manipulation;
+  border:3px solid #F2EFE6; border-radius:7px 5px 8px 4px; background:var(--tex-paper), linear-gradient(170deg, #F2EFE6, #E6DFCB); color:#23302A;
+  font-size:clamp(1.125rem, 5.6vw, 1.375rem); font-weight:700; line-height:1.5; box-shadow:0 5px 12px rgba(0,0,0,.42), 0 1px 2px rgba(0,0,0,.5);
+}
+.ask-card::before { content:""; position:absolute; top:4px; right:4px; bottom:4px; left:4px; border:1.5px solid rgba(35,48,42,.34); border-radius:4px; pointer-events:none; }
+.ask-card::after { content:""; position:absolute; top:-3px; right:-3px; bottom:-3px; left:-3px; border-radius:inherit; pointer-events:none; opacity:0; background:radial-gradient(ellipse at 50% 50%, rgba(242,201,76,.5), rgba(242,201,76,.16) 75%); box-shadow:0 0 0 3px #F2C94C, 0 0 26px 6px rgba(242,201,76,.6); }
+.ask-tape { position:absolute; z-index:1; top:-10px; left:50%; width:66px; height:19px; margin-left:-33px; transform:rotate(-2.5deg); background:rgba(242,201,76,.88); box-shadow:0 1px 2px rgba(0,0,0,.3); }
+.ask-card + .ask-card .ask-tape { transform:rotate(2deg); }
+.ask-label { position:relative; z-index:1; }
+#playScreen .ask-card:active { box-shadow:inset 0 4px 10px rgba(35,48,42,.5), inset 0 0 0 1px rgba(35,48,42,.25); }
+.ask-card.is-picked::after { opacity:1; }
+:is([data-fx="rich"],[data-fx="standard"]) .ask-card.is-picked::after { animation:ask-glow .25s ease-out; }
+@keyframes ask-glow { from { opacity:0; } 60% { opacity:1; } to { opacity:.85; } }
+.ask-card:focus-visible { outline:3px solid #F2C94C; outline-offset:5px; }
+/* 問いの入れ替わり：前の問いは左へ、次の問いは右から（軽量は、ふわっと入れ替わるだけ） */
+:is([data-fx="rich"],[data-fx="standard"]) .ask.is-in { animation:ask-in var(--q-ms) cubic-bezier(.22,.8,.3,1) both; }
+:is([data-fx="rich"],[data-fx="standard"]) .ask.is-out { animation:ask-out var(--q-ms) cubic-bezier(.4,0,.7,.6) both; }
+[data-fx="light"] .ask.is-in { animation:play-fade var(--q-ms) linear both; }
+[data-fx="light"] .ask.is-out { animation:play-fade-out calc(var(--q-ms) / 2) linear both; }
+@keyframes ask-in { from { transform:translateX(70%); opacity:0; } }
+@keyframes ask-out { 65% { opacity:0; } to { transform:translateX(-70%); opacity:0; } }
+
+#playBody.is-result { position:relative; overflow:hidden; }
+#playBody.is-result #playShindan, #playBody.is-result #shindanArea { position:absolute; inset:0; max-width:none; padding:0; }
+.yaki, .yaki > * { position:absolute; inset:0; }
+.yaki:focus { outline:none; }
+.is-yaki #playBody.is-result { overflow:visible; }
+.yaki .yaki-glow { bottom:-110px; }      /* 下のボタンの場所まで、光を届かせる */
+.yaki-glow { transform-origin:50% 100%; background:radial-gradient(ellipse 120% 78% at 50% 104%, rgba(255,150,60,.85), rgba(224,64,43,.55) 38%, rgba(191,48,28,.2) 64%, transparent 78%); }
+.yaki svg { left:50%; right:auto; top:auto; bottom:6%; width:min(100%, 25rem, 70vh); height:auto; transform:translateX(-50%); overflow:visible; }
+.yaki .yk-mark, .yaki .yk-smoke path { opacity:0; }
+/* 画面全体が、うっすら赤く染まる */
+#playScreen.is-yaki::after { content:""; position:absolute; inset:0; z-index:3; pointer-events:none; background:rgba(224,64,43,.2); animation:yk-tint var(--yk) ease-out both; }
+@keyframes yk-tint { from { opacity:0; } 55% { opacity:1; } to { opacity:.75; } }
+.yaki-glow { animation:yk-glow var(--yk) cubic-bezier(.2,.7,.3,1) both; }
+@keyframes yk-glow { from { opacity:0; transform:scaleY(.15); } 60% { opacity:1; transform:scaleY(1.06); } to { opacity:.92; transform:none; } }
+.yaki svg { animation:play-fade calc(var(--yk) * .25) ease-out both; }
+.yaki .yk-mark { animation:yk-mark calc(var(--yk) * .5) ease-in calc(var(--yk) * .4) both; }
+@keyframes yk-mark { from { opacity:0; } to { opacity:.95; } }
+:is([data-fx="rich"],[data-fx="standard"]) .yaki .yk-meat { transform-box:fill-box; transform-origin:50% 100%; animation:yk-meat var(--yk) linear both; }
+@keyframes yk-meat { from { transform:translateY(-34px); } 24% { transform:none; } 31% { transform:scale(1.05,.9); } 40% { transform:none; } 55% { transform:translateX(1.5px) scale(1.01,.98); } 70% { transform:translateX(-1.5px); } 85% { transform:translateX(1px) scale(1.01,.98); } to { transform:none; } }
+:is([data-fx="rich"],[data-fx="standard"]) .yaki .yk-smoke path { animation:yk-smoke calc(var(--yk) * .72) ease-out calc(var(--yk) * .26) both; }
+.yaki .yk-smoke path:nth-child(2) { animation-delay:calc(var(--yk) * .34); }
+@keyframes yk-smoke { from { opacity:0; transform:translateY(26px); } 35% { opacity:.6; } to { opacity:0; transform:translateY(-46px); } }
+[data-fx="light"] .yaki-glow { animation:play-fade calc(var(--yk) * .6) linear both; }
+
+/* 結果の幕：運試しの札（.omk-card）と、同じ場所・同じ大きさ */
+.sdn-card { position:absolute; left:50%; top:14px; bottom:26px; width:min(calc(100% - 32px), 23rem); max-height:44rem; transform:translateX(-50%); border-radius:10px; overflow:hidden; box-shadow:0 10px 26px rgba(0,0,0,.5); }
+[data-fx="rich"] .sdn-card { bottom:46px; }     /* 豪華は、運試しの札も下を広くあけている */
+.sdn-card .reveal::after { border:5px double #C23420; }
+.sdn-card .reveal-lead { font-family:var(--font-head); }     /* この前置きの文字は、筆文字のファイルに入っていないため、見出しの書体で */
+.sdn-curtain { position:absolute; top:0; bottom:0; width:50.5%; background:repeating-linear-gradient(90deg, rgba(0,0,0,.3) 0 5px, transparent 5px 13px, rgba(255,190,130,.07) 13px 16px, transparent 16px 22px), linear-gradient(#a82a18, #6d170b); }
+.sdn-curtain.is-l { left:0; border-right:2px solid #F2C94C; } .sdn-curtain.is-r { right:0; border-left:2px solid #F2C94C; }
+:is([data-fx="rich"],[data-fx="standard"]) .sdn-curtain { animation:sdn-l var(--cur) cubic-bezier(.6,0,.25,1) both; }
+:is([data-fx="rich"],[data-fx="standard"]) .sdn-curtain.is-r { animation-name:sdn-r; }
+@keyframes sdn-l { to { transform:translateX(-102%); } }
+@keyframes sdn-r { to { transform:translateX(102%); } }
+[data-fx="light"] .sdn-curtain { animation:play-fade-out var(--cur) linear both; }
+:is([data-fx="rich"],[data-fx="standard"]) .sdn-card .reveal:not(.is-done) .reveal-title.on .reveal-name { animation:sdn-don .42s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes sdn-don { from { transform:scale(1.55); opacity:0; } 55% { transform:scale(.95); opacity:1; } to { transform:none; } }
 
 /* ===== 段階S1 ===== */
 /* 部位マップの注記：文ごとに折り返し、単語の途中では切らない */
@@ -1317,11 +1407,13 @@ p, li, h1, h2, h3, h4, h5, h6, summary, figcaption, dt, dd, label, button, [data
     <div id="playShindan" class="play-in" hidden>
       <!-- 質問・結果は、表示のたびに見出しへフォーカスを移して読み上げる -->
       <div id="shindanArea"></div>
+      <!-- 読み上げ専用の状態メッセージ（焼きの間と、結果の幕が開くとき） -->
+      <p id="shindanStatus" data-nophrase class="sr-only" aria-live="polite" aria-atomic="true"></p>
     </div>
   </div>
   <div id="playFoot" class="play-foot" hidden>
-    <button type="button" id="playCard">カードを見る</button>
     <button type="button" id="playAgain"></button>
+    <button type="button" id="playToOmikuji"></button>
     <button type="button" id="playClose">地図にもどる</button>
   </div>
 </div>
@@ -2148,10 +2240,6 @@ function initMap3D() {
 // --- 速達生（文言と表示の切り替えは head の SOKUTATSU） ---
 // 名前が行の途中で切れないようにする
 const sokuText = t => esc(t).split(esc(SOKUTATSU.name)).join(`<span class="soku-word">${esc(SOKUTATSU.name)}</span>`);
-// 注文名の表示：「ミノ」＋ 速達生（部位のデータは変えず、出すときだけ並べる）
-const orderHtml = (item, p = "") => !SOKUTATSU.show ? `<span class="card-name">「${esc(item.orderName)}」${p}</span>` :
-  `<span class="soku-meat">「${esc(item.orderName)}」</span>` + `<span class="soku-tail">${esc(SOKUTATSU.orderTail)}${p}</span>`;
-
 function renderSokutatsu() {
   const el = document.getElementById("sokutatsu"), S = SOKUTATSU;
   if (!S.show) { el.remove(); return; }
@@ -2293,9 +2381,9 @@ function weightedPick(list, getW) {
 
 /* ---------------------------------------------------------
    結果の幕（独立した部品）
-   使い方：const r = revealResult(入れる箱, 部位のデータ, { fortune, after, level, onCard }); r.start();
+   使い方：const r = revealResult(入れる箱, 部位のデータ, { fortune, after, level, onCard, lead }); r.start();
      fortune=名前の横の印（なければ出さない） / after=最後に足すHTML / level=動きの段階
-     onCard=「カードを見る」を押したときの処理（なければ、ボタンを出さない）
+     onCard=「カードを見る」を押したときの処理（なければ、ボタンを出さない） / lead=前置きの文（なければ、運試しの前置き）
    返り値：start()=順に現す / finish()=すぐ全部出す / stop()=途中で止める / ms=全部出るまでの時間 / title=見出しの要素
    --------------------------------------------------------- */
 const resultLine = item => txt(item[RESULT_LINE_FIELD] ?? "");
@@ -2308,12 +2396,12 @@ function resultPhotoHtml(item, idx) {
   return RESULT_SHOW_PHOTO && file && !missingPhotos.has(file) ? imageHtml(item, idx, "reveal-photo reveal-part", key) : "";
 }
 
-function revealResult(box, item, { fortune = "", after = "", level = FX.level, onCard = null } = {}) {
+function revealResult(box, item, { fortune = "", after = "", level = FX.level, onCard = null, lead = "" } = {}) {
   const P = UNDAMESHI.parts, idx = nazoNikuData.indexOf(item), line = resultLine(item);
   const k = level === "rich" ? 1 : level === "standard" ? UNDAMESHI.rate.standard : level === "light" ? .5 : 0;   // 0なら、最初から全部
   const marks = (fortune ? `<span class="reveal-stamp">${esc(fortune)}</span>` : "") + (item.rarity ? `<span class="reveal-rare">${esc(item.rarity)}</span>` : "");
   box.innerHTML = `<article class="reveal" aria-label="${esc(resultSay(item))}" style="--rv-fade:${P.fade * k}ms"><div class="reveal-scroll">
-      <p class="reveal-lead reveal-part">${esc(item.rarity ? UNDAMESHI.text.leadRare : UNDAMESHI.text.lead)}</p>
+      <p class="reveal-lead reveal-part">${esc(lead || (item.rarity ? UNDAMESHI.text.leadRare : UNDAMESHI.text.lead))}</p>
       <h3 class="reveal-title reveal-part" tabindex="-1"><span class="reveal-name" style="--len:${Math.max(3, [...item.name].length)}">${esc(item.name)}</span>${marks ? `<span class="reveal-marks">${marks}</span>` : ""}</h3>
       ${line ? `<p class="reveal-line reveal-part">${lineHtml(line)}</p>` : ""}
       ${resultPhotoHtml(item, idx)}
@@ -3023,7 +3111,9 @@ function showPlay(kind) {
   const body = document.getElementById("playBody");
   body.scrollTop = 0;
   body.classList.toggle("is-stage", kind === "omikuji");
-  if (kind === "omikuji") document.fonts?.load('1em "YujiBokuReveal"', "大吉").catch(() => {});   // 筆文字は、この画面を開いたときに読み始める
+  shindanStop();
+  body.classList.remove("is-ask", "is-result");
+  document.fonts?.load('1em "YujiBokuReveal"', "大吉").catch(() => {});   // 筆文字は、この画面を開いたときに読み始める
   if (kind === "shindan") { shindan.step = 1; shindan.answers = {}; renderShindan(); }   // 診断は、いつも最初の問いから
   else if (omikuji.phase === "result" || omikuji.drawCount > MAX_REDRAW) {          // もう結果がある（途中で閉じて上限まで使ったときも、最後に引いた札）
     if (omk.step === "done") omk.el.classList.add("is-idle"); else showOmikujiResult();
@@ -3046,17 +3136,18 @@ function switchToOmikuji() {
 // 上の帯の進み具合と、下の3つのボタン（結果が出ている間だけ）
 function updatePlay() {
   const isOmk = play.kind === "omikuji", n = SHINDAN_QUESTIONS.length;
-  const done = isOmk ? omikuji.phase === "result" && omk.step === "done" : shindan.step > n;
-  document.getElementById("playStep").textContent = !isOmk && !done ? `${shindan.step} / ${n}` : "";
+  const done = isOmk ? omikuji.phase === "result" && omk.step === "done" : shindan.phase === "done";
+  document.getElementById("playStep").textContent = !isOmk && shindan.step <= n ? `${shindan.step} / ${n}` : "";
   const foot = document.getElementById("playFoot");
-  foot.hidden = !done && !isOmk;                              // 運試しでは、札の大きさが変わらないよう、場所だけ先に取っておく
+  foot.hidden = !isOmk && shindan.step <= n;                  // 運試しと、診断の焼きの間では、札の大きさが変わらないよう、場所だけ先に取っておく
   foot.classList.toggle("is-wait", !done);
   foot.classList.toggle("is-two", isOmk);
-  document.getElementById("playCard").hidden = isOmk;         // 運試しの「カードを見る」は、札の中にある
+  const next = document.getElementById("playToOmikuji");     // 診断だけのボタン（「カードを見る」は、どちらも結果の幕の中にある）
+  next.hidden = isOmk; next.textContent = SHINDAN.text.toOmikuji;
   const again = document.getElementById("playAgain"), left = MAX_REDRAW - omikuji.drawCount + 1;
   const can = !isOmk || left > 0;
   again.disabled = !can;
-  again.innerHTML = `もう一度${isOmk && can ? `<small>（あと${left}回）</small>` : ""}`;
+  again.innerHTML = !isOmk ? esc(SHINDAN.text.again) : `もう一度${can ? `<small>（あと${left}回）</small>` : ""}`;
 }
 function playAgain() {
   document.getElementById("playBody").scrollTop = 0;
@@ -3076,6 +3167,7 @@ function closePlay(fromPop) {
   const root = document.documentElement, ms = playMs("close");
   play.state = "closing";
   cancelOmikujiDraw();
+  shindanStop();
   if (play.pushed && fromPop !== true) { play.skipPop = true; history.back(); setTimeout(() => { play.skipPop = false; }, 600); }   // 積んだ履歴を取り除く
   play.pushed = false;
   root.style.setProperty("--p-ms", ms + "ms");
@@ -3087,7 +3179,8 @@ function closePlay(fromPop) {
     root.style.removeProperty("--p-ms");
     document.getElementById("playScreen").hidden = true;
     omkClear();
-    shindan.step = 0; document.getElementById("shindanArea").innerHTML = "";
+    shindan.step = 0; document.getElementById("shindanArea").innerHTML = ""; setStatus("shindanStatus", "");
+    document.getElementById("playBody").classList.remove("is-ask", "is-result");
     play.locked.forEach(el => { el.inert = false; }); play.locked = [];
     window.scrollBy({ top: slotTop() - play.top, behavior: "instant" });      // 裏で高さが変わっていても、開く前と同じ位置に
     (document.getElementById(play.opener) || document.getElementById("omikujiStart")).focus({ preventScroll: true });
@@ -3101,7 +3194,7 @@ function initPlay() {
   on("omikujiStart", () => openPlay("omikuji", "omikujiStart"));
   on("shindanStart", () => openPlay("shindan", "shindanStart"));
   on("playBack", closePlay); on("playClose", closePlay);
-  on("playCard", openPlayCard); on("playAgain", playAgain);
+  on("playToOmikuji", switchToOmikuji); on("playAgain", playAgain);
   window.addEventListener("popstate", e => {
     if (play.skipPop) { play.skipPop = false; resetScrollRestoration(); return; }     // 自分で戻した分
     if (isPlayOpen()) {
@@ -3113,7 +3206,7 @@ function initPlay() {
   if (history.state?.play) dropPlayState();                                           // 画面を開いたまま読み込み直したとき
   // 後ろのページを、指でスクロールさせない（画面の中と、詳細シートは動かせる）
   document.addEventListener("touchmove", e => {
-    if (isPlayOpen() && !e.target.closest?.("#playBody:not(.is-stage), .reveal-scroll, #detailSheet")) e.preventDefault();
+    if (isPlayOpen() && !e.target.closest?.("#playBody:not(.is-stage):not(.is-result), .reveal-scroll, #detailSheet")) e.preventDefault();
   }, { passive: false });
 }
 function resetScrollRestoration() { try { history.scrollRestoration = "auto"; } catch {} }
@@ -3123,7 +3216,8 @@ function dropPlayState() { play.skipPop = true; history.back(); setTimeout(() =>
    4問診断
    ========================================================= */
 
-const shindan = { step: 0, answers: {} };   // 状態は変数のみ
+// 状態は変数のみ。phase："" 質問 / pick=選んだ札が光っている / yaki=焼きの間 / open=幕が開いている / done=結果
+const shindan = { step: 0, answers: {}, phase: "", reveal: null, timers: [] };
 
 /*
   スコアの計算式（小さいほど好みに近い）
@@ -3160,47 +3254,125 @@ function shindanResultIdx(ans) {
   return best;
 }
 
+// 時間を待ってから進む（0なら、すぐ）
+function shindanLater(ms, fn) { if (ms) shindan.timers.push(setTimeout(fn, ms)); else fn(); }
+function shindanStop() {
+  shindan.timers.forEach(clearTimeout); shindan.timers = [];
+  shindan.reveal?.stop(); shindan.reveal = null; shindan.phase = "";
+  document.getElementById("playScreen").classList.remove("is-yaki");
+}
+const shindanMs = ms => FX.level === "still" ? 0 : ms;
+
 function renderShindan() {
-  const area = document.getElementById("shindanArea");
+  shindanStop();
+  const asking = shindan.step <= SHINDAN_QUESTIONS.length, body = document.getElementById("playBody");
+  body.classList.toggle("is-ask", asking); body.classList.toggle("is-result", !asking);
+  body.scrollTop = 0;
+  if (asking) renderAsk(); else shindanYaki();
+}
+
+// 質問画面（1〜4問目）
+function renderAsk() {
+  const area = document.getElementById("shindanArea"), q = SHINDAN_QUESTIONS[shindan.step - 1], ms = shindanMs(SHINDAN.qSlideMs);
   updatePlay();
-  document.getElementById("playBody").scrollTop = 0;
-
-  // 質問画面（1〜4問目）
-  if (shindan.step <= SHINDAN_QUESTIONS.length) {
-    const q = SHINDAN_QUESTIONS[shindan.step - 1];
-    area.innerHTML = `
-      <h3 id="shindanFocus" tabindex="-1" class="font-hand text-xl">${esc(q.q)}</h3>
-      <div class="mt-3 grid grid-cols-1 gap-2">
-        ${q.a.map((a, i) => `<button type="button" data-ans="${i}" class="min-h-[44px] rounded-full border-2 border-chalk/60 px-4 text-left">${esc(a.label)}</button>`).join("")}
-      </div>`;
-    area.querySelectorAll("button[data-ans]").forEach(b => b.addEventListener("click", () => {
-      const picked = q.a[Number(b.dataset.ans)];
-      shindan.answers[q.key] = picked.target;
-      if (picked.bold !== undefined) shindan.answers.bold = picked.bold;   // 冒険度の答え
-      shindan.step++;
-      renderShindan();
-      focusShindan();
-    }));
-    return;
-  }
-
-  // 結果画面
-  const idx = shindanResultIdx(shindan.answers);
-  const item = nazoNikuData[idx];
-  area.innerHTML = `
-    <div class="bg-chalk text-board rounded-md p-3">
-      <h3 id="shindanFocus" tabindex="-1">
-        <span class="block text-xs">あなたにおすすめの謎肉は…</span>
-        <span class="block font-hand text-3xl">${esc(item.name)}</span>
-      </h3>
-      ${imageHtml(item, idx, "mt-2 w-full aspect-[4/3] rounded border-2 border-board")}
-      <p class="mt-2 text-sm font-bold">${txt(item.catchCopy)}</p>
-      ${isEmpty(item.difficultyNote) ? "" : `<p class="text-sm mt-1">${txt(item.difficultyNote)}</p>`}
-      <div class="mt-3 grid grid-cols-1 gap-2">
-        <button type="button" id="shindanOmikuji" class="min-h-[44px] rounded-full border-2 border-board font-bold">運試しする</button>
+  if (!area.querySelector(".ask-wrap")) area.innerHTML = `<div class="ask-dots" aria-hidden="true">${"<i></i>".repeat(SHINDAN_QUESTIONS.length)}</div><div class="ask-wrap"></div>`;
+  area.querySelectorAll(".ask-dots i").forEach((d, i) => { d.className = i + 1 < shindan.step ? "is-done" : i + 1 === shindan.step ? "is-now" : ""; });
+  const wrap = area.querySelector(".ask-wrap");
+  wrap.querySelectorAll(".ask.is-out").forEach(x => x.remove());
+  // 前の問い：もう押せない・読まれない飾りにして、流し去る
+  const old = wrap.querySelector(".ask");
+  if (old && ms) {
+    old.className = "ask is-out"; old.inert = true; old.setAttribute("aria-hidden", "true");
+    old.querySelectorAll("[id], [data-ans]").forEach(x => { x.removeAttribute("id"); x.removeAttribute("data-ans"); x.tabIndex = -1; });
+    setTimeout(() => old.remove(), ms);
+  } else old?.remove();
+  const el = document.createElement("div");
+  el.className = "ask" + (old && ms ? " is-in" : "");
+  el.style.setProperty("--q-ms", ms + "ms"); old?.style.setProperty("--q-ms", ms + "ms");
+  el.innerHTML = `<div class="ask-main">
+      <h3 id="shindanFocus" tabindex="-1" class="ask-q">${esc(q.q)}</h3>
+      <div class="ask-cards">
+        ${q.a.map((a, i) => `<button type="button" data-ans="${i}" class="ask-card"><span class="ask-tape" aria-hidden="true"></span><span class="ask-label">${esc(a.label)}</span></button>`).join("")}
       </div>
     </div>`;
-  document.getElementById("shindanOmikuji").addEventListener("click", switchToOmikuji);
+  wrap.append(el);
+  el.querySelectorAll("button[data-ans]").forEach(b => b.addEventListener("click", () => {
+    if (shindan.phase) return;                                           // もう選んだ
+    const picked = q.a[Number(b.dataset.ans)];
+    shindan.phase = "pick";
+    b.classList.add("is-picked");
+    shindan.answers[q.key] = picked.target;
+    if (picked.bold !== undefined) shindan.answers.bold = picked.bold;   // 冒険度の答え
+    shindanLater(shindanMs(SHINDAN.pickMs), () => { shindan.step++; renderShindan(); focusShindan(); });
+  }));
+}
+
+// 焼きの間：炭火の光が下から広がり、網の上で肉の影が焼ける
+const YAKI_SVG = `<svg viewBox="0 0 320 250" aria-hidden="true"><defs>
+  <linearGradient id="ykMeat" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3a1410"/><stop offset=".62" stop-color="#5a1c10"/><stop offset="1" stop-color="#ff7a2f"/></linearGradient>
+  <linearGradient id="ykBar" x1="0" x2="1"><stop offset="0" stop-color="#1c1310"/><stop offset=".5" stop-color="#ff9a4a"/><stop offset="1" stop-color="#1c1310"/></linearGradient></defs>
+  <g fill="none" stroke="#120c0a" stroke-width="5" stroke-linecap="round"><path d="M44 158 H276 M30 182 H290 M14 210 H306"/><path d="M78 146 L40 232 M119 146 L100 232 M160 146 V232 M201 146 L220 232 M242 146 L280 232"/></g>
+  <g fill="none" stroke="url(#ykBar)" stroke-width="1.8" opacity=".9"><path d="M44 161 H276 M30 185 H290 M14 213 H306"/></g>
+  <g class="yk-meat"><path d="M66 176 C58 146, 92 122, 130 126 C156 108, 206 110, 228 130 C262 138, 268 168, 246 184 C222 200, 176 192, 150 198 C112 206, 74 200, 66 176 Z" fill="url(#ykMeat)" stroke="#1a0a07" stroke-width="3"/>
+    <path d="M92 148 C112 138, 136 140, 152 134 M176 128 C198 124, 214 132, 226 142" fill="none" stroke="#ffb27a" stroke-width="2.4" stroke-linecap="round" opacity=".5"/>
+    <path class="yk-mark" d="M96 190 L124 136 M138 194 L166 126 M182 188 L206 126 M222 184 L240 146" fill="none" stroke="#170806" stroke-width="8" stroke-linecap="round"/></g>
+  <g class="yk-smoke" fill="none" stroke="#F2EFE6" stroke-width="5" stroke-linecap="round"><path d="M112 118 C100 98, 126 86, 114 64"/><path d="M162 104 C148 82, 178 68, 164 42"/><path d="M212 114 C200 94, 226 82, 214 60"/></g></svg>`;
+function shindanYaki() {
+  const area = document.getElementById("shindanArea"), ms = shindanMs(SHINDAN.yakiSec * 1000);
+  if (!ms) { shindanOpen(); return; }
+  const scr = document.getElementById("playScreen");
+  shindan.phase = "yaki";
+  updatePlay();
+  scr.style.setProperty("--yk", ms + "ms"); scr.classList.add("is-yaki");
+  area.innerHTML = `<div class="yaki" tabindex="-1"><div class="yaki-glow" aria-hidden="true"></div>${YAKI_SVG}</div>`;
+  area.firstElementChild.focus({ preventScroll: true });                 // 押した札が消えるため
+  setStatus("shindanStatus", SHINDAN.text.wait);
+  shindanLater(ms * .28, () => shindanSparks(area.querySelector(".yk-meat")));
+  shindanLater(ms, shindanOpen);
+}
+function shindanSparks(el) {
+  const n = UNDAMESHI.sparks[FX.level]; if (!n || !el) return;
+  const b = el.getBoundingClientRect();
+  embers?.burst(n, { x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width / 2, h: b.height / 2 });
+}
+// 結果の幕が開き、部位名・ひとこと・ボタンが順に出る
+function shindanOpen() {
+  shindanStop();
+  const area = document.getElementById("shindanArea"), item = nazoNikuData[shindanResultIdx(shindan.answers)], ms = shindanMs(SHINDAN.curtainMs);
+  shindan.phase = "open";
+  updatePlay();
+  area.innerHTML = `<div class="sdn-card" style="--cur:${ms}ms"></div>`;
+  const card = area.firstElementChild, box = document.createElement("div");
+  card.append(box);
+  shindan.reveal = revealResult(box, item, { lead: SHINDAN.text.lead, onCard: openPlayCard });
+  shindan.reveal.title.id = "shindanFocus";
+  setStatus("shindanStatus", resultSay(item));
+  if (!ms) { shindanDone(); return; }
+  card.insertAdjacentHTML("beforeend", `<div class="sdn-curtain is-l" aria-hidden="true"></div><div class="sdn-curtain is-r" aria-hidden="true"></div>`);
+  shindanLater(ms * .6, () => { shindan.reveal.start(); shindanSparks(shindan.reveal.title); });
+  shindanLater(ms * .6 + shindan.reveal.ms, shindanDone);
+}
+// 結果がすべて出た。飛ばしたときも、ここへ来る
+function shindanDone() {
+  shindan.timers.forEach(clearTimeout); shindan.timers = [];
+  shindan.phase = "done";
+  shindan.reveal.finish();
+  document.querySelectorAll("#shindanArea .sdn-curtain").forEach(x => x.remove());
+  updatePlay();
+  if (!isSheetOpen() && play.state === "open") focusShindan();
+}
+// 動きの途中か（タップで飛ばせる）
+const shindanBusy = () => shindan.phase === "yaki" || shindan.phase === "open";
+function shindanSkip() {
+  if (shindan.phase === "yaki") shindanOpen();
+  if (shindan.phase === "open") shindanDone();
+}
+function initShindan() {
+  const scr = document.getElementById("playScreen");
+  const live = e => play.kind === "shindan" && play.state === "open" && shindanBusy() && !e.target.closest?.("#playBack");
+  const skip = e => { e.preventDefault(); e.stopPropagation(); if (!e.repeat) shindanSkip(); };
+  scr.addEventListener("click", e => { if (live(e)) skip(e); }, true);
+  scr.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && live(e)) skip(e); }, true);
 }
 
 function focusShindan() {
@@ -3232,6 +3404,7 @@ function setFx(level) {
   document.documentElement.dataset.fx = FX.level;
   FX.times = []; FX.span = 0; FX.slow = 0;
   if (embers) embers.sync();
+  if (FX.level === "still" && shindanBusy()) shindanSkip();
   if (FX.level === "still" && omkBusy()) omkSkip();   // 演出の途中で「静止」になったら、残りをすぐ出す
   renderFxPanel();
   planPreload3D();
@@ -3476,6 +3649,7 @@ document.addEventListener("DOMContentLoaded", () => {
   lightUpMapOnView();
   initPlay();
   initOmk();
+  initShindan();
   renderBar();
   initMap3D();
   initRise();
