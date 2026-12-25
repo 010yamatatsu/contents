@@ -1,0 +1,25 @@
+{
+ "stamp": "b102367aa0",
+ "files": {
+  "cave.bin": 1147013,
+  "collide.bin": 3212492,
+  "dawn.bin": 1674988,
+  "fir_a.bin": 458340,
+  "fir_n.bin": 376096,
+  "models.bin": 924166,
+  "noise.bin": 827154,
+  "place.bin": 2210904,
+  "plants_a.bin": 1043679,
+  "plants_n.bin": 739839,
+  "props_a.bin": 418648,
+  "props_n.bin": 390725,
+  "pvs.bin": 6403,
+  "rocks_a.bin": 314642,
+  "rocks_n.bin": 298840,
+  "sky.bin": 1421736,
+  "terrain.bin": 11734469,
+  "terrain_a.bin": 4640291,
+  "terrain_n.bin": 4274531,
+  "volume.bin": 1700856
+ }
+}

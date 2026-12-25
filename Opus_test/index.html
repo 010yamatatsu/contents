@@ -1,1 +1,39 @@
-
+<!doctype html>
+<html lang="ja" data-only="mobile">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="大峡谷">
+<link rel="manifest" href="./assets/app/app.webmanifest"><link rel="apple-touch-icon" href="./assets/app/icon-180.png">
+<title>大峡谷</title>
+<link rel="icon" href="data:,">
+<style>
+  html,body{margin:0;height:100%;background:#0b0d10;overflow:hidden;color:#f2ece0;font-family:"Yu Mincho","Hiragino Mincho ProN",serif}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+  #veil{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:7vh 6vw;box-sizing:border-box;background:linear-gradient(0deg,rgba(8,10,13,.82),rgba(8,10,13,.10) 60%);transition:opacity .9s}
+  #veil.off{opacity:0;pointer-events:none}
+  h1{font-weight:500;font-size:clamp(30px,5vw,68px);letter-spacing:.14em;margin:0 0 .3em}
+  #go{display:flex;flex-wrap:wrap;gap:14px;margin:0 0 20px;visibility:hidden}#go button{font:inherit;font-size:18px;letter-spacing:.08em;color:#f2ece0;background:rgba(12,14,18,.38);border:1px solid rgba(242,236,224,.55);padding:.7em 1.5em;cursor:pointer;transition:background .2s,color .2s}#go button:hover,#go button:focus-visible{background:#f2ece0;color:#14161a;outline:none}
+  body.film{cursor:none}
+  #hint{font-size:16px;line-height:2;letter-spacing:.04em;margin:0;max-width:44em}
+  #bar{height:1px;width:min(420px,70vw);background:rgba(242,236,224,.25);margin-top:22px}#bar i{display:block;height:100%;width:0;background:#f2ece0;transition:width .25s}
+  #hud{position:fixed;right:14px;top:12px;font:12px/1.6 Consolas,monospace;text-align:right;text-shadow:0 1px 2px #000;opacity:.85;pointer-events:none;white-space:pre}
+  #err{position:fixed;left:6vw;top:8vh;max-width:70ch;font:14px/1.7 "Yu Gothic UI",sans-serif;background:#2a0f0c;padding:14px 18px;display:none;white-space:pre-wrap}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three/three.module.js","three/addons/":"./lib/three/addons/"}}</script>
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+<div id="veil"><h1>大峡谷</h1><div id="go"><button id="walk" type="button">歩いて探索する</button><button id="film" type="button">眺める(約3分)</button></div><p id="hint">読み込み中</p><div id="bar"><i></i></div></div>
+<div id="hud"></div><div id="err" role="alert"></div>
+<script>if(location.protocol==='file:') document.getElementById('hint').textContent='このファイルを直接開いても動きません。このフォルダーで python serve.py を実行してください。';</script>
+<script type="module">
+// 指で操作する機器ではスマホ版、それ以外は PC 版を動かす。?mobile / ?pc で選び直せる。公開用にスマホ版だけを載せたときは data-only が付く
+const q = new URLSearchParams(location.search), only = document.documentElement.dataset.only === 'mobile';
+const mobile = only || q.has('mobile') || (!q.has('pc') && !['shot', 'bench', 'pvs', 'check', 'play', 'cine', 'audio', 'probe', 'export'].some(k => q.has(k)) && matchMedia('(pointer: coarse)').matches);
+const old = !HTMLScriptElement.supports?.('importmap'); // iOS 16.4 より前など
+(old ? Promise.reject(new Error('')) : import(mobile ? './src/mobile/main.js' : './src/main.js')).catch(e => { if (window.__stop) return window.__stop(e); const x = document.getElementById('err'); x.style.display = 'block'; x.textContent = old ? 'このブラウザは古いため動きません。iPhone は iOS 16.4 以降、Android は新しい Chrome で開いてください。' : '読み込めませんでした。電波の状態を確かめて、もう一度開いてください。\n' + e.message; });
+</script>
+</body>
+</html>
