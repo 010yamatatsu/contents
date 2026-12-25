@@ -22,7 +22,7 @@
   if (NOINDEX) document.head.insertAdjacentHTML("beforeend", '<meta name="robots" content="noindex">');
 </script>
 <meta name="claude:search" content="焼肉ホルモン酒場のスマホ向け「謎肉」図鑑。黒板風のデザインで、3Dの牛の部位マップからツラミやミノなど8種類の部位を選び、正体や焼き方のカードを読める。おみくじと4問診断で今夜の一品も決められる。">
-<!-- 謎肉Stylebook v40（段階Z：単語の途中で改行しない）。外部サイトからは何も読み込まない。
+<!-- 謎肉Stylebook v41（段階AA：注文案内の削除）。外部サイトからは何も読み込まない。
      同じ場所の images/ と horumon-map/ だけを、必要になったときに相対パスで読む -->
 <script>
   // 動きの段階を最初に決める（くわしくは下の「動きの段階」を参照）
@@ -326,7 +326,7 @@ var RESULT_SHOW_PHOTO = false;           // true にすると、部位の写真�
 var RESULT_SHOW_HITOKOTO = false;        // true にすると、「今夜のひと言」（HITOKOTO）も出す
 
 // 部位の詳細カードに出すもの
-var SHOW_ORDER_BOX = true;               // いちばん下の「モバイルオーダーで…」の案内の枠（文字だけ）。false にすると、枠ごと出さない
+var SHOW_ORDER_BOX = false;              // 詳細カードの一番下の注文案内（段階AAで削除。表示の行も消したので、戻すときは行も戻す）
 
 /* ======================================================================
    設定：オープニング ―― 説明カードの文言と、速さは、ここだけで直せる
@@ -2198,7 +2198,6 @@ function detailHtml(item, idx) {
     ${section("こんな人に", para(item.difficultyNote))}
     ${section("焼き方", para(item.grill))}
     ${isEmpty(item.origin) ? "" : `<details class="card-sec card-more"><summary class="card-head font-hand text-lantern">名前の由来</summary>${para(item.origin)}</details>`}
-    ${SHOW_ORDER_BOX ? `<p class="card-order">モバイルオーダーで<span class="card-name">「${esc(item.orderName)}」を</span>探して注文してね</p>` : ""}
     ${SOKUTATSU.show && SOKUTATSU.cardLine ? `<p class="soku-card"><span class="soku-ul">${sokuText(SOKUTATSU.cardLine)}</span></p>` : ""}
   </article>`;
 }
@@ -3194,7 +3193,6 @@ function renderShindan() {
         <span class="block text-xs">あなたにおすすめの謎肉は…</span>
         <span class="block font-hand text-3xl">${esc(item.name)}</span>
       </h3>
-      ${SOKUTATSU.show ? `<p class="soku-order">モバイルオーダーで${orderHtml(item, "を")}探してね</p>` : ""}
       ${imageHtml(item, idx, "mt-2 w-full aspect-[4/3] rounded border-2 border-board")}
       <p class="mt-2 text-sm font-bold">${txt(item.catchCopy)}</p>
       ${isEmpty(item.difficultyNote) ? "" : `<p class="text-sm mt-1">${txt(item.difficultyNote)}</p>`}
